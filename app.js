@@ -283,10 +283,15 @@ ${
 <div>${list(g.gear, (it, i) => card(`${itemInfo(it)}${!shop && g.worn[it.slot] ? "<p>Equipped · " + itemInfo(g.worn[it.slot]) + "</p>" : ""}${row(shop ? btn("sell " + i, "Sell · " + sell(it)) : btn("wear " + i, "Equip", "good", it.lv > g.lv || !!g.run?.fight) + btn("up " + i, "Upgrade · " + cost(it)))}`)) || "Extract dungeon loot to fill your bag."}</div>`;
 }
 function collection() {
-  return `<div class="line">${sprite("pet", openPet >= 0 ? openPet : g.pet, "big")}<div class="grow">${R.pets[openPet >= 0 ? openPet : g.pet] || "No companion"}<br>${g.eggs} eggs · ${g.dust} dust<br><small>Duplicates give 5 dust. Pets are cosmetic.</small></div></div>
+  const view = openPet >= 0 ? openPet : g.pet,
+    source = i => {
+      const world = D.worlds[R.petThemes[i - 7]];
+      return world[0] + " · " + (R.tiers[i] === 2 ? world[4] + " (60%)" : "Regular enemies (7%)") + " or egg";
+    };
+  return `<div class="line pet-preview">${sprite("pet", view, "big")}<div class="grow">${R.pets[view] || "No companion"}${view >= 7 ? ` · ${rarity(R.tiers[view])}<br><small>${source(view)} · ${R.petDescriptions[view - 7]}</small>` : ""}<br>${g.eggs} eggs · ${g.dust} dust<br><small>Duplicates give 5 dust. Pets are cosmetic.</small></div></div>
 ${row(btn("hatch", "Hatch egg", "primary", !g.eggs) + btn("hat", g.hat ? "Toggle crown" : "Crown · 5 dust", "", !g.hat && g.dust < 5))}
-<small>Egg odds · 60% Common, 28% Uncommon, 10% Rare, 2% Epic. Divine pets only come from real life.</small>
-<div>${list(R.pets, (name, i) => card(`<div class="line">${sprite("pet", i, g.pets.includes(i) ? "tiny" : "tiny locked")}<div class="grow">${name} · ${rarity(R.tiers[i])}<br><small>${i === 6 ? "100-day streak" : "Enemy drop or egg"}</small></div>${btn("peek " + i, "View")}${g.pets.includes(i) ? btn("pet " + i, g.pet === i ? "Hide" : "Equip", "good") : ""}</div>`))}</div>`;
+<small>Bank your run to keep dungeon pets. Egg odds · 60% Common, 28% Uncommon, 10% Rare, 2% Epic. Divine pets only come from real life.</small>
+<div>${list(R.pets, (name, i) => card(`<div class="line pet-row">${sprite("pet", i, g.pets.includes(i) ? "tiny" : "tiny locked")}<div class="grow">${name} · ${rarity(R.tiers[i])}${g.pets.includes(i) ? "" : " · Locked"}<br><small>${i >= 7 ? `${source(i)} · ${R.petDescriptions[i - 7]}` : i === 6 ? "100-day streak" : "Enemy drop or egg"}</small></div>${btn("peek " + i, "View")}${g.pets.includes(i) ? btn("pet " + i, g.pet === i ? "Hide" : "Equip", "good") : ""}</div>`))}</div>`;
 }
 function hall() {
   return `<p>Best streak ${g.best} · Deepest floor ${g.depth} · Campaign ${g.won}/6</p>
@@ -469,7 +474,7 @@ function view() {
       );
     case "records":
       return (
-        `<p>${g.total} quests · ${g.kills.reduce((a, b) => a + b, 0)} monsters · ${g.pets.length}/7 pets</p>` +
+        `<p>${g.total} quests · ${g.kills.reduce((a, b) => a + b, 0)} monsters · ${g.pets.length}/${R.pets.length} pets</p>` +
         list(g.counts, (n, i) => R.stats[i] + " · " + n + bar(n, g.total || 1))
       );
     case "bestiary":

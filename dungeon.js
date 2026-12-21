@@ -1,4 +1,4 @@
-import { derived, skills, gain, slots, hatch, givePet } from "./rules.js";
+import { derived, skills, gain, slots, pets, givePet } from "./rules.js";
 export const worlds = [
   [
     "Goblin Caves",
@@ -333,8 +333,9 @@ export function act(g, id) {
       out.msg += " · " + item.name;
     }
     if (rand(r) < (boss ? 0.6 : 0.14)) {
-      r.pets.push(hatch(rand(r)));
-      out.msg += " · pet!";
+      const pet = 7 + r.world * 3 + (boss ? 2 : roll(r, 2));
+      r.pets.push(pet);
+      out.msg += " · " + pets[pet] + "!";
     } else if (rand(r) < 0.25) {
       r.eggs++;
       out.msg += " · egg!";

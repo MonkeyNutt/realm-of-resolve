@@ -905,3 +905,17 @@ input[type="checkbox"] {
     opacity: 0;
   }
 }
+
+@media (max-width: 540px) {
+  .pet-row, .pet-preview {
+    display: grid;
+    grid-template-columns: 52px minmax(0, 1fr) auto;
+  }
+  .pet-row .grow, .pet-preview .grow {
+    grid-column: 2 / -1;
+    overflow-wrap: anywhere;
+  }
+  .pet-row button:first-of-type { grid-column: 2; }
+  .pet-preview .big { width: 64px; }
+  .pet-preview { grid-template-columns: 64px minmax(0, 1fr); }
+}

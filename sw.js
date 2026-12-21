@@ -1,5 +1,5 @@
 const prefix = "resolve-" + self.registration.scope + "::";
-const version = prefix + "53e806d22fc6c3";
+const version = prefix + "companions-25-v2";
 const shell = ["./remote.js","./config.js",
   "./",
   "./index.html",

@@ -41,8 +41,24 @@ export const pets = [
     "Frost wyrm",
     "Moon wisp",
     "Sun phoenix",
+
+    "Mosscap Scavenger", "Cinderfang Whelp", "Cavefang Direwolf",
+    "Tomb Moth", "Gravekeeper Spider", "Cryptbound Pegasus",
+    "Bog Bubble Slime", "Mireback Toad", "Venomroot Hydra",
+    "Snowpuff Hare", "Rimeclaw Lynx", "Glacierhorn Yeti",
+    "Coalimp", "Ashen Hellhound", "Infernal War Drake",
+    "Crownling Wyrm", "Stormscale Drake", "Elder Star Dragon",
   ],
-  tiers = [0, 0, 1, 1, 2, 3, 4],
+  petDescriptions = [
+    "A cheerful cave mushroom critter clutching a stolen goblin trinket.", "A scrappy little cave dragon with warm markings and a faint ember glow.", "A broad-shouldered mossy direwolf with pale eyes and a chipped blade charm.",
+    "A pale moth with skull-like wing markings and a soft ghostly glow.", "A compact dark spider with a bone-white abdomen and dangling charms.", "A solemn skeletal pegasus with a spectral mane and violet-blue magic.",
+    "A friendly translucent slime with bubbles and a tiny reed sprout.", "A sturdy swamp toad with toxic spots and a comically grumpy face.", "A fearsome three-headed hydra with poisonous frills and bright venom accents.",
+    "A round snow hare with icy ear tips and a little frost sparkle.", "An alert blue-white lynx with icicle tufts and glowing paws.", "A powerful blue-gray yeti with crystalline horns and drifting snow.",
+    "A mischievous charcoal imp with oversized ears and a small flame tail.", "A lean hound with ember cracks in its dark armored hide.", "A heavily scaled war drake with molten seams and folded wings.",
+    "A tiny gold dragon with a crown-shaped crest.", "A sleek teal dragon with lightning horns and storm markings.", "A majestic indigo dragon with star-like scales and a luminous mane.",
+  ],
+  tiers = pets.map((_, i) => i < 7 ? [0, 0, 1, 1, 2, 3, 4][i] : (i - 7) % 3),
+  petThemes = Array.from({ length: 18 }, (_, i) => Math.floor(i / 3)),
   rarity = ["Common", "Uncommon", "Rare", "Epic", "Divine"],
   colors = ["#fff8e0", "#86ee82", "#71c5ff", "#dc96ff", "#ffab52"];
 export const slots = [
@@ -283,17 +299,9 @@ export function givePet(g, i, achievement = false) {
   return true;
 }
 export function hatch(r) {
-  return r < 0.3
-    ? 0
-    : r < 0.6
-      ? 1
-      : r < 0.74
-        ? 2
-        : r < 0.88
-          ? 3
-          : r < 0.98
-            ? 4
-            : 5;
+  const tier = r < 0.6 ? 0 : r < 0.88 ? 1 : r < 0.98 ? 2 : 3,
+    pool = pets.map((_, i) => i).filter((i) => tiers[i] === tier && i !== 6);
+  return pool[Math.floor(((r * 997) % 1) * pool.length)] ?? 0;
 }
 export function derived(g) {
   const s = g.stats.map((a) => a.lv),
