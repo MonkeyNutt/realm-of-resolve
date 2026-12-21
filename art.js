@@ -1,0 +1,897 @@
+import { W, H, worlds, dist } from "./dungeon.js";
+import { colors } from "./rules.js";
+export const skin = ["#ffdda9", "#eda671", "#b86a47", "#764231", "#512c28"],
+  hair = ["#9d4d26", "#e9ac46", "#383046", "#c1c5e4", "#bf5146", "#885ac2"],
+  cloth = ["#2887ae", "#40a065", "#c84042", "#8154c2", "#d79534", "#586379"];
+let c, w, h, T;
+const ink = "#111123",
+  gold = "#ffcc62",
+  shine = "#fff7bb";
+function init(el, t) {
+  c = el.getContext("2d");
+  w = el.width;
+  h = el.height;
+  T = t;
+  c.clearRect(0, 0, w, h);
+}
+function box(x, y, a, b, color) {
+  c.fillStyle = color;
+  c.fillRect(Math.round(x), Math.round(y), Math.round(a), Math.round(b));
+}
+function oval(x, y, a, b, color) {
+  for (let j = -b; j <= b; j++) {
+    let l = Math.round(
+      a * Math.sqrt(Math.max(0, 1 - (j * j) / (b + 0.35) ** 2)),
+    );
+    box(x - l, y + j, l * 2 + 1, 1, color);
+  }
+}
+function line(x, y, X, Y, col, s = 1) {
+  let n = Math.max(Math.abs(X - x), Math.abs(Y - y), 1);
+  for (let i = 0; i <= n; i++)
+    box(x + ((X - x) * i) / n, y + ((Y - y) * i) / n, s, s, col);
+}
+function glow(x, y, r, col) {
+  let a = c.createRadialGradient(x, y, 0, x, y, r);
+  a.addColorStop(0, col);
+  a.addColorStop(1, "transparent");
+  box(x - r, y - r, r * 2, r * 2, a);
+}
+function tone(col, n) {
+  return (
+    "#" +
+    [1, 3, 5]
+      .map((i) =>
+        Math.min(255, Math.max(0, parseInt(col.slice(i, i + 2), 16) + n))
+          .toString(16)
+          .padStart(2, "0"),
+      )
+      .join("")
+  );
+}
+function random(seed) {
+  return () =>
+    (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
+}
+function spark(x, y, col, size = 1) {
+  box(x - size, y, 2 * size + 1, 1, col);
+  box(x, y - size, 1, 2 * size + 1, col);
+  box(x, y, 1, 1, shine);
+}
+function gem(x, y, r, col) {
+  for (let a = -r; a <= r; a++)
+    box(x - r + Math.abs(a), y + a, (r - Math.abs(a)) * 2 + 1, 1, col);
+}
+function shade(x, y, a, b, col) {
+  box(x + 1, y, a - 2, b, ink);
+  box(x, y + 1, a, b - 2, ink);
+  box(x + 1, y + 1, a - 2, b - 2, tone(col, -40));
+  box(x + 1, y + 1, a - 3, b - 3, col);
+  box(x + 2, y + 1, a - 4, 1, tone(col, 55));
+}
+export function hero(el, g, t = 0, back = false) {
+  init(el, t);
+  let gear = g.worn || {},
+    role = g.role || 0,
+    coat = role
+      ? [
+          "",
+          "#ba3836",
+          "#398039",
+          "#4461c4",
+          "#828da8",
+          "#433460",
+          "#eee3bc",
+          "#b24a28",
+          "#4386af",
+          "#713ca4",
+          "#ea8c2e",
+          "#4c9a6e",
+        ][role]
+      : cloth[g.outfit],
+    face = skin[g.skin],
+    mane = hair[g.dye],
+    metal = "#b6ccea";
+  function equip(i, def) {
+    return gear[i] ? colors[gear[i].tier] : def;
+  }
+  let idle = Math.round(Math.sin(t / 370) * 0.65);
+  oval(24, 45, 15, 2, "#10102580");
+  if (g.aura)
+    for (let j = 0; j < 9; j++)
+      spark(
+        24 + 19 * Math.cos(t / 500 + j * 2),
+        24 + 20 * Math.sin(t / 500 + j * 2),
+        gold,
+      );
+  for (let s of [-1, 1]) {
+    shade(20 + s * 5, 35, 8, 8, equip(2, "#57506b"));
+    shade(19 + s * 6, 40, 10, 6, equip(3, "#794533"));
+  }
+  c.save();
+  c.translate(0, idle);
+  let cape = equip(10, g.cloak ? gold : "#a92e38");
+  for (let j = 0; j < 16; j++) {
+    let r = 6 + Math.floor(j / 3);
+    box(24 - r, 25 + j, 2 * r + 1, 1, ink);
+    box(25 - r, 25 + j, 2 * r - 1, 1, tone(cape, -38));
+  }
+  shade(16, 23, 17, 14, equip(1, coat));
+  for (let s of [-1, 1]) {
+    let x = 21 + s * 9;
+    shade(x, 25, 7, 10, coat);
+    shade(x - 1, 24, 9, 6, equip(1, coat));
+    shade(x, 31, 7, 6, equip(4, "#925232"));
+    if (gear[s < 0 ? 8 : 9]) box(x + 2, 33, 2, 2, equip(s < 0 ? 8 : 9, gold));
+  }
+  box(17, 33, 15, 3, "#50262a");
+  shade(21, 32, 7, 5, gold);
+  box(23, 34, 3, 1, "#784226");
+  if (back) shade(16, 25, 17, 16, cape);
+  else {
+    box(15, 23, 19, 4, cape);
+    box(18, 27, 10, 2, tone(cape, 45));
+    gem(24, 28, 2, equip(7, gold));
+  }
+  if (g.hair === 2) {
+    shade(12, 10, 25, 17, mane);
+    shade(11, 19, 5, 10, mane);
+  }
+  oval(24, 15, 12, 10, ink);
+  oval(24, 15, 11, 9, tone(mane, -45));
+  if (!back) {
+    shade(14, 12, 21, 13, face);
+    box(16, 16, 17, 6, face);
+    for (let x of [18, 28]) {
+      box(x, 17, 3, t % 3800 < 160 ? 1 : 4, ink);
+      if (t % 3800 >= 160) box(x, 17, 1, 1, shine);
+      box(x - 1, 21, 4, 1, tone(face, -38));
+    }
+  }
+  let crown = equip(0, mane);
+  if (gear[0] || [4, 6, 8].includes(role)) {
+    let col = equip(0, metal);
+    shade(12, 7, 25, 10, col);
+    shade(11, 13, 27, 5, col);
+    for (let x of [12, 33]) shade(x, 15, 4, 8, col);
+    shade(21, 4, 7, 14, gold);
+    gem(24, 13, 2, coat);
+  } else {
+    oval(24, 11, 11, 6, ink);
+    oval(24, 11, 10, 5, mane);
+    for (let i = 0; i < 5; i++) {
+      let x = 13 + i * 4,
+        y = [8, 6, 5, 7, 9][i],
+        l = [16, 13, 15, 12, 16][i];
+      if (g.hair === 1) y -= 3;
+      if (g.hair === 3) l = 12;
+      box(x, y, 5, l - y + 1, ink);
+      box(x + 1, y + 1, 4, l - y - 1, mane);
+      box(x + 1, y + 2, 3, 2, tone(mane, 49));
+      box(x + 1, l - 1, 2, 2, tone(mane, -34));
+    }
+    if (g.hair === 3 || role === 10) box(13, 12, 23, 3, coat);
+    if ([2, 3, 5, 9, 11].includes(role)) {
+      for (let i = 0; i < 9; i++)
+        box(24 - i * 1.4, 2 + i, 4 + i * 2.8, 1, i === 0 ? ink : coat);
+      shade(9, 10, 30, 5, coat);
+      gem(26, 11, 2, gold);
+    }
+  }
+  let blade = equip(5, metal);
+  if ([3, 9, 11].includes(role)) {
+    shade(6, 15, 4, 28, "#ae6840");
+    gem(8, 15, 6, ink);
+    gem(8, 15, 5, blade);
+    gem(7, 14, 3, coat);
+  } else {
+    line(11, 36, 3, 15, ink, 4);
+    line(9, 29, 3, 16, blade, 3);
+    line(9, 29, 3, 16, "#fffde0");
+    line(5, 31, 14, 28, ink, 3);
+    line(5, 31, 14, 28, gold, 2);
+  }
+  if (gear[6] || [1, 4, 6].includes(role)) {
+    shade(32, 25, 12, 13, equip(6, coat));
+    gem(37, 31, 4, gold);
+    gem(37, 31, 2, coat);
+  }
+  c.restore();
+}
+export function creature(el, id, t = 0, monster = false, hat = false) {
+  init(el, t);
+  let kind = monster ? id % 3 : id,
+    boss = monster && kind === 2,
+    col = monster
+      ? worlds[Math.floor(id / 3)][5]
+      : [
+          "#7bd755",
+          "#a78bf7",
+          "#f48a31",
+          "#ebd1a5",
+          "#94eafa",
+          "#9d62fc",
+          "#ff9833",
+        ][id] || gold;
+  let flap = Math.round(Math.sin(t / 140) * 3),
+    flying = monster
+      ? kind === 0 && Math.floor(id / 3) % 2 === 1
+      : [1, 3, 4, 5, 6].includes(kind);
+  oval(24, 44, 15, 2, "#12102280");
+  c.save();
+  c.translate(0, flying ? flap - 5 : Math.round(Math.sin(t / 300)));
+  if (id === -1) {
+    oval(24, 31, 10, 12, ink);
+    oval(24, 31, 9, 11, "#f9e4c5");
+    gem(26, 31, 3, "#8499bd");
+    gem(20, 26, 2, "#8499bd");
+    c.restore();
+    return;
+  }
+  for (let s of [-1, 1]) {
+    if (flying || boss)
+      for (let j = 0; j < 12; j++) {
+        let x = 24 + s * (11 + j);
+        box(x, 18 - j * 0.6 + flap, 1, 18 - j, ink);
+        box(x, 20 - j * 0.6 + flap, 1, 14 - j, tone(col, -45));
+      }
+    if (boss || kind === 2 || kind === 4 || kind === 6) {
+      line(24 + 10 * s, 23, 23 + 16 * s, 9, ink, 5);
+      line(24 + 10 * s, 22, 24 + 16 * s, 10, boss ? gold : col, 3);
+    }
+  }
+  let r = boss ? 16 : 13;
+  oval(24, 31, r, 12, ink);
+  oval(24, 30, r - 1, 11, tone(col, -60));
+  oval(23, 28, r - 3, 9, col);
+  oval(20, 23, 4, 2, tone(col, 60));
+  if (kind || flying) {
+    oval(24, 35, 7, 5, tone(col, 50));
+    for (let x of [13, 28]) shade(x, 38, 8, 5, col);
+  }
+  for (let x of [17, 28]) {
+    box(x, 26, 4, 6, ink);
+    box(x + 1, 26, 2, 2, monster ? "#ff482f" : shine);
+    if (monster)
+      line(x - 1, x === 17 ? 24 : 27, x + 4, x === 17 ? 27 : 24, ink, 2);
+  }
+  box(22, 33, 5, 1, ink);
+  if (monster) {
+    for (let x of [20, 27]) box(x, 33, 2, 3, shine);
+  }
+  if (boss || hat) {
+    shade(13, 14, 22, 7, gold);
+    for (let j = 0; j < 3; j++) gem(16 + j * 8, 13, 4, gold);
+    gem(24, 16, 2, "#db3256");
+  }
+  if (!monster && id === 0) {
+    line(24, 20, 24, 14, "#296733", 2);
+    oval(21, 14, 4, 2, "#97f436");
+    oval(27, 13, 3, 2, "#50ad34");
+  }
+  if (!monster && id === 2) {
+    oval(35, 36, 7, 4, "#f88c39");
+    oval(41, 34, 4, 4, shine);
+    gem(24, 32, 4, shine);
+    box(23, 31, 3, 2, ink);
+  }
+  if (!monster && id === 3) {
+    for (let x of [18, 29]) {
+      oval(x, 27, 5, 5, shine);
+      oval(x, 27, 3, 3, ink);
+      box(x, 26, 1, 1, shine);
+    }
+    gem(24, 31, 2, "#ef7833");
+  }
+  if (!monster && id === 4) {
+    for (let x of [15, 21, 27, 33]) gem(x, 18, 3, "#4d91e4");
+  }
+  if (!monster && id === 6) {
+    for (let j = 0; j < 6; j++)
+      gem(15 + j * 4, 18 - (j % 3) * 2 + flap, 3, "#ffcb44");
+    gem(24, 32, 3, "#e85027");
+  }
+  if (monster && kind === 1) {
+    let armor = tone(col, -36);
+    if (id % 2 === 0) {
+      shade(11, 16, 26, 10, armor);
+      shade(21, 14, 6, 15, gold);
+      shade(33, 31, 12, 12, armor);
+      gem(38, 36, 3, gold);
+    } else {
+      for (let s of [-1, 1]) {
+        line(24 + 9 * s, 24, 23 + 15 * s, 17, ink, 3);
+        line(24 + 9 * s, 24, 23 + 15 * s, 17, col, 2);
+      }
+    }
+    line(10, 39, 4, 24, ink, 3);
+    line(10, 39, 4, 24, "#f1e4c2", 2);
+    line(6, 36, 12, 33, gold, 2);
+  }
+  if (monster && boss) {
+    if (id === 5) {
+      shade(10, 19, 28, 17, "#e1ccaa");
+      shade(15, 34, 18, 6, "#cabb9c");
+      for (let x of [14, 26]) {
+        shade(x, 24, 8, 7, "#423343");
+        box(x + 3, 26, 2, 2, "#fb4834");
+      }
+      for (let x = 18; x < 32; x += 4) box(x, 35, 1, 4, ink);
+    }
+    if (id === 8) {
+      for (let x of [7, 40]) {
+        oval(x, 27, 6, 8, ink);
+        oval(x, 26, 5, 7, col);
+        box(x - 2, 24, 5, 2, "#883832");
+        box(x, 30, 1, 6, shine);
+      }
+    }
+    if (id === 11) {
+      for (let s of [-1, 1]) {
+        gem(24 + 17 * s, 33, 6, "#62c9e3");
+        gem(24 + 17 * s, 29, 3, shine);
+      }
+      for (let x of [14, 19, 24, 29, 34]) gem(x, 36, 4, shine);
+    }
+    if (id === 14) {
+      shade(9, 34, 30, 7, "#4b3044");
+      gem(24, 37, 4, gold);
+      gem(24, 37, 2, "#c7253c");
+    }
+    if (id === 17) {
+      shade(14, 30, 21, 10, "#cb5b2d");
+      for (let x of [18, 28]) {
+        box(x, 33, 3, 2, ink);
+        box(x, 38, 2, 3, shine);
+      }
+    }
+  }
+  if (kind === 5 || kind === 6) spark(12 + flap, 14, col, 3);
+  c.restore();
+}
+export const phase = (h = new Date().getHours()) =>
+  h < 6 || h >= 20 ? 3 : h < 11 ? 0 : h < 17 ? 1 : 2;
+function landscape(mode) {
+  let p = phase(),
+    rng = random(36),
+    pal = [
+      [
+        "#508bc0",
+        "#ffe1aa",
+        "#728b9e",
+        "#296871",
+        "#255053",
+        "#468948",
+        "#8ab94d",
+      ],
+      [
+        "#3387c9",
+        "#beeff4",
+        "#6099a5",
+        "#22696c",
+        "#164747",
+        "#39814a",
+        "#84b745",
+      ],
+      [
+        "#694590",
+        "#ffaf6d",
+        "#93537b",
+        "#4f4366",
+        "#23354d",
+        "#376253",
+        "#739147",
+      ],
+      [
+        "#0d1747",
+        "#575bbc",
+        "#373f85",
+        "#202961",
+        "#121d40",
+        "#174254",
+        "#25645e",
+      ],
+    ][p];
+  let [top, sky, mount, far, deep, leaf, lit] = pal;
+  let horizon = Math.floor(h * 0.53);
+  for (let j = 0; j < 20; j++) {
+    let col =
+      "#" +
+      [1, 3, 5]
+        .map((i) =>
+          Math.floor(
+            parseInt(top.slice(i, i + 2), 16) * (1 - j / 20) +
+              (parseInt(sky.slice(i, i + 2), 16) * j) / 20,
+          )
+            .toString(16)
+            .padStart(2, "0"),
+        )
+        .join("");
+    box(0, (j * horizon) / 20, w, horizon / 20 + 2, col);
+  }
+  for (let i = 0; i < 100; i++) {
+    let x = rng() * w,
+      y = rng() * horizon * 0.75;
+    if (p === 3) spark(x, y, "#aab8ff", i % 10 ? 0 : 1);
+    else if (i < 18) oval(x, y, 6 + Math.round(rng() * 20), 2, "#fff2d055");
+  }
+  glow(w * 0.58, h * 0.16, 36, "#ffeeb2af");
+  oval(w * 0.58, h * 0.16, 10, 10, p === 3 ? "#d2eeff" : shine);
+  for (let i = 0; i < 2; i++)
+    for (let x = 0; x < w; x++) {
+      let y =
+        horizon -
+        (0.16 - i * 0.07) * h -
+        Math.abs(Math.sin(x / 24 + i) * 15) -
+        rng() * 3;
+      box(x, y, 1, h, i ? far : mount);
+    }
+  for (let i = 0; i < 7; i++) {
+    let x = w * 0.5 + (i - 3) * 6,
+      y = horizon - 17 - (3 - Math.abs(i - 3)) * 6 - (i % 2 ? 7 : 0);
+    box(x, y, 7, 46, far);
+    for (let k = 0; k < 9; k++) box(x + 3 - k * 0.55, y - 9 + k, 1 + k, 1, far);
+    box(x + 3, y + 2, 1, 3, gold);
+    if (i === 3) {
+      box(x + 3, y - 17, 1, 11, far);
+      box(x + 4, y - 17, 7, 3, "#c43c44");
+    }
+  }
+  for (let i = 0; i < 2; i++)
+    for (let x = 0; x < w; x += 4) {
+      let height = Math.round(7 + rng() * 18 + Math.abs(x - w / 2) * 0.12),
+        y = horizon - height + i * 7;
+      for (let j = 0; j < height + 7; j++)
+        box(x - j * 0.2, y + j, 1 + j * 0.4, 1, i ? deep : far);
+    }
+  box(0, horizon + 3, w, h, leaf);
+  for (let i = 0; i < 1500; i++) {
+    let x = rng() * w,
+      y = horizon + rng() * h * 0.55;
+    box(x, y, 1 + rng() * 6, 1, [lit, deep, far][i % 3]);
+  }
+  for (let j = 0; j < h - horizon; j++) {
+    let k = j / (h - horizon),
+      r = w * (0.035 + 0.19 * k),
+      x = w * 0.5 + Math.sin(k * 7) * w * 0.035;
+    box(
+      x - r - rng() * 5,
+      horizon + j,
+      r * 2 + 9,
+      1,
+      p === 3 ? "#475079" : "#b69460",
+    );
+    for (let s of [-1, 1])
+      if (k < 0.42) {
+        let u = w * (0.5 + s * (0.3 - k * 0.78));
+        box(
+          u - r * 0.7,
+          horizon + j,
+          r * 1.4,
+          1,
+          p === 3 ? "#475079" : "#b69460",
+        );
+      }
+    for (let n = 0; n < 4; n++)
+      box(
+        x - r + rng() * 2 * r,
+        horizon + j,
+        rng() * 4 + 1,
+        1,
+        n % 2 ? "#100e2828" : "#ffe18a38",
+      );
+  }
+  function bush(x, y, r) {
+    oval(x, y, r, r, deep);
+    for (let j = 0; j < 18; j++) {
+      let a = x + (rng() - 0.5) * r * 2,
+        b = y + (rng() - 0.6) * r * 1.5;
+      oval(a, b, 4, 4, deep);
+      oval(a, b - 2, 4, 3, leaf);
+      box(a - 2, b - 5, 4, 1, lit);
+    }
+  }
+  for (let s of [-1, 1]) {
+    for (let i = 0; i < 5; i++) {
+      let x = w / 2 + s * w * (0.31 + i * 0.046),
+        y = horizon + i * h * 0.062,
+        b = 3 + i * 2;
+      for (let j = 0; j < y; j++) {
+        let X = x + Math.sin(j / 20 + i) * 3;
+        box(X - b, j, b * 2, 1, "#241a32");
+        box(X - b * 0.55, j, b * 1.2, 1, "#463044");
+        box(X - s * b * 0.7, j, 2, 1, p === 3 ? "#414065" : "#825047");
+      }
+      line(x, y - 10, x - s * 22, y + 4, "#241a32", 5);
+      for (let j = 0; j < 4; j++)
+        line(
+          x,
+          y * 0.4 - j * 4,
+          x + s * (j % 2 ? 1 : -1) * 40,
+          0,
+          "#241a32",
+          4,
+        );
+      bush(x, y, 8);
+    }
+    for (let i = 0; i < 32; i++) {
+      let k = rng();
+      bush(
+        w * 0.5 + s * (0.17 + 0.35 * k) * w,
+        h * (rng() * 0.14 + k * 0.18) - 9,
+        8 + Math.floor(rng() * 10),
+      );
+    }
+    for (let i = 0; i < 12; i++)
+      bush(
+        w / 2 + s * w * (0.36 + rng() * 0.15),
+        h * (0.95 + rng() * 0.09),
+        11,
+      );
+    for (let i = 0; i < 80; i++) {
+      let x = w * 0.5 + s * w * (0.18 + rng() * 0.33),
+        y = h * (0.56 + rng() * 0.44);
+      line(x, y, x - 2, y - 3, lit);
+      line(x, y, x + 2, y - 2, deep);
+      if (i % 3 === 0) {
+        box(
+          x - 1,
+          y - 4,
+          3,
+          2,
+          ["#ffac75", "#f585aa", "#ab9aff", shine][i % 4],
+        );
+        box(x, y - 5, 1, 3, gold);
+      }
+    }
+  }
+}
+function arch(x, y, r, purple) {
+  let col = purple ? "#b048ff" : "#29bdff",
+    bright = purple ? "#ffbaff" : "#a2ffff",
+    dark = purple ? "#461197" : "#074ab9";
+  glow(x, y - r, 2.7 * r, col + "a0");
+  oval(x, y, r + 9, 4, ink);
+  for (let i = 0; i < 3; i++)
+    shade(x - r - 8 + i * 3, y - i * 3, r * 2 + 17 - i * 6, 5, "#6c6781");
+  y -= 6;
+  box(x - r, y - r, r * 2, r, ink);
+  oval(x, y - r, r, r, ink);
+  for (let i = 0; i < 5; i++)
+    oval(
+      x,
+      y - r,
+      r - i * 2,
+      r - i * 2,
+      [bright, col, dark, "#261058", "#141431"][i],
+    );
+  for (let j = 0; j < 95; j++) {
+    let k = j / 95,
+      a = 14 * k + T / 470;
+    box(
+      x + Math.cos(a) * r * k,
+      y - r + Math.sin(a) * r * k,
+      2,
+      1,
+      j % 4 ? col : bright,
+    );
+  }
+  for (let s of [-1, 1]) {
+    for (let i = 0; i < 4; i++)
+      shade(
+        x + s * (r + 2) - 4,
+        y - i * (r / 4) - r / 4,
+        9,
+        Math.ceil(r / 4) + 2,
+        "#77718d",
+      );
+    box(x + s * r, y - r, 1, r, col);
+  }
+  for (let i = 0; i <= 12; i++) {
+    let a = (i * Math.PI) / 12,
+      X = x + Math.cos(a) * (r + 2),
+      Y = y - r - Math.sin(a) * (r + 2);
+    shade(X - 4, Y - 4, 10, 10, i % 2 ? "#716986" : "#8b89a3");
+    if (i % 3 === 0) gem(X, Y, 2, col);
+  }
+  gem(x, y - 2 * r - 4, 6, ink);
+  gem(x, y - 2 * r - 4, 5, col);
+  gem(x, y - 2 * r - 5, 2, bright);
+  for (let j = 0; j < 12; j++)
+    spark(
+      x + Math.sin(j * 72) * r,
+      y - ((T / 55 + j * 14) % (r * 2)),
+      bright,
+      j % 2,
+    );
+}
+function board(x, y, right) {
+  oval(x, y, 22, 3, "#10102480");
+  for (let a of [-16, 12]) shade(x + a, y - 27, 5, 29, "#91502d");
+  shade(x - 21, y - 28, 43, 23, "#98552c");
+  for (let j = 0; j < 4; j++) box(x - 19, y - 24 + j * 5, 39, 1, "#703724");
+  shade(x - 24, y - 31, 49, 6, "#ac6036");
+  shade(x - 19, y - 34, 39, 5, "#cf8444");
+  for (let s of [-1, 1]) box(x + s * 18, y - 29, 2, 2, gold);
+  if (!right)
+    for (let a of [-14, -4, 6]) {
+      let Y = y - 22 + Math.round(a / 5);
+      shade(x + a, Y, 10, 14, "#ffe4a1");
+      box(x + a + 4, Y, 2, 2, "#bb392d");
+      for (let i = 0; i < 3; i++)
+        box(x + a + 2, Y + 4 + 2 * i, 5 - i, 1, "#a36a45");
+    }
+  else {
+    box(x - 15, y - 24, 31, 17, "#3a2331");
+    spark(x - 11, y - 15, gold);
+    spark(x + 11, y - 18, gold);
+  }
+}
+let cache, key;
+export function forest(el, t, mode) {
+  init(el, t);
+  let k = [w, h, phase()].join();
+  if (k !== key) {
+    key = k;
+    cache = document.createElement("canvas");
+    cache.width = w;
+    cache.height = h;
+    init(cache, t);
+    landscape(mode);
+    init(el, t);
+  }
+  c.drawImage(cache, 0, 0);
+  if (mode === "hub") {
+    let r = Math.max(
+      14,
+      Math.min(26, Math.round(Math.min(w * 0.083, h * 0.13))),
+    );
+    for (let s of [-1, 1]) {
+      let x = w * (0.5 + 0.265 * s);
+      arch(x, h * 0.43, r, s < 0);
+      board(x, h * 0.815, s === 1);
+      let tx = x + s * (r + 12),
+        ty = h * 0.51;
+      shade(tx - 2, ty - 12, 5, 14, "#764234");
+      shade(tx - 4, ty - 14, 9, 5, "#75627b");
+      glow(tx, ty - 15, 15, "#ff9145cc");
+      gem(tx, ty - 16, 4, "#ff692f");
+      gem(tx, ty - 15, 2, shine);
+      box(tx + Math.sin(t / 120), ty - 20 - ((t / 155) % 4), 1, 3, gold);
+    }
+  }
+  for (let i = 0; i < 50; i++) {
+    let x = ((i * 137) % w) + Math.sin(i + t / 950) * 4,
+      y = ((i * 71) % h) + Math.cos(i + t / 1200) * 4;
+    if (i % 3 === 0) {
+      box(x, y, 2, 1, "#8cc849");
+      continue;
+    }
+    if (Math.sin(i + t / 520) > 0.15) {
+      glow(x, y, 5, "#ffec6780");
+      spark(x, y, shine, i % 5 ? 0 : 1);
+    }
+  }
+}
+
+export function mapArt(el, g, t) {
+  init(el, t);
+  const r = g.run,
+    col = worlds[r.world][5],
+    rng = random(17);
+  box(0, 0, w, h, "#141329");
+  for (let j = 0; j < 400; j++) box(rng() * w, rng() * h, 2, 1, "#232038");
+  let dx = 80 - (r.pos % W) * 16,
+    dy = 64 - Math.floor(r.pos / W) * 16;
+  c.save();
+  c.translate(dx, dy);
+  for (let i = 0; i < W * H; i++) {
+    let x = (i % W) * 16,
+      y = Math.floor(i / W) * 16,
+      f = r.tiles[i];
+    if (!r.seen[i]) continue;
+    if (f === "#" || f === "?") {
+      shade(x, y, 16, 16, "#453856");
+      box(x + 1, y + 1, 14, 2, col + "77");
+      if (i % 9 === 0) {
+        glow(x + 8, y + 8, 9, col + "cc");
+        gem(x + 8, y + 6, 2, gold);
+        box(x + 7, y + 9, 3, 5, "#743737");
+      }
+      box(x, y + 7, 16, 1, ink);
+      box(x + 9, y, 1, 7, ink);
+      box(x + 5, y + 8, 1, 7, ink);
+      if (f === "?") {
+        line(x + 4, y + 4, x + 9, y + 9, gold);
+        line(x + 9, y + 9, x + 6, y + 12, gold);
+      }
+    } else {
+      box(x, y, 15, 15, "#242138");
+      box(x, y, 15, 15, col + "28");
+      for (let j = 0; j < 3; j++)
+        box(x + rng() * 12, y + rng() * 13, 2, 1, col + "44");
+      if (i % 6 === 0) {
+        let a = x + 2,
+          b = y + 2;
+        if (r.world === 0) {
+          line(a, b + 4, a + 1, b, col);
+          line(a, b + 4, a + 3, b + 2, col);
+        }
+        if (r.world === 1) {
+          line(a, b, a + 3, b + 3, "#bcafb7");
+          line(a, b + 3, a + 3, b, "#bcafb7");
+        }
+        if (r.world === 2) oval(a + 3, b + 3, 4, 2, "#657d32");
+        if (r.world === 3) gem(a + 2, b + 2, 2, col);
+        if (r.world === 4) line(a, b + 4, a + 4, b, col);
+        if (r.world === 5) spark(a + 2, b + 2, gold);
+      }
+      if (f === ">") {
+        for (let j = 0; j < 4; j++)
+          box(x + 1 + j * 2, y + 2 + j * 3, 13 - j * 2, 2, shine);
+        glow(x + 8, y + 8, 12, col + "99");
+      }
+      if (f === "$") {
+        shade(x + 1, y + 4, 14, 10, "#b25b32");
+        box(x + 2, y + 8, 12, 1, gold);
+        box(x + 7, y + 8, 2, 3, gold);
+      }
+      if (f === "!")
+        for (let j = 0; j < 3; j++) gem(x + 3 + j * 4, y + 9, 2, "#ed6a78");
+    }
+    if (dist(i, r.pos) > 4) box(x, y, 16, 16, "#07081bc0");
+  }
+  function sprite(i, id) {
+    let canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 48;
+    let main = c;
+    if (id == null) hero(canvas, g, t);
+    else creature(canvas, id, t, true);
+    c = main;
+    w = el.width;
+    h = el.height;
+    c.imageSmoothingEnabled = false;
+    let x = (i % W) * 16,
+      y = Math.floor(i / W) * 16;
+    if (id == null) {
+      glow(x + 8, y + 8, 16, "#ffd458aa");
+      box(x + 1, y + 15, 14, 1, gold);
+    }
+    c.drawImage(canvas, x - 3, y - 6, 22, 22);
+  }
+  for (let e of r.foes)
+    if (dist(e.pos, r.pos) <= 4) sprite(e.pos, r.world * 3 + e.kind);
+  if (g.pet >= 0) {
+    let pet = document.createElement("canvas");
+    pet.width = pet.height = 48;
+    let main = c;
+    creature(pet, g.pet, t, false, g.wearHat);
+    c = main;
+    w = el.width;
+    h = el.height;
+    c.imageSmoothingEnabled = false;
+    let at =
+      r.trail != null && !r.foes.some((e) => e.pos === r.trail)
+        ? r.trail
+        : r.pos;
+    c.drawImage(
+      pet,
+      (at % W) * 16 + (at === r.pos ? 10 : 2),
+      Math.floor(at / W) * 16 + 2,
+      13,
+      13,
+    );
+  }
+  sprite(r.pos, null);
+  c.restore();
+}
+export function arena(el, g, t) {
+  init(el, t);
+  let col = worlds[g.run.world][5],
+    rng = random(g.run.world + 3);
+  box(0, 0, w, h, "#151329");
+  glow(w * 0.65, h * 0.32, w * 0.6, col + "8a");
+  for (let i = 0; i < 30; i++) {
+    let x = rng() * w,
+      y = rng() * h * 0.38;
+    for (let j = 0; j < y; j++) box(x + j / 5, j, 13 - j * 0.55, 1, ink);
+    box(x, h - y - 16, 12, y + 16, "#26203b");
+  }
+  box(0, h * 0.62, w, h * 0.4, "#252039");
+  for (let i = 0; i < 140; i++)
+    box(rng() * w, h * (0.62 + rng() * 0.38), rng() * 10, 1, col + "44");
+  for (let [x, y] of [
+    [0.25, 0.95],
+    [0.75, 0.61],
+  ]) {
+    oval(x * w, y * h, 49, 8, ink);
+    oval(x * w, y * h - 3, 48, 7, col);
+    oval(x * w, y * h - 3, 46, 6, "#514464");
+  }
+  for (let j = 0; j < 30; j++)
+    box((j * 71) % w, h - ((j * 93 + t / 55) % h), 1, 2, col);
+}
+export function building(el, i) {
+  init(el, 0);
+  let col = ["#ce5340", "#61a94c", "#5789d5", "#af69da", "#eb9441", "#b9415a"][
+    i
+  ];
+  shade(6, 19, 36, 26, "#cf9861");
+  shade(34, 6, 6, 15, "#88504a");
+  for (let j = 0; j < 15; j++) {
+    box(11 - j * 0.6, 7 + j, 26 + 1.2 * j, 2, ink);
+    box(12 - j * 0.6, 7 + j, 24 + 1.2 * j, 1, j % 4 ? col : tone(col, 40));
+  }
+  shade(17, 26, 14, 19, "#6f382a");
+  box(27, 36, 2, 2, gold);
+  for (let x of [8, 32]) {
+    shade(x, 26, 8, 10, gold);
+    box(x + 4, 27, 1, 8, "#723831");
+  }
+  gem(24, 14, 6, ink);
+  gem(24, 14, 4, gold);
+  spark(24, 14, shine);
+  if (i === 0) {
+    for (let x = 3; x < 45; x += 5)
+      shade(x, 21, 6, 6, x % 2 ? "#df6945" : "#fff1bc");
+  }
+  if (i === 1) {
+    shade(32, 6, 9, 6, "#b4c485");
+    oval(36, 5, 4, 4, "#89d371");
+    oval(39, 2, 2, 2, "#bbf49a");
+  }
+  if (i === 2) {
+    for (let x of [6, 38]) {
+      box(x, 5, 1, 20, ink);
+      box(x, 5, 8, 6, "#6391e8");
+      gem(x + 4, 8, 2, shine);
+    }
+  }
+  if (i === 3) {
+    oval(23, 15, 4, 3, shine);
+    for (let x of [18, 22, 26, 29])
+      box(x, 9 + Math.abs(24 - x) * 0.5, 2, 2, shine);
+  }
+  if (i === 4) {
+    for (let x of [4, 12, 32, 39]) {
+      oval(x, 42, 4, 3, "#419a43");
+      gem(x, 39, 2, "#f288b8");
+    }
+  }
+  if (i === 5) {
+    for (let x of [5, 13, 30, 38]) shade(x, 22, 5, 23, "#eacc98");
+  }
+}
+
+export function icon(el, i) {
+  init(el, 0);
+  let a = [
+    ["#d53252", "#ff7272"],
+    ["#ffc938", "#fff690"],
+    ["#d27c29", gold],
+    ["#ea482a", "#ffb52f"],
+    ["#6383db", "#bccffc"],
+    ["#995036", "#f49e43"],
+    ["#6337b5", "#ca8cff"],
+    ["#11857d", "#7ef1ce"],
+    ["#b7492e", "#fff6b3"],
+    ["#6f82ac", "#cce6ef"],
+  ][i];
+  let pattern = [
+    "01100110/12211221/12211111/11111111/01111110/00111100/00011000",
+    "00002220/00022200/00222000/02222220/00011000/00110000/01100000",
+    "00222200/02122120/21222211/21211211/21222211/02111110/00111100",
+    "00010000/00011000/01011100/01112110/11222111/11222111/01122110/00111100",
+    "00022000/00211200/02122120/02111120/02222220/00122100/01211210/12222221",
+    "00222200/02111120/12111121/12222221/11122111/12222221/12111121/01111110",
+    "00002000/02002000/00022200/00222220/00022200/02002000/00002020/02000000",
+    "00220011/02222111/02222111/00220011/00000000/02222111/22222211/21111201",
+    "01100110/12211221/12211221/12211221/12211221/12211221/01111110/00011000",
+    "00022000/02022020/00222200/22100122/22100122/00222200/02022020/00022000",
+  ][i];
+  pattern.split("/").forEach((s, y) =>
+    [...s].forEach((n, x) => {
+      if (+n) box(x, y, 1, 1, a[+n - 1]);
+    }),
+  );
+}

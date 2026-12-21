@@ -1,0 +1,43 @@
+const prefix = "resolve-" + self.registration.scope + "::";
+const version = prefix + "53e806d22fc6c3";
+const shell = ["./remote.js","./config.js",
+  "./",
+  "./index.html",
+  "./app.js",
+  "./style.css",
+  "./art.js",
+  "./audio.js",
+  "./dungeon.js",
+  "./rules.js",
+  "./save.js",
+  "./manifest.webmanifest",
+  "./icon.png",
+  "./small.png",
+  "./text.woff2",
+  "./title.woff2",
+];
+self.addEventListener("install", (e) =>
+  e.waitUntil(caches.open(version).then((c) => c.addAll(shell))),
+);
+self.addEventListener("activate", (e) =>
+  e.waitUntil(
+    caches
+      .keys()
+      .then((names) =>
+        Promise.all(
+          names
+            .filter((n) => n.startsWith(prefix) && n !== version)
+            .map((n) => caches.delete(n)),
+        ),
+      ),
+  ),
+);
+self.addEventListener("fetch", (e) => {
+  let u = new URL(e.request.url);
+  if (
+    u.origin === location.origin &&
+    e.request.method === "GET" &&
+    shell.some(path => new URL(path, self.registration.scope).pathname === u.pathname)
+  )
+    e.respondWith(caches.open(version).then(cache => cache.match(u.pathname)).then((r) => r || fetch(e.request)));
+});

@@ -1,0 +1,1048 @@
+import * as R from "./rules.js";
+import * as D from "./dungeon.js";
+import * as A from "./art.js";
+import * as S from "./save.js";
+import { music, unlock, fx, prefs } from "./audio.js";
+const $ = (s) => document.querySelector(s),
+  app = $("#app"),
+  bg = $("#forest");
+let g = S.game || R.fresh(),
+  screen = g.name ? "hub" : "create",
+  history = [],
+  busy = false,
+  noticeTimer,
+  social = null,
+  lastSync = "",
+  selected = null,
+  lookup = null,
+  edit = -1,
+  slot = 0,
+  cast = "",
+  question = null,
+  openPet = -1;
+const esc = (s) =>
+  String(s ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+const btn = (action, label, cls = "", off = false) =>
+  `<button type="button" data-a="${esc(action)}" class="${cls}" ${off ? "disabled" : ""}>${label}</button>`;
+const nav = (id, label, cls = "") => btn("go " + id, label, cls);
+const icon = (i) =>
+  `<canvas aria-hidden="true" class="icon" width="8" height="8" data-icon="${i}"></canvas>`;
+const sprite = (type = "hero", id = 0, cls = "") =>
+  `<canvas class="sprite ${cls}" width="48" height="48" data-type="${type}" data-id="${id}" aria-hidden="true"></canvas>`;
+const bar = (v, max, col = "#56c19c") =>
+  `<div class="meter"><i style="width:${Math.min(100, (100 * v) / max)}%;background:${col}"></i></div>`;
+const select = (id, items, n) =>
+  `<select id="${id}" aria-label="${id}">${items.map((a, i) => `<option value="${i}" ${n === i ? "selected" : ""}>${esc(a)}</option>`).join("")}</select>`;
+const list = (items, fn) => items.map(fn).join("");
+const card = (text, cls = "") => `<div class="card ${cls}">${text}</div>`;
+const row = (s) => `<div class="row">${s}</div>`;
+const rarity = (i) =>
+  `<span style="color:${R.colors[i]}">${R.rarity[i]}</span>`;
+
+const town = [
+  "General Store",
+  "Alchemy Shop",
+  "Adventurer’s Guild",
+  "Pet Shop",
+  "Personal House",
+  "Hall of Heroes",
+];
+const locations = ["shop", "alchemy", "guild", "petShop", "house", "hall"];
+const titles = {
+  library: "Quest library",
+  edit: "Edit activity",
+  board: "Quest Board",
+  dungeons: "Dungeons",
+  town: "Lantern Town",
+  character: "Character",
+  inventory: "Inventory",
+  skills: "Shared skill tree",
+  pets: "Companions",
+  journal: "Journal",
+  records: "Statistics",
+  bestiary: "Bestiary",
+  settings: "Settings",
+  account: "Save & sync",
+  friends: "Friends",
+  inspect: "Hero profile",
+  privacy: "Sharing",
+  map: "Explore",
+  battle: "Battle",
+  ...Object.fromEntries(locations.map((s, i) => [s, town[i]])),
+};
+function toast(text) {
+  clearTimeout(noticeTimer);
+  $("#notice").textContent = text;
+  noticeTimer = setTimeout(() => ($("#notice").textContent = ""), 3000);
+}
+function save() {
+  if (g.name && g.day) S.store(g);
+}
+function go(next, replace = false) {
+  if (!replace && screen !== next) history.push(screen);
+  if (next === "hub") history = [];
+  screen = next;
+  cast = "";
+  render();
+  if (next === "friends" || next === "privacy") refresh();
+}
+function back() {
+  if (question) {
+    question = null;
+    render(true);
+    return;
+  }
+  if (["map", "battle"].includes(screen)) go("hub");
+  else go(history.pop() || (g.day ? "hub" : "create"), true);
+}
+function confirmBox(title, desc, fn, yes = "Confirm") {
+  question = { title, desc, fn, yes };
+  render(true);
+}
+function swatches(name, cols) {
+  return `<div class="swatches">${list(cols, (col, i) => `<button type="button" aria-label="${name} ${i + 1}" data-a="${name} ${i}" class="${g[name] === i ? "selected" : ""}" style="background:${col}"></button>`)}</div>`;
+}
+function create() {
+  return `<div class="entry"><h1 class="logo">REALM <span>of</span><br>RESOLVE</h1><div class="panel create"><div class="head"><h2>Choose your hero</h2>${nav("account", S.owner ? "Account" : "Cloud saves")}</div><div class="inside stack">
+${S.owner && localStorage.getItem("realm.guest") ? btn("import", "Bring my guest hero into this account", "good") : ""}
+<div class="dresser"><div class="preview">${sprite()}<h3>Adventurer</h3></div><div class="stack">
+<label>Hero name<input id="heroName" autocomplete="off" maxlength="20" placeholder="Enter a name" value="${esc(g.name)}"></label>
+<label>Gender${select("gender", ["Unspecified", "Woman", "Man", "Nonbinary"], g.gender)}</label>
+<label>Hair style${select("hair", ["Windswept", "Spiked", "Long", "Headband"], g.hair)}</label>
+</div></div>
+<div class="two"><label>Skin tone${swatches("skin", A.skin)}</label><label>Hair color${swatches("dye", A.hair)}</label></div>
+<label>Outfit${swatches("outfit", A.cloth)}</label>
+${btn("begin", "Choose activities  ›", "action")}</div></div></div>`;
+}
+function hub() {
+  let p = R.derived(g),
+    r = g.run;
+  let hot = (s, name, cls, sign = "", extra = "") =>
+    nav(s, `<span class="sign ${sign}">${name}</span>${extra}`, "hot " + cls);
+  return `<div class="hud">${list([r ? r.hp : p.hp, g.energy, g.gold, g.streak], (n, i) => `<span aria-label="${["HP", "Energy", "Gold", "Streak"][i]} ${n}">${icon(i)}${n}${i < 2 ? `<small>/${i ? 100 : p.hp}</small>` : ""}</span>`)}</div>
+${hot("dungeons", r ? "Resume" : "Dungeons", "left", "violet")}
+${hot("town", "Town", "right", "blue")}
+${hot("board", "Quest Board", "low left", "", `<sup>${Math.min(3, g.done.length)}/3${g.curse ? " · Curse" : ""}</sup>`)}
+${hot("pets", "Pets", "low right")}
+${sprite("pet", g.pet, "petBoard")}
+${nav("character", sprite() + `<span class="name">${esc(g.name)} · Lv.${g.lv}</span>` + (g.pet >= 0 ? sprite("pet", g.pet, "petHere") : ""), "hot centerHero")}
+<nav class="tabs">${list(["character", "inventory", "skills", "friends", "journal", "settings"], (s, i) => nav(s, icon(4 + i) + (s === "skills" ? "Skills" : titles[s])))}</nav>`;
+}
+function quests() {
+  let qrow = (q) => {
+    let done = g.done.includes(q.id),
+      r = R.reward(g, q.id),
+      stat = g.stats[q.stat];
+    return card(`<div class="bar"><b>${esc(q.name)}</b><small>${esc(q.target)}</small></div>
+<small>${R.difficulty[q.diff]} · ${R.stats[q.stat]}${q.custom ? " · Custom" : ""}</small>
+${done ? "<div><em>Completed</em> · Lv." + stat.lv + " · " + stat.x + "/" + R.need(stat.lv) + " XP" + bar(stat.x, R.need(stat.lv)) + "</div>" : row(btn("claim " + q.id, `+${r.x} XP · +${r.e} energy`, "good") + (q.custom ? "" : btn("reroll " + q.id, "Reroll", "", !g.rolls)))}`);
+  };
+  return `<div class="bar"><b>Daily goal ${Math.min(g.done.length, 3)}/3</b><span>Board ${R.boardCount(g)}/5</span><span>${g.energy}/100 energy</span></div>
+<div>${bar(Math.min(g.done.length, 3), 3)}<small>${g.streak} day streak · +${R.bonus(g)}% XP · Grace ${g.grace === R.monday(g.day) ? "used" : "available"} · ${g.rolls} rerolls</small></div>
+${g.curse ? '<p class="warn">Curse of Neglect · −10% combat stats. Complete three today to recover.</p>' : ""}
+<small>Three quests grant +10 energy and 5 Luck XP. All five board slots grant another +20 energy.</small>
+${row(btn("new", "+ Custom quest", "primary") + nav("library", "Quest library"))}
+${g.board.length < 5 ? "<p>Add more eligible activities to fill the board.</p>" : ""}
+<div>${list(g.board, qrow)}</div>
+${R.extras(g).length ? "<h3>Extra quests</h3>" + list(R.extras(g), qrow) : ""}
+<small>${g.day} · ${esc(g.zone)}</small>`;
+}
+function library() {
+  return `<p>Choose the activities that fit your life. Edit targets, difficulty and days. Five are picked each day. Finish any three to keep your streak.</p>
+${!g.day ? btn("launch", "Enter the forest", "action") : "<small>Your existing board stays fixed today. New custom quests are available immediately.</small>"}
+${btn("new", "+ Add an activity", "good")}
+<div>${list(g.templates, (q) => card(`<div class="line"><div class="grow">${esc(q.name)} · ${esc(q.target)}<br><small>${R.stats[q.stat]} · ${R.difficulty[q.diff]} · ${q.once || [..."SMTWTFS"].map((d, i) => (q.days.includes(i) ? d : "–")).join("")}</small></div>${btn("toggle " + q.id, q.on ? "On" : "Off", q.on ? "good" : "off")}${btn("edit " + q.id, "Edit")}</div>`))}</div>`;
+}
+function editor() {
+  let q = g.templates[edit] || {
+    name: "",
+    stat: 2,
+    diff: 0,
+    days: "0123456",
+    target: "",
+    once: true,
+  };
+  return `<label>Activity<input maxlength="54" id="activity" value="${esc(q.name)}" placeholder="Go for a run"></label>
+<label>Target<input id="target" maxlength="36" value="${esc(q.target)}" placeholder="1 mile"></label>
+<label>Stat${select("stat", R.stats, q.stat)}</label><label>Difficulty${select(
+    "diff",
+    R.difficulty.map((v, i) => v + " · " + R.xp[i] + " XP"),
+    q.diff,
+  )}</label>
+<label>Schedule${select("repeat", ["Recurring on selected days", "One time today"], q.once ? 1 : 0)}</label>
+<div class="row">${list([..."SMTWTFS"], (d, i) => `<label>${d}<input type="checkbox" id="day${i}" ${q.days.includes(i) ? "checked" : ""}></label>`)}</div>
+${btn("write", "Save activity", "action")}`;
+}
+function dungeons() {
+  let r = g.run;
+  return `<p>${icon(1)} ${g.energy}/100 · 10 energy per new run</p><small>Take the stairs to clear a floor and extract or continue. Retreat loses all run rewards. Death also costs 10% of starting gold. Pausing is free.</small>
+${r ? card(`<b>${D.worlds[r.world][0]} · Floor ${r.floor}</b><p>${r.hp} HP · ${r.gold} gold · ${r.items.length} gear · ${r.xp} XP at risk</p>${row(btn("resume", "Resume run", "primary") + btn("retreat", "Retreat", "warn"))}`) : ""}
+${list(D.worlds, ([name, , , , boss, col], i) => btn("start " + i, `<div class="line">${sprite("monster", i * 3 + 2, "tiny")}<div class="grow"><span style="color:${col}">${name}</span><br><small>${boss} · 5 floors</small></div>${i > g.won ? "Locked" : i < g.won ? "Replay" : "Enter"}</div>`, "", !!r || i > g.won || g.energy < 10))}`;
+}
+function explore() {
+  let r = g.run,
+    p = R.derived(g),
+    e = D.enemy(r);
+  if (e) return battle();
+  return `<div class="bar"><b>${D.worlds[r.world][0]} · ${r.floor}/5</b><span>HP ${r.hp}/${p.hp} · MP ${r.mp}</span></div>
+<canvas class="map" width="176" height="144" aria-label="Dungeon. Move with arrow keys or the directional pad."></canvas>
+<div class="bar"><small>${r.gold} gold · ${r.items.length} gear · ${r.xp} XP · ${r.eggs} eggs · ${r.pets.length} pets</small>${btn("drink", "Heal ×" + g.potions, "", !g.potions || r.hp >= p.hp)}</div>
+${D.ready(r) ? row(btn("bank", r.floor === 5 ? "Claim victory" : "Extract loot", "primary") + (r.floor < 5 ? btn("next", "Next floor", "good") : "")) : ""}
+<div class="pad"><span></span>${btn("move -17", "▲")}<span></span>${btn("move -1", "◀") + btn("move 0", "Wait") + btn("move 1", "▶")}<span></span>${btn("move 17", "▼")}</div>
+<small>${esc(r.logs[0])} · Gold lines mark stairs. Cracks hide loot. Red spikes hurt. ${r.floor === 5 ? "Defeat the boss to exit." : ""}</small>`;
+}
+function battle() {
+  let r = g.run,
+    p = R.derived(g),
+    e = D.enemy(r),
+    w = D.worlds[r.world],
+    i = r.world * 3 + e.kind;
+  let menu =
+    cast === "skills"
+      ? list(g.moves, (id) =>
+          btn(
+            "act " + id,
+            R.skills[id][0] +
+              " · " +
+              R.skills[id][1] +
+              " MP<br><small>" +
+              R.skills[id][2] +
+              "</small>",
+            "",
+            r.mp < R.skills[id][1],
+          ),
+        )
+      : cast === "items"
+        ? btn("act -3", "Heal 30 ×" + g.potions, "", !g.potions) +
+          btn("act -4", "Full MP ×" + g.ether, "", !g.ether)
+        : btn("act -1", "Attack", "primary") +
+          btn("cast skills", "Skills") +
+          btn("cast items", "Items") +
+          btn("act -2", "Flee");
+  return `<div class="stage"><canvas width="224" height="144"></canvas>${sprite("back") + sprite("monster", i, "foe")}
+<div class="health">${w[e.kind + 2]} · Lv.${e.lv}<div id="eh">${bar(e.hp, e.max, "#ed5867")}${e.hp}/${e.max} HP</div></div>
+<div class="health me">${esc(g.name)} · Lv.${g.lv}<div id="ph">${bar(r.hp, p.hp)}${r.hp}/${p.hp} HP · ${r.mp} MP</div></div></div>
+<div class="${D.charged(e) ? "warn" : ""}">${D.charged(e) ? "Charged strike incoming! Brace now." : w[6] + " · Your turn"}</div>
+<div class="two">${menu}</div>${cast ? btn("cast", "Back") : ""}`;
+}
+function statCard() {
+  let p = R.derived(g);
+  return `<div class="line">${sprite("hero", 0, "big")}<div class="grow"><b>${esc(g.name)}</b><br>${R.classes[g.role][0]} Lv.${g.lv}<br><em>${g.title}</em>${bar(g.x, g.lv * 50)}<small>${g.x}/${g.lv * 50} Adventurer XP</small></div></div>
+<div>HP ${p.hp} · MP ${p.mp} · Attack ${p.atk} · Magic ${p.magic} · Armor ${p.armor} · Speed ${p.speed.toFixed(1)}<br>Crit ${Math.round(100 * p.crit)}% · Dodge ${Math.round(100 * p.dodge)}%</div>
+${g.curse ? '<span class="warn">Curse of Neglect · Complete three quests today</span>' : ""}
+${row(nav("guild", "Switch class") + nav("skills", "Skills") + nav("hall", "Titles"))}
+${list(g.stats, (v, i) => `<div><div class="bar">${R.stats[i]} Lv.${v.lv}<small>${v.x}/${R.need(v.lv)} XP</small></div>${bar(v.x, R.need(v.lv), "#9580fb")}<small>${R.benefits[i]}</small></div>`)}
+<h3>Appearance</h3>${swatches("outfit", A.cloth)}${g.awards.includes(60) ? btn("cloak", "Toggle streak cape") : ""}${g.awards.includes(365) ? btn("aura", "Toggle aura") : ""}`;
+}
+function guild() {
+  return (
+    nav("skills", "Shared skills · " + g.points + " points", "good") +
+    list(R.classes, ([name, pass, req], i) =>
+      card(
+        `<div class="line">${sprite("class", i, "tiny")}<div class="grow"><b>${name}</b> · ${pass}<br><small>${Object.entries(
+          req,
+        )
+          .map(([k, n]) => R.stats[k] + " " + g.stats[k].lv + "/" + n)
+          .join(
+            " · ",
+          )}</small></div>${btn("role " + i, g.role === i ? "Active" : R.unlocked(g, i) ? "Switch" : "Locked", "", g.role === i || !R.unlocked(g, i) || !!g.run?.fight)}</div>`,
+      ),
+    )
+  );
+}
+function skills() {
+  return `<p>${g.points} points · Select a slot, then choose a skill.</p><div class="two">${list(g.moves, (id, i) => btn("select " + i, i + 1 + " · " + R.skills[id][0], i === slot ? "primary" : ""))}</div><div>${list(R.skills, ([name, mp, desc, parent], i) => card(`<div class="line"><div class="grow"><b>${name}</b> · ${mp} MP<br><small>${desc}${parent != null ? " · From " + R.skills[parent][0] : ""}</small></div>${g.known.includes(i) ? btn("equipSkill " + i, g.moves.includes(i) ? "Slotted" : "Equip", "", g.moves.includes(i) || !!g.run?.fight) : btn("learn " + i, "1 point", "good", !g.points || !g.known.includes(parent))}</div>`))}</div>`;
+}
+
+function itemInfo(it) {
+  return it
+    ? `${rarity(it.tier)} · ${esc(it.name)}<br><small>+${it.power} ${R.stats[it.stat]} · Lv.${it.lv || 1}</small>`
+    : "<small>Empty</small>";
+}
+const cost = (it) => (it.up + 1) * 15;
+const sell = (it) =>
+  Math.floor((it.power * 4 + 2) * (1 + R.derived(g).discount));
+function inventory(shop = false) {
+  let p = R.derived(g);
+  return `<p>${icon(2)} ${g.gold} · ${g.potions} potions · ${g.ether} ethers · ${g.herbs} herbs</p>
+${
+  shop
+    ? `<small>Charisma discount ${Math.round(p.discount * 100)}% · Town supplies</small>${row(btn("buy 0", "Potion · " + R.price(g, 10)) + btn("buy 1", "Ether · " + R.price(g, 15)) + btn("buy 2", "Herb · " + R.price(g, 5)))}${btn("gift", "Daily greeting · " + (1 + Math.floor(g.stats[6].lv / 3)) + " herbs", "good", g.gift === g.day)}`
+    : `<div class="line">${sprite("hero", 0, "big")}<div class="grow">Equip three pieces of a set for +3 attack, magic and armor.<br><em>${Object.entries(
+        p.sets,
+      )
+        .map(([k, v]) => k + " " + v + "/3")
+        .join(" · ")}</em></div></div>
+<details><summary>Equipment · ${Object.keys(g.worn).length}/11</summary>${list(R.slots, (s, i) => card(`<b>${s}</b> · ${itemInfo(g.worn[i])}${g.worn[i] ? row(btn("removeGear " + i, "Unequip", "", !!g.run?.fight) + btn("upW " + i, "Upgrade · " + cost(g.worn[i]), "", !!g.run?.fight)) : ""}`))}</details>`
+}
+<h3>${shop ? "Sell from bag" : "Bag"} · ${g.gear.length}</h3>
+<div>${list(g.gear, (it, i) => card(`${itemInfo(it)}${!shop && g.worn[it.slot] ? "<p>Equipped · " + itemInfo(g.worn[it.slot]) + "</p>" : ""}${row(shop ? btn("sell " + i, "Sell · " + sell(it)) : btn("wear " + i, "Equip", "good", it.lv > g.lv || !!g.run?.fight) + btn("up " + i, "Upgrade · " + cost(it)))}`)) || "Extract dungeon loot to fill your bag."}</div>`;
+}
+function collection() {
+  return `<div class="line">${sprite("pet", openPet >= 0 ? openPet : g.pet, "big")}<div class="grow">${R.pets[openPet >= 0 ? openPet : g.pet] || "No companion"}<br>${g.eggs} eggs · ${g.dust} dust<br><small>Duplicates give 5 dust. Pets are cosmetic.</small></div></div>
+${row(btn("hatch", "Hatch egg", "primary", !g.eggs) + btn("hat", g.hat ? "Toggle crown" : "Crown · 5 dust", "", !g.hat && g.dust < 5))}
+<small>Egg odds · 60% Common, 28% Uncommon, 10% Rare, 2% Epic. Divine pets only come from real life.</small>
+<div>${list(R.pets, (name, i) => card(`<div class="line">${sprite("pet", i, g.pets.includes(i) ? "tiny" : "tiny locked")}<div class="grow">${name} · ${rarity(R.tiers[i])}<br><small>${i === 6 ? "100-day streak" : "Enemy drop or egg"}</small></div>${btn("peek " + i, "View")}${g.pets.includes(i) ? btn("pet " + i, g.pet === i ? "Hide" : "Equip", "good") : ""}</div>`))}</div>`;
+}
+function hall() {
+  return `<p>Best streak ${g.best} · Deepest floor ${g.depth} · Campaign ${g.won}/6</p>
+<h3>Titles earned</h3>${row(
+    R.achievements(g)
+      .map((t) => btn("title " + t, t, t === g.title ? "primary" : ""))
+      .join(""),
+  )}
+<h3>Milestones</h3>${list(
+    [
+      [3, "5% stat XP"],
+      [7, "10% stat XP"],
+      [14, "15% stat XP"],
+      [30, "20% stat XP"],
+      [60, "Golden cape"],
+      [100, "Divine Sun phoenix"],
+      [365, "Solar aura"],
+    ],
+    ([n, text]) =>
+      card(n + " days · " + text + (g.best >= n ? " <em>Reached</em>" : "")),
+  )}`;
+}
+function settings() {
+  return `<p>${S.status} · ${esc(g.zone)}</p>${nav("account", "Save & sync", "good")}
+${["music", "fx"].map((k, i) => `<label>${i ? "Effects" : "Music"}<input type="range" min="0" max="100" id="${k}" value="${prefs[k]}"></label>`).join("")}
+${btn("motion", "Reduced motion · " + (prefs.still ? "On" : "Off"))}
+<small>Keyboard: arrows or WASD to move, space to wait, Escape to return. Tap an adjacent square to move. Saves automatically on this browser.</small>`;
+}
+function account(){return `<p>${S.status}</p>
+${S.owner ? `<p>Friend code · ${esc(S.owner)}</p>
+<strong>Private sync key</strong>
+<p>Keep your key in a password manager. Anyone with it can read or change this save. Never share it with friends.</p>
+${btn("copyKey","Copy private sync key","good")}
+${S.conflict ? `<p class="warn">Two saves changed. Choose which hero to keep. This replaces the other save.</p>${list([g,S.conflict.game],(v,i)=>btn("resolve "+i,`Keep ${i?"cloud":"device"} · ${esc(v?.name)} · ${v?.total} quests · ${v?.run?"Floor "+v.run.floor:"Home"}`))}` : ""}
+${btn("sync","Sync now")}${btn("logout","Sign out") }` :
+`<p>Play on phone and desktop with a free cloud save. You can copy your guest hero into a new account after creating it.</p>
+${btn("newCloud","Create cloud save","primary")}
+<small>Creating a cloud save stores your hero and activities on Supabase once you create or import a hero. Keep a copy of the private key. There is no password reset.</small>
+<h3>Already have a hero?</h3>
+<label>Private sync key<input id="syncKey" type="password" autocomplete="off" placeholder="RR-…" maxlength="70"></label>
+${btn("connectCloud","Load cloud save","good")}
+<small>On your other device open Settings → Save &amp; sync → Copy private sync key.</small>`}
+`;}
+async function refresh() {
+  social = null;
+  selected = null;
+  lookup = null;
+  render();
+  try {
+    if (S.owner) {
+      social = await S.api("friends");
+      lastSync = new Date().toLocaleTimeString();
+    }
+  } catch (e) {
+    toast(e.message);
+  }
+  if (["friends", "privacy"].includes(screen)) render();
+}
+function profile(v) {
+  if (!v) return "Sync your hero first.";
+  return `<div class="line">${sprite("friend", 0, "big")}<div class="grow"><b>${esc(v.name)}</b><br>${R.classes[v.role][0]} ${v.lv ? "Lv." + v.lv : ""}<br>${esc(v.title)}${v.pet >= 0 ? sprite("friendPet", v.pet, "tiny") + R.pets[v.pet] : ""}</div></div>
+${v.streak != null ? card("Streak · " + v.streak + " days") : ""}
+${v.lv ? card("Deepest floor " + v.depth + " · " + v.won + "/6 regions · " + v.bosses + " bosses<br>" + v.achievements.join(" · ")) : ""}
+${v.stats ? card(v.stats.map((s, i) => R.stats[i] + " " + s.lv).join(" · ")) : ""}
+<h3>Equipment</h3>${
+    Object.values(v.worn)
+      .map((it) => card(itemInfo(it)))
+      .join("") || "Starter outfit"
+  }`;
+}
+function friends() {
+  if (!S.owner)
+    return `<p>Save your hero to an account to add friends and inspect their characters. Your real-life activity details stay private.</p>${nav("account", "Cloud saves", "primary")}`;
+  return `<div class="bar"><b>${esc(S.owner)}</b>${btn("copy", "Copy code")}</div>
+<div class="line"><input id="code" aria-label="Friend code" placeholder="Exact friend code" maxlength="16">${btn("lookup", "Find")}</div>
+${lookup ? card(esc(lookup.name) + row(btn("request " + lookup.code, "Send request", "good") + btn("block " + lookup.code, "Block"))) : ""}
+${row(nav("privacy", "Sharing") + btn("refresh", "Refresh"))}<small>${social ? "Last synced " + lastSync : "Waiting for server"}</small>
+${
+  social
+    ? ["friend", "received", "sent", "block"]
+        .map((state, j) => {
+          let people = social.list.filter((l) => l.status === state);
+          if (!people.length && j) return "";
+          return (
+            `<h3>${["Friends", "Received", "Sent", "Blocked"][j]} · ${people.length}</h3>` +
+            people
+              .map((v) =>
+                card(
+                  (j === 0
+                    ? btn(
+                        "inspect " + v.code,
+                        `<div class="line">${sprite("avatar", social.list.indexOf(v), "tiny")}<div class="grow">${esc(v.name)} · ${esc(v.profile.title)}<br><small>${R.classes[v.profile.role][0]} ${v.profile.lv ? "Lv." + v.profile.lv + " · Floor " + v.profile.depth : ""}</small></div></div>`,
+                        "wide",
+                      )
+                    : esc(v.name)) +
+                    row(
+                      j === 3
+                        ? btn("unblock " + v.code, "Unblock")
+                        : (j === 1
+                            ? btn("accept " + v.code, "Accept", "good")
+                            : "") +
+                            btn(
+                              "remove " + v.code,
+                              ["Remove", "Decline", "Cancel"][j],
+                            ) +
+                            btn("block " + v.code, "Block", "warn"),
+                    ),
+                ),
+              )
+              .join("")
+          );
+        })
+        .join("")
+    : ""
+}`;
+}
+function view() {
+  switch (screen) {
+    case "account":
+      return account();
+    case "friends":
+      return friends();
+    case "inspect":
+      return profile(selected);
+    case "privacy":
+      return (
+        "<small>Accepted friends only. Name, class, title, outfit, pet and gear are always visible. Your quests are private.</small>" +
+        list(["Streak", "Stat levels", "Adventure progress"], (s, i) =>
+          btn(
+            "share " + i,
+            s + " · " + (g.share[i] ? "Visible" : "Hidden"),
+            g.share[i] ? "good" : "",
+          ),
+        ) +
+        "<h3>Saved profile preview</h3>" +
+        btn("refresh", "Refresh preview") +
+        profile(social?.self)
+      );
+    case "board":
+      return quests();
+    case "library":
+      return library();
+    case "edit":
+      return editor();
+    case "town":
+      return `<div class="town two">${list(town, (s, i) => nav(locations[i], sprite("building", i) + s))}</div>`;
+    case "shop":
+      return inventory(true);
+    case "alchemy":
+      return `<p>${g.herbs} herbs · ${g.gold} gold</p>${btn("craft 0", "Brew potion · 2 herbs") + btn("craft 1", "Brew ether · 3 herbs") + btn("buy 0", "Buy potion · " + R.price(g, 10)) + btn("buy 1", "Buy ether · " + R.price(g, 15))}`;
+    case "guild":
+      return guild();
+    case "petShop":
+    case "pets":
+      return collection();
+    case "house":
+      return `<p>Tap a spot to cycle decorations.</p><div class="three town">${list(g.room, (v, i) => btn("decorate " + i, v ? sprite(v === 1 ? "hero" : v === 2 ? "building" : "pet", v === 2 ? 4 : v - 3) : "·"))}</div>`;
+    case "hall":
+      return hall();
+    case "inventory":
+      return inventory();
+    case "skills":
+      return skills();
+    case "settings":
+      return settings();
+    case "character":
+      return statCard();
+    case "journal":
+      return (
+        btn(
+          "chest",
+          g.chest === g.day ? "Chest opened" : "Open daily chest",
+          "primary",
+          g.chest === g.day,
+        ) +
+        nav("records", "Your statistics") +
+        nav("hall", "Titles & achievements") +
+        nav("bestiary", "Bestiary") +
+        nav("library", "Quest library")
+      );
+    case "records":
+      return (
+        `<p>${g.total} quests · ${g.kills.reduce((a, b) => a + b, 0)} monsters · ${g.pets.length}/7 pets</p>` +
+        list(g.counts, (n, i) => R.stats[i] + " · " + n + bar(n, g.total || 1))
+      );
+    case "bestiary":
+      return list(g.kills, (n, i) =>
+        card(
+          `<div class="line">${sprite("monster", i, "tiny " + (n ? "" : "locked"))}${n ? D.worlds[Math.floor(i / 3)][2 + (i % 3)] + " × " + n : "Undiscovered"}</div>`,
+        ),
+      );
+    case "dungeons":
+      return dungeons();
+    case "map":
+    case "battle":
+      return explore();
+  }
+}
+function render(keep = false) {
+  if (!question && ["map", "battle"].includes(screen))
+    screen = g.run ? (g.run.fight ? "battle" : "map") : "hub";
+  let old = $(".inside")?.scrollTop || 0,
+    focus = document.activeElement?.getAttribute("data-a");
+  document.body.classList.toggle("still", prefs.still);
+  if (!question && ["hub", "create"].includes(screen))
+    app.innerHTML = screen === "create" ? create() : hub();
+  else
+    app.innerHTML = `<div class="scrim"><section class="panel" aria-label="${question?.title || titles[screen]}"><div class="head"><h2>${question?.title || titles[screen]}</h2>${btn("back", question ? "Cancel" : ["map", "battle"].includes(screen) ? "Pause" : "Back")}</div><div class="inside stack">${question ? question.desc + btn("yes", question.yes, "action") : view()}</div></section></div>`;
+  if (keep && $(".inside")) $(".inside").scrollTop = old;
+  if (keep && focus)
+    Array.from(document.querySelectorAll("button"))
+      .find((b) => b.dataset.a === focus)
+      ?.focus({ preventScroll: true });
+  document
+    .querySelectorAll("[data-icon]")
+    .forEach((el) => A.icon(el, Number(el.getAttribute("data-icon"))));
+  music(screen, g);
+  paint(performance.now());
+}
+function paint(time) {
+  let t =
+    prefs.still || matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? 1200
+      : time;
+  let scale = Math.max(
+    1.5,
+    Math.round(Math.min(innerWidth / 198, innerHeight / 180) * 2) / 2,
+  );
+  let width = Math.round(innerWidth / scale),
+    height = Math.round(innerHeight / scale);
+  if (bg.width !== width || bg.height !== height) {
+    bg.width = width;
+    bg.height = height;
+    document.documentElement.style.setProperty("--px", scale + "px");
+  }
+  A.forest(bg, t, screen === "hub" && !question ? "hub" : "");
+  document.querySelectorAll("[data-type]").forEach((el) => {
+    let type = el.getAttribute("data-type"),
+      id = el.getAttribute("data-id"),
+      i = Number(id),
+      other = selected || social?.self;
+    if (type === "class") A.hero(el, { ...g, role: i, worn: {} }, t);
+    else if (type === "building") A.building(el, i);
+    else if (type === "avatar") A.hero(el, social.list[i].profile, t);
+    else if (type === "friend") A.hero(el, other, t);
+    else if (["hero", "back"].includes(type)) A.hero(el, g, t, type === "back");
+    else
+      A.creature(
+        el,
+        i,
+        t,
+        type === "monster",
+        type === "friendPet" ? other?.wearHat : type === "pet" && g.wearHat,
+      );
+  });
+  if ($(".map") && g.run) A.mapArt($(".map"), g, t);
+  if ($(".stage") && g.run) A.arena($(".stage canvas"), g, t);
+}
+
+function clamp() {
+  if (g.run) {
+    let p = R.derived(g);
+    g.run.hp = Math.min(g.run.hp, p.hp);
+    g.run.mp = Math.min(g.run.mp, p.mp);
+  }
+}
+function checkDate() {
+  if (g.day && R.rollover(g)) {
+    question = null;
+    clamp();
+    save();
+    render();
+    toast("A new quest board awaits.");
+    return true;
+  }
+}
+const pause = (ms) =>
+  new Promise((resolve) => setTimeout(resolve, prefs.still ? 40 : ms));
+async function fight(n) {
+  let r = g.run,
+    e = D.enemy(r),
+    p = R.derived(g);
+  let out = D.act(g, n);
+  if (!out) return;
+  save();
+  if (!out.flee) {
+    let stage = $(".stage"),
+      me = $(".stage .sprite"),
+      foe = $(".foe");
+    me.classList.add("lunge");
+    foe.classList.add("blast");
+    fx(n < 1 ? "attack" : "spell");
+    stage.insertAdjacentHTML(
+      "beforeend",
+      `<span class="float">${out.hit ? (out.crit ? "Crit! " : "") + "−" + out.hit : out.heal ? "+" + out.heal : "Guard"}</span>`,
+    );
+    let effect = document.createElement("i");
+    effect.className = [1, 4, 8].includes(n)
+      ? "bolt"
+      : out.hit
+        ? "slash"
+        : "ward";
+    stage.append(effect);
+    $("#eh").innerHTML =
+      bar(e.hp, e.max, "#ed5867") + (e.hp ? e.hp + " HP" : "Defeated");
+    $("#ph").innerHTML =
+      bar(out.after, p.hp) + out.after + " HP · " + r.mp + " MP";
+    await pause(580);
+    if (e?.hp > 0) {
+      me.classList.add("blast");
+      foe.classList.add("lunge");
+      fx("attack");
+      stage.insertAdjacentHTML(
+        "beforeend",
+        `<span class="float hurt">${out.hurt ? "−" + out.hurt : "Dodge"}</span>`,
+      );
+      $("#ph").innerHTML =
+        bar(Math.max(0, r.hp), p.hp) +
+        Math.max(0, r.hp) +
+        " HP · " +
+        r.mp +
+        " MP";
+      await pause(580);
+    } else fx("win");
+  }
+  if (out.msg) toast(out.msg);
+  cast = "";
+  render();
+}
+async function handle(action) {
+  let [a, b] = action.split(" "),
+    n = Number(b);
+  if (a === "back") {
+    back();
+    return;
+  }
+  if (a === "yes") {
+    let q = question;
+    question = null;
+    await q.fn();
+    return;
+  }
+  if (question) return;
+  switch (a) {
+    case "go":
+      if (["town", "dungeons"].includes(b)) fx("portal");
+      if (b === "pets" || b === "petShop") openPet = -1;
+      go(b);
+      return;
+    case "skin":
+    case "dye":
+    case "outfit":
+      g[a] = n;
+      break;
+    case "begin":
+      g.name = g.name.trim();
+      if (!g.name) return toast("Give your hero a name.");
+      go("library");
+      return;
+    case "launch":
+      R.rollover(g);
+      save();
+      fx("portal");
+      go("hub");
+      return;
+    case "toggle":
+      g.templates[n].on = !g.templates[n].on;
+      if (g.day) R.fill(g);
+      break;
+    case "new":
+    case "edit":
+      edit = a === "new" ? -1 : n;
+      go("edit");
+      return;
+    case "write": {
+      let days = [..."0123456"].filter((d) => $("#day" + d).checked).join(""),
+        once = +$("#repeat").value ? R.today(g) : "",
+        name = $("#activity").value.trim();
+      if (!name || (!days && !once)) return toast("Add a name and a schedule.");
+      let id = edit < 0 ? g.templates.length : edit;
+      g.templates[id] = {
+        id,
+        name,
+        days,
+        once,
+        custom: g.templates[id]?.custom ?? true,
+        on: true,
+        diff: +$("#diff").value,
+        stat: +$("#stat").value,
+        target: $("#target").value.trim(),
+      };
+      if (g.day) R.fill(g);
+      save();
+      back();
+      return;
+    }
+    case "reroll":
+      if (!R.reroll(g, n)) return toast("Enable more activities to reroll.");
+      break;
+    case "claim": {
+      let r = R.reward(g, n),
+        day = g.day;
+      if (!r) return;
+      confirmBox(
+        "Quest complete?",
+        `<p>${esc(r.q.name)} · ${esc(r.q.target)}</p><b>+${r.x} ${R.stats[r.q.stat]} XP · +${r.e} energy</b>${r.over ? '<p class="warn">' + r.over + " energy over the cap will be lost.</p>" : ""}`,
+        () => {
+          if (R.claim(g, n, day)) {
+            save();
+            fx("quest");
+            toast(R.stats[r.q.stat] + " +" + r.x + " XP");
+            let el = document.createElement("div");
+            el.className = "flight";
+            el.textContent = "+" + (r.e - r.over);
+            document.body.append(el);
+            setTimeout(() => el.remove(), 1050);
+          }
+          render();
+        },
+        "I completed it",
+      );
+      return;
+    }
+    case "start":
+      if (!D.start(g, n)) return;
+      fx("portal");
+      save();
+      go("map", true);
+      return;
+    case "resume":
+      go("map", true);
+      return;
+    case "retreat":
+      confirmBox(
+        "Retreat?",
+        "Leave all run loot and XP behind. Your starting gold is safe.",
+        () => {
+          toast(D.finish(g, "retreat"));
+          save();
+          go("hub");
+        },
+      );
+      return;
+    case "move": {
+      let msg = D.move(g, n);
+      if (msg) toast(msg);
+      fx(msg === "Battle" ? "portal" : msg ? "chest" : "step");
+      break;
+    }
+    case "drink":
+      if (g.potions) {
+        g.potions--;
+        g.run.hp = Math.min(R.derived(g).hp, g.run.hp + 30);
+      }
+      break;
+    case "next":
+      D.descend(g);
+      fx("portal");
+      break;
+    case "bank": {
+      let lv = g.lv;
+      toast(D.finish(g, "bank"));
+      fx(g.lv > lv ? "level" : "win");
+      save();
+      go("hub");
+      return;
+    }
+    case "cast":
+      cast = b || "";
+      render();
+      return;
+    case "act":
+      await fight(n);
+      return;
+    case "role":
+      if (!g.run?.fight && R.unlocked(g, n)) g.role = n;
+      break;
+    case "select":
+      slot = n;
+      render(true);
+      return;
+    case "learn":
+      if (
+        g.points &&
+        g.known.includes(R.skills[n][3]) &&
+        !g.known.includes(n)
+      ) {
+        g.points--;
+        g.known.push(n);
+        fx("level");
+      }
+      break;
+    case "equipSkill":
+      if (g.known.includes(n) && !g.moves.includes(n) && !g.run?.fight)
+        g.moves[slot] = n;
+      break;
+    case "wear": {
+      let it = g.gear[n];
+      if (!it || it.lv > g.lv || g.run?.fight) return;
+      g.gear.splice(n, 1);
+      if (g.worn[it.slot]) g.gear.push(g.worn[it.slot]);
+      g.worn[it.slot] = it;
+      fx("equip");
+      break;
+    }
+    case "removeGear":
+      g.gear.push(g.worn[n]);
+      delete g.worn[n];
+      break;
+    case "up":
+    case "upW": {
+      let it = a === "up" ? g.gear[n] : g.worn[n],
+        price = cost(it);
+      if (g.gold < price) return toast("Not enough gold");
+      confirmBox(
+        "Upgrade gear",
+        `${it.name} · ${R.stats[it.stat]} +${it.power} → +${it.power + 1} · ${price} gold`,
+        () => {
+          g.gold -= price;
+          it.up++;
+          it.power++;
+          fx("equip");
+          save();
+          render();
+        },
+      );
+      return;
+    }
+    case "buy":
+    case "craft": {
+      let price = a === "buy" ? R.price(g, [10, 15, 5][n]) : 2 + n,
+        key = a === "buy" ? "gold" : "herbs";
+      if (g[key] < price) return toast("Not enough " + key);
+      g[key] -= price;
+      g[["potions", "ether", "herbs"][n]]++;
+      fx("chest");
+      toast("Added to inventory");
+      break;
+    }
+    case "sell":
+      g.gold += sell(g.gear[n]);
+      g.gear.splice(n, 1);
+      break;
+    case "gift":
+      if (g.gift !== g.day) {
+        g.gift = g.day;
+        g.herbs += 1 + Math.floor(g.stats[6].lv / 3);
+      }
+      break;
+    case "peek":
+      openPet = n;
+      render();
+      return;
+    case "pet":
+      if (g.pets.includes(n)) g.pet = g.pet === n ? -1 : n;
+      openPet = -1;
+      break;
+    case "hat":
+      if (!g.hat && g.dust >= 5) {
+        g.hat = true;
+        g.dust -= 5;
+      }
+      if (g.hat) g.wearHat = !g.wearHat;
+      break;
+    case "hatch":
+      if (g.eggs) {
+        g.eggs--;
+        openPet = R.hatch(Math.random());
+        R.givePet(g, openPet);
+        save();
+        fx("hatch");
+        let el = $(".big");
+        el.dataset.id = "-1";
+        el.classList.add("lunge", "blast");
+        await pause(600);
+        toast("Hatched " + R.pets[openPet]);
+      }
+      break;
+    case "title":
+      g.title = b;
+      break;
+    case "cloak":
+    case "aura":
+      g[a] = !g[a];
+      break;
+    case "decorate":
+      g.room[n] = (g.room[n] + 1) % 9;
+      break;
+    case "chest":
+      if (g.chest !== g.day) {
+        g.chest = g.day;
+        g.potions++;
+        g.dust++;
+        fx("chest");
+        toast("+1 potion · +1 dust");
+      }
+      break;
+    case "motion":
+      prefs.still = !prefs.still;
+      localStorage.setItem("sound", JSON.stringify(prefs));
+      render();
+      return;
+    case "import":
+      confirmBox(
+        "Import guest?",
+        "Copy this browser’s guest hero to your empty account.",
+        () => {
+          g = R.migrate(JSON.parse(localStorage.getItem("realm.guest")).game);
+          save();
+          go("hub");
+        },
+      );
+      return;
+    case "newCloud":await S.switchUser("register","","");return;
+case "connectCloud":await S.switchUser("login","",$("#syncKey").value);return;
+case "copyKey":await S.copySyncKey();toast("Private key copied · keep it safe");return;
+case "logout": if(S.read()?.dirty){toast("Sync before signing out");return}
+confirmBox("Sign out?", "Save your private key first. There is no recovery without it.",async()=>{await S.logout()},"I saved my key");return;
+case "unusedLogout":
+      await S.logout();
+      return;
+    case "resolve":
+      S.resolve(n === 0);
+      return;
+    case "sync":
+      await S.sync();
+      render();
+      toast(S.status);
+      return;
+    case "share":
+      g.share[n] = !g.share[n];
+      save();
+      social = null;
+      render();
+      await pause(450);
+      await refresh();
+      return;
+    case "refresh":
+      await refresh();
+      return;
+    case "copy":
+      await navigator.clipboard.writeText(S.owner);
+      toast("Copied friend code");
+      return;
+    case "lookup":
+      lookup = await S.api("lookup", {
+        code: $("#code").value.trim().toUpperCase(),
+      });
+      render();
+      return;
+    case "inspect":
+      selected = social.list.find((v) => v.code === b).profile;
+      go("inspect");
+      return;
+    case "request":
+    case "accept":
+    case "remove":
+    case "block":
+    case "unblock":
+      await S.api(a, { code: b });
+      await refresh();
+      return;
+  }
+  clamp();
+  save();
+  render(true);
+}
+async function run(a) {
+  if (busy || checkDate()) return;
+  busy = true;
+  try {
+    unlock();
+    fx();
+    await handle(a);
+  } catch (e) {
+    console.error(e);
+    toast(e.message);
+  } finally {
+    busy = false;
+  }
+}
+app.addEventListener("click", (e) => {
+  let el = e.target.closest("[data-a]");
+  if (el) return run(el.dataset.a);
+  if (e.target.matches(".map")) {
+    let b = e.target.getBoundingClientRect(),
+      i =
+        g.run.pos +
+        Math.floor(((e.clientX - b.left) * 11) / b.width) -
+        5 +
+        D.W * (Math.floor(((e.clientY - b.top) * 9) / b.height) - 4);
+    if (D.dist(i, g.run.pos) === 1) run("move " + (i - g.run.pos));
+  }
+});
+app.addEventListener("input", (e) => {
+  let el = e.target;
+  if (el.id === "heroName") g.name = el.value;
+  if (el.id === "activity" && /\brun/i.test(el.value)) $("#stat").value = "2";
+  if (["hair", "gender"].includes(el.id)) g[el.id] = +el.value;
+  if (["music", "fx"].includes(el.id)) {
+    prefs[el.id] = +el.value;
+    localStorage.setItem("sound", JSON.stringify(prefs));
+    unlock();
+    fx();
+  }
+});
+app.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try {
+    await S.switchUser(
+      e.submitter?.value || "login",
+      $("#loginName").value,
+      $("#password").value,
+    );
+  } catch (err) {
+    toast(err.message);
+  }
+});
+window.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && screen !== "hub" && screen !== "create")
+    return run("back");
+  if (screen !== "map" || question) return;
+  let d = {
+    ArrowUp: -17,
+    ArrowDown: 17,
+    ArrowLeft: -1,
+    ArrowRight: 1,
+    w: -17,
+    s: 17,
+    a: -1,
+    d: 1,
+    " ": 0,
+  }[e.key];
+  if (d !== undefined) {
+    e.preventDefault();
+    run("move " + d);
+  }
+});
+window.addEventListener("conflict", () => {
+  toast("Save conflict · choose a save in Settings");
+  if (!busy) go("account");
+});
+if (g.day && R.rollover(g)) {
+  clamp();
+  save();
+}
+render();
+setInterval(() => {
+  if (!document.hidden) paint(performance.now());
+}, 100);
+setInterval(() => {
+  if (!document.hidden && !busy) {
+    checkDate();
+    music(screen, g);
+  }
+}, 10000);
+if(sessionStorage.getItem('resolve.new')){sessionStorage.removeItem('resolve.new');go('account')}
+if ("serviceWorker" in navigator)
+  navigator.serviceWorker.register("./sw.js").catch(() => {});
