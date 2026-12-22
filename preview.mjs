@@ -1,3 +1,4 @@
+import {state} from "./workshop.mjs";
 // Local-only guest demo. No hosted credentials or remote calls.
 import http from "node:http";
 import fs from "node:fs";
@@ -5,6 +6,10 @@ import {fresh,rollover} from "./rules.js";
 const game=fresh();
 Object.assign(game,{name:"Rowan",gold:250,total:750});
 rollover(game);
+// Simulated prior extractions in the loopback demo only.
+const fixture=state(game);
+fixture.plans=[0,1,2,3,4,5];
+fixture.stock=Object.fromEntries(Array.from({length:18},(_,id)=>[id,id%3===2?4:14]));
 const prefix="/realm-of-resolve/";
 export function start(port=48172,script='await import("./app.js");') {
 return http.createServer((req,res)=>{
@@ -24,4 +29,4 @@ return http.createServer((req,res)=>{
   res.end(fs.readFileSync(f));
 }).listen(port,"127.0.0.1");
 }
-if(import.meta.main)start();
+if(import.meta.main)start(Number(process.argv[2])||48172);

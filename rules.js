@@ -243,6 +243,7 @@ export function claim(g, id, date) {
   if (!r || date !== g.day) return false;
   g.done.push(id);
   g.total++;
+  g.gold+=2+r.q.diff;
   g.counts[r.q.stat]++;
   g.energy += r.e - r.over;
   gain(g.stats[r.q.stat], r.x);
@@ -262,13 +263,9 @@ export function claim(g, id, date) {
 export const unlocked = (g, i) =>
   Object.entries(classes[i][2]).every(([s, v]) => g.stats[s].lv >= v);
 export function derived(g) {
-  const s = g.stats.map((a) => a.lv),
-    sets = {};
-  for (const item of Object.values(g.worn)) {
-    s[item.stat] += item.power;
-    sets[item.set] = (sets[item.set] || 0) + 1;
-  }
-  let bonus = Object.values(sets).filter((n) => n >= 3).length * 3;
+  const s = g.stats.map((a) => a.lv);
+  // Keep legacy item data intact. Equipment no longer adds combat stats.
+
   const [a, h, d, m, b, l, c] = s,
     k = g.role,
     f = g.curse ? 0.9 : 1;
@@ -281,14 +278,13 @@ export function derived(g) {
       (7 +
         a * 2 +
         g.lv +
-        bonus +
         (k === 1 ? 4 : k === 7 ? 10 : k === 8 ? 6 : 0)) *
         f,
     ),
     magic: Math.floor(
-      (8 + m * 2 + g.lv + bonus + (k === 3 ? 7 : k === 8 ? 6 : 0)) * f,
+      (8 + m * 2 + g.lv + (k === 3 ? 7 : k === 8 ? 6 : 0)) * f,
     ),
-    armor: Math.floor((b + bonus + (k === 4 ? 4 : k === 10 ? 6 : 0)) * f),
+    armor: Math.floor((b + (k === 4 ? 4 : k === 10 ? 6 : 0)) * f),
     crit: Math.min(0.6, (0.04 + d * 0.02 + (k === 2 ? 0.15 : 0)) * f),
     dodge: Math.min(
       0.4,
@@ -297,7 +293,6 @@ export function derived(g) {
     speed: d * f,
     luck: l,
     discount: Math.min(0.4, c * 0.02),
-    sets,
   };
 }
 export const price = (g, value) => Math.ceil(value * (1 - derived(g).discount));

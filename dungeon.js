@@ -1,3 +1,4 @@
+import * as Wk from "./workshop.mjs";
 import * as Sanctuary from "./sanctuary/model.mjs";
 import { derived, skills, gain, slots } from "./rules.js";
 export const worlds = [
@@ -56,14 +57,7 @@ export const worlds = [
     "Alternate double strikes",
   ],
 ];
-export const relics = [
-  "Briarheart",
-  "Dirge",
-  "Serpent’s Kiss",
-  "Winterstar",
-  "Hellglass",
-  "Dawnsplitter",
-];
+export const relics = Wk.relics;
 export const W = 17,
   H = 13,
   dirs = [1, -1, W, -W],
@@ -130,6 +124,7 @@ export function floor(r) {
         r.tiles[i] === "#" &&
         dirs.some((d) => r.tiles[i + d] === "."),
     );
+  Wk.sites(r,open);
   r.tiles[secret[roll(r, secret.length)]] = "?";
   for (let j = 0; j < (r.floor === 5 ? 3 : 2); j++) {
     let lv = r.world * 5 + r.floor,
@@ -166,7 +161,7 @@ export function start(g, world, seed = Math.random() * 4294967296) {
 }
 export function gear(r, luck = 1, boss = false) {
   let n = rand(r) + Math.min(0.09, luck * 0.003) + (boss ? 0.17 : 0),
-    tier = n > 0.996 ? 4 : n > 0.92 ? 3 : n > 0.72 ? 2 : n > 0.42 ? 1 : 0;
+    tier = n > 0.92 ? 3 : n > 0.72 ? 2 : n > 0.42 ? 1 : 0;
   let slot = boss ? 5 : roll(r, slots.length),
     set = worlds[r.world][1];
   return {
@@ -174,7 +169,7 @@ export function gear(r, luck = 1, boss = false) {
     slot,
     tier,
     stat: roll(r, 7),
-    power: 1 + tier + r.world,
+    power: 0, cosmetic:true, world:r.world, unique:boss,
     lv: 1 + 2 * r.world,
     up: 0,
     name: boss ? relics[r.world] : set + " " + slots[slot],
@@ -200,14 +195,14 @@ export function finish(g, result) {
     );
   }
   g.gold += r.gold;
-  g.gear.push(...r.items);
+  Wk.bank(g,r);
   g.herbs += r.herbs;
   r.kills.forEach((i) => g.kills[i]++);
   g.depth = Math.max(g.depth, r.world * 5 + r.floor);
   if (r.floor === 5) g.won = Math.max(g.won, r.world + 1);
   let levels = gain(g, r.xp + 10, true);
   g.points += levels;
-  return `${r.floor === 5 ? "Victory!" : "Extracted!"} +${r.gold} gold · +${r.xp + 10} XP · ${r.items.length} gear${levels ? " · Level up!" : ""}`;
+  return `${r.floor === 5 ? "Victory!" : "Extracted!"} +${r.gold} gold · +${r.xp + 10} XP · ${r.items.length} gear · ${Wk.count(r.cargo)} materials${levels ? " · Level up!" : ""}`;
 }
 export function descend(g) {
   let r = g.run;
@@ -219,6 +214,20 @@ export function descend(g) {
   let p = derived(g);
   r.hp = Math.min(p.hp, r.hp + 15);
   r.mp = p.mp;
+}
+// Carve a small optional cache behind a cracked wall without disturbing egg cells.
+function uncover(r){
+  for(const dx of [-1,1])for(const dy of [-W,W]){
+    const cells=[r.pos+dx,r.pos+dy,r.pos+dx+dy];
+    if(cells.every(i=>i>W&&i<W*(H-1)&&i%W>0&&i%W<W-1&&
+      r.tiles[i]==="#"&&i!==r.search?.at)){
+      for(const i of cells)r.tiles[i]=".";
+      r.tiles[cells[2]]="$";
+      reveal(r);
+      return "Hidden storehouse! ";
+    }
+  }
+  return "";
 }
 export function move(g, d) {
   let r = g.run;
@@ -239,18 +248,22 @@ export function move(g, d) {
   if (d) r.trail = r.pos;
   r.pos = next;
   reveal(r);
-  let msg = "";
+  let msg = Wk.gather(r,dist);
   if (t === "!") {
     r.hp -= 5;
-    msg = "Spike trap! −5 HP";
+    msg += " Spike trap! −5 HP";
     if (r.hp <= 0) return finish(g, "death");
   }
   if (t === "$" || t === "?") {
-    let item = gear(r, derived(g).luck);
-    r.items.push(item);
+    if(t==="?")msg+=uncover(r);
+    if(rand(r)<(t==="?" ? .15 : .09)){
+      const item=gear(r,derived(g).luck);
+      r.items.push(item);
+      msg+=" "+item.name;
+    }
     r.herbs++;
-    r.gold += 6;
-    msg += item.name + " · herb · 6 gold";
+    r.gold+=6;
+    msg+=" "+Wk.cargo(r,t==="?"?2:roll(r,2),t==="?"?2:1)+" · herb · 6 gold";
   }
   if (t !== ">") r.tiles[next] = ".";
   if (msg) r.logs.unshift(msg);
@@ -330,7 +343,8 @@ export function act(g, id) {
     r.xp += boss ? 55 : 20;
     r.kills.push(r.world * 3 + e.kind);
     out.msg = "Victory! +" + gold + " gold";
-    if (boss || rand(r) < Math.min(0.85, 0.45 + p.luck * 0.02)) {
+    out.msg+=" · "+Wk.cargo(r,boss?2:roll(r,2));
+    if (rand(r) < (boss ? .05 : .035)) {
       let item = gear(r, p.luck, boss);
       r.items.push(item);
       out.msg += " · " + item.name;

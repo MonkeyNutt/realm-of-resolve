@@ -1,5 +1,7 @@
+import {hues,patterns} from "./workshop.mjs";
 // Native pixel terrain, generated once per location from a fixed seed.
-export function scenery(places,room) {
+export function scenery(places,room,workshop) {
+  const decor=kind=>hues[Math.floor(workshop?.placed?.[kind]/patterns.length)];
   const layer=document.createElement("canvas");
   layer.width=layer.height=1024;
   const c=layer.getContext("2d");
@@ -61,7 +63,14 @@ export function scenery(places,room) {
     }
     windowAt(0,-48);
     if(i===2||i===5)for(const j of [-43,37]){r(j,-40,7,24,roofs[i]);r(j+2,-38,3,13,light)}
-    if(i===4)for(let j=0;j<6;j++)r(-45+j*6,-35+j*4,8,2,wood);
+    if(i===4&&workshop?.tier>1){
+      r(-51,-42,102,3,light);
+      for(const x of [-30,30])r(x,-13,9,3,"#e57462");
+    }
+    if(i===4&&decor("banner")){
+      r(-44,-39,9,28,decor("banner"));r(-41,-33,3,10,light);
+    }
+    if(i===4&&!(workshop?.tier>1))for(let j=0;j<6;j++)r(-45+j*6,-35+j*4,8,2,wood);
     c.restore();
   }
   if(room){
@@ -110,6 +119,13 @@ export function scenery(places,room) {
     for(let j=-40;j<=40;j+=80)r(j,-22,2,113,light);
     r(-38,-50,76,25,ink);r(-36,-47,72,19,wood);r(-36,-47,72,6,trim);
     for(let j=-29;j<30;j+=13){r(j,-57,8,10,roofs[i]);r(j+2,-60,4,4,light)}
+    if(i===4&&decor("chair")){
+      r(-89,4,25,26,ink);r(-87,6,21,22,decor("chair"));
+      r(-90,23,27,9,trim);r(-87,32,4,8,wood);r(-71,32,4,8,wood);
+    }
+    if(i===4&&decor("nest")){
+      oval(76,24,23,13,wood);oval(76,22,20,11,decor("nest"));oval(76,22,14,7,light);
+    }
     r(-19,96,38,12,light);
     return layer;
   }
@@ -131,6 +147,9 @@ export function scenery(places,room) {
   for(let x=-150;x<=150;x+=10){r(x,-382,8,19,wood);r(x,-382,8,3,trim)}
   for(const p of places){
     const x=p.x*16,y=p.y*16;
+    if(p.id===4&&decor("lamp")){
+      lamp(x+20,y+20);r(x+17,y-7,7,8,decor("lamp"));
+    }
     house(x,y,p.id);lamp(x+Math.sign(x)*51,y+12);
     for(let i=0;i<40;i++){
       const a=x+(i%2?1:-1)*(23+rnd(25)),b=y+5+rnd(17);

@@ -954,3 +954,14 @@ input[type="checkbox"] {
 @media(max-width:430px),(max-height:519px){
   #eve .post { font-size:14px; padding-inline:5px; min-height:26px }
 }
+
+.benchGrid,.benchRow {display:grid;gap:6px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.benchRow {display:flex;flex-wrap:wrap;align-items:center}
+.benchRow>* {flex:1 1 80px}
+.benchGrid button,.benchRow button {font:18px body;padding:5px;overflow-wrap:anywhere}
+.benchGrid button:disabled {opacity:1;color:#ffde8c;background:#593e32;border-color:#e6af53}
+.benchCard {display:grid;gap:9px;background:linear-gradient(115deg,#252842,#171931);border:2px solid #494968;padding:12px}
+.benchCard canvas,canvas[data-type=try] {width:72px;height:72px;flex:none;background:#151529;border:2px solid #5c5371}
+.benchCard>button:enabled {background:#266758;box-shadow:inset 0 2px #489883,inset 0 -3px #163a36}
+.benchCard .line {flex-wrap:wrap}
+.benchCard small {overflow-wrap:anywhere}

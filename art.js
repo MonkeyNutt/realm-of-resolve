@@ -1,3 +1,4 @@
+import {hues,patterns} from "./workshop.mjs";
 import {drawPet} from "./sanctuary/display.mjs";
 import { W, H, worlds, dist } from "./dungeon.js";
 import { colors } from "./rules.js";
@@ -94,7 +95,9 @@ export function hero(el, g, t = 0, back = false, side = 0, stride = 0) {
     mane = hair[g.dye],
     metal = "#b6ccea";
   function equip(i, def) {
-    return gear[i] ? colors[gear[i].tier] : def;
+    const it=gear[i];
+    if(!it)return def;
+    return it.world!=null&&it.tier<4? tone(hues[it.world],(it.tier-2)*23):colors[it.tier];
   }
   let idle = Math.round(Math.sin(t / 370) * 0.65);
   oval(24, 45, 15, 2, "#10102580");
@@ -187,6 +190,10 @@ export function hero(el, g, t = 0, back = false, side = 0, stride = 0) {
       }
     }
   }
+  if(gear[10]?.tier>=3){
+    for(const x of side?[36]:[12,35])spark(x,38,shine);
+    if(back)gem(24,33,4,shine);
+  }
   if (gear[0] || [4, 6, 8].includes(role)) {
     let col = equip(0, metal);
     shade(12, 7, 25, 10, col);
@@ -194,6 +201,18 @@ export function hero(el, g, t = 0, back = false, side = 0, stride = 0) {
     for (let x of side ? [23, 32] : [12, 33]) shade(x, 15, 4, 8, col);
     shade(side ? 13 : 21, 4, 7, 14, gold);
     gem(side ? 16 : 24, 13, 2, coat);
+    if(gear[0]?.tier>=2){
+      for(const x of [12,33]){
+        const d=x===12?-1:1;
+        line(x,11,x+d*4,5,ink,4);
+        line(x+1,10,x+1+d*4,5,col,2);
+        if(gear[0].tier>=3)line(x+1+d*4,5,x+d*3,1,gold,2);
+      }
+      if(gear[0].tier===4){
+        gem(24,5,5,gold);gem(24,5,3,shine);
+        spark(9,14,shine);spark(39,13,shine);
+      }
+    }
   } else {
     oval(24, 11, 11, 6, ink);
     oval(24, 11, 10, 5, mane);
@@ -216,7 +235,16 @@ export function hero(el, g, t = 0, back = false, side = 0, stride = 0) {
       gem(26, 11, 2, gold);
     }
   }
-  let blade = equip(5, metal);
+  const effect=g.workshop?.placed?.effect;
+  const blade = effect!=null?hues[Math.floor(effect/patterns.length)]:equip(5,metal);
+  const rank=gear[5]?.tier||0;
+  if(effect!=null||rank>=2){
+    glow(7,23,9,blade+"88");
+    for(let j=0;j<3+rank;j++){
+      const y=31-(j*7+Math.floor(t/90))%19;
+      spark(3+(j*3)%9,y,blade);
+    }
+  }
   if ([3, 9, 11].includes(role)) {
     shade(6, 15, 4, 28, "#ae6840");
     gem(8, 15, 6, ink);
@@ -228,6 +256,20 @@ export function hero(el, g, t = 0, back = false, side = 0, stride = 0) {
     line(9, 29, 3, 16, "#fffde0");
     line(5, 31, 14, 28, ink, 3);
     line(5, 31, 14, 28, gold, 2);
+    if(gear[5]?.world!=null){
+      const style=gear[5].world;
+      for(let j=0;j<3;j++){
+        const x=6+j*2,y=18+j*4;
+        if(style===0||style===2)line(x,y,x+3,y-3,blade,2);
+        if(style===1||style===3)gem(x,y,style===1?2:3,blade);
+        if(style===4||style===5)spark(x+Math.floor(Math.sin(t/160+j)*2),y,style===4?"#ffb939":shine);
+      }
+    }
+    if(rank>=1)gem(10,30,2,blade);
+    if(rank>=3){
+      line(5,30,3,25,blade,2);line(14,29,15,23,blade,2);
+      if(rank===4)gem(6,14,4,gold);
+    }
   }
   if (gear[6] || [1, 4, 6].includes(role)) {
     if (side) c.translate(-12, 0);
@@ -793,6 +835,19 @@ export function mapArt(el, g, t) {
         if (r.world === 4) line(a, b + 4, a + 4, b, col);
         if (r.world === 5) spark(a + 2, b + 2, gold);
       }
+      const node=r.nodes?.[i];
+      if(node!=null){
+        const color=node===2?"#ffd878":node?"#9fe6ff":"#99ed77";
+        if(node===2)glow(x+8,y+8,9,"#ffa43aaa");
+        if(node===0){
+          line(x+8,y+13,x+8,y+5,color,2);
+          oval(x+5,y+7,3,2,color);oval(x+11,y+4,3,2,color);
+        }else{
+          gem(x+6,y+9,5,color);gem(x+10,y+6,4,color);
+          spark(x+10,y+4,shine);
+        }
+        if(g.workshop?.placed?.tool!=null)spark(x+3,y+3,hues[Math.floor(g.workshop.placed.tool/patterns.length)]);
+      }
       if (f === ">") {
         for (let j = 0; j < 4; j++)
           box(x + 1 + j * 2, y + 2 + j * 3, 13 - j * 2, 2, shine);
@@ -961,4 +1016,43 @@ export function icon(el, i) {
       if (+n) box(x, y, 1, 1, a[+n - 1]);
     }),
   );
+}
+
+// Bench thumbnails use the same 48-pixel canvas and palette as the hero.
+export function design(el,{world,kind},t){
+  init(el,t);
+  const tint=hues[world],wood="#ab5e37",dark=tone(tint,-95);
+  oval(24,40,16,3,"#0a0b19");
+  if(kind==="chair"){
+    shade(11,7,24,24,wood);shade(14,10,18,18,dark);
+    gem(23,17,4,tint);
+    for(const x of [12,31])shade(x,31,5,10,wood);
+    shade(9,26,29,8,tint);
+  }else if(kind==="nest"){
+    oval(24,31,19,9,wood);oval(24,28,18,8,tint);
+    oval(24,28,14,5,dark);shade(14,19,19,10,tint);
+    for(let i=0;i<5;i++)box(12+i*6,35,2,3,gold);
+  }else if(kind==="lamp"){
+    glow(24,20,22,tint+"66");shade(21,24,6,16,wood);
+    shade(15,10,18,20,gold);shade(17,12,14,16,tint);
+    box(22,14,4,12,shine);shade(12,8,24,5,wood);gem(24,6,4,gold);
+  }else if(kind==="banner"){
+    shade(7,6,6,36,wood);shade(12,9,26,21,dark);
+    for(let i=0;i<10;i++)box(14+i,28+i,22-i*2,1,dark);
+    gem(25,20,9,tint);gem(25,20,5,gold);gem(10,6,4,shine);
+  }else if(kind==="tool"||kind==="effect"){
+    line(11,37,32,12,ink,6);line(12,37,33,12,kind==="tool"?wood:tint,4);
+    line(14,28,22,36,gold,3);
+    if(kind==="tool"){
+      line(18,8,33,12,tint,5);line(33,12,39,27,tint,4);
+    }else{
+      glow(28,16,17,tint+"66");
+      for(let i=0;i<5;i++)spark(20+i*5,24-(Math.floor(t/120)+i*3)%17,tint);
+    }
+  }else{
+    const liquid=kind==="ether"?"#639aff":"#f46168";
+    oval(24,27,13,13,tint);oval(24,27,11,11,dark);
+    oval(24,29,10,8,liquid);shade(18,8,12,11,tint);
+    shade(20,5,8,7,wood);box(16,22,3,7,shine);spark(30,25,shine);
+  }
 }

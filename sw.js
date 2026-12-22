@@ -1,9 +1,9 @@
 const prefix = "resolve-" + self.registration.scope + "::";
-const version = prefix + "ever-eve-4";
+const version = prefix + "ever-eve-5";
 const shell = ["./remote.js","./config.js",
   "./",
   "./index.html",
-  "./app.js", "./town.mjs", "./walk.mjs", "./village.mjs",
+  "./app.js", "./town.mjs", "./workshop.mjs", "./atelier.mjs", "./walk.mjs", "./village.mjs",
   "./style.css",
   "./art.js",
   "./audio.js",

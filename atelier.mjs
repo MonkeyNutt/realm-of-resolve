@@ -1,0 +1,96 @@
+import * as W from "./workshop.mjs";
+import {worlds} from "./dungeon.js";
+import {rarity,colors,slots} from "./rules.js";
+import {now} from "./sanctuary/time.mjs";
+
+const esc=x=>String(x).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll('"',"&quot;");
+const btn=(a,label,disabled=false)=>`<button data-a="${a}" ${disabled?"disabled":""}>${label}</button>`;
+const nav=(a,label)=>btn("go "+a,label);
+const list=(a,fn)=>a.map(fn).join("");
+const grid=html=>'<div class="benchGrid">'+html+'</div>';
+const row=html=>'<div class="benchRow">'+html+'</div>';
+const hero=i=>`<canvas width="48" height="48" data-type="fitting" data-id="${i}"></canvas>`;
+const tag=t=>`<small style="color:${colors[t]}">${rarity[t]}</small>`;
+let world=0;
+export function region(i){if(Number.isInteger(i)&&W.pools[i])world=i}
+export function preview(g,id){
+ let it;
+ if(id<=-10){
+   const [name,slot]=W.milestones[-id-10];
+   it=W.item(name,slot,4,5);
+ }else it=id<0?W.offers(g.day)[-id-1]:W.recipe(g,id).product;
+ return it?{...g,worn:{...g.worn,[it.slot]:it}}:g;
+}
+function stock(s,w,cost){
+ return row(list(W.pools[w],(mat,i)=>{
+   const n=s.stock[w*3+i]||0;
+   return cost&&!cost[i]?"":`<small style="color:${n<cost?.[i]?"#ff9982":W.hues[w]}">${mat} · ${n}${cost?"/"+cost[i]:""}</small>`;
+ }));
+}
+function select(s){
+ return grid(list(worlds,([name],i)=>btn("region "+i,name,i===world)))+
+   '<h3>'+worlds[world][0]+'</h3>'+stock(s,world);
+}
+function recipes(g,station){
+ const s=W.state(g);
+ return select(s)+list(W.patterns,(_,k)=>{
+   const id=world*W.patterns.length+k,r=W.recipe(g,id);
+   if(station!=="studio"&&station!==r.station)return "";
+   const owned=s.owned.includes(id);
+   return `<article class="benchCard"><div class="line">${r.product?hero(id):'<canvas width="48" height="48" data-type="design" data-id="'+id+'"></canvas>'}<div class="grow"><b>${r.name}</b><br>${tag(r.tier)} · ${r.product?slots[r.kind]:r.kind}</div></div>
+    ${owned?btn("place "+id,s.placed[r.kind]===id?"Put away":"Display"):r.need?"<small>"+r.need+"</small>":
+     stock(s,world,r.cost)+btn("crafting "+id,"Craft",!W.affordable(s,world,r.cost))}</article>`;
+ });
+}
+export function market(g){
+ const s=W.state(g);
+ return `<h3>Today's arrivals</h3><small>One of each per day · ${g.gold} gold</small>`+
+ list(W.offers(g.day),(it,i)=>{
+   const sold=s.shopDay===g.day&&s.sold.includes(i);
+   return '<article class="benchCard"><div class="line">'+hero(-i-1)+'<div>'+tag(it.tier)+'<br>'+it.name+(i===2?" · Seasonal":"")+'</div></div>'+
+    btn("stock "+i,sold?"Sold":W.prices[i]+" gold",sold||g.gold<W.prices[i])+'</article>';
+ })+(s.plans.includes("tool")?"":btn("plan","Pick finish recipe · 15 gold",g.gold<15));
+}
+export function delivery(g){
+ const s=W.state(g);
+ return '<h3>First Delivery</h3><small>Extract from Goblin Caves after accepting. Earn 35 gold and blade glow recipes.</small>'+
+ btn("delivery",s.paid?"Delivered":s.returned?"Turn in":s.accepted?"Awaiting extraction":"Accept contract",s.paid||(s.accepted&&!s.returned));
+}
+export function goods(g){
+ const s=W.state(g);
+ return '<h3>Furnishings & effects</h3>'+ (list(s.owned,id=>{
+   const r=W.recipe(g,id);
+   return btn("place "+id,r.name+" · "+(s.placed[r.kind]===id?"Put away":"Display"));
+ })||"<small>Craft furnishings at the Carpenter and finishes at the Blacksmith.</small>")+
+ (s.tier>=2?nav("studio","Home workshop"):nav("wood","Restore house to open workshop"));
+}
+function build(g,s){
+ if(s.tier===5)return "<b>Estate of Resolve</b>";
+ const w=s.tier-1,left=s.finish-now();
+ if(s.finish)return left>0?btn("checkBuild","Refresh · "+Math.ceil(left/60000)+" min remaining"):btn("complete","Finish construction");
+ const price=W.construction[w],cost=W.buildCost(s);
+ return '<h3>'+["Restored Cottage","Adventurer’s Home","Hero’s Manor","Estate of Resolve"][w]+'</h3>'+
+ stock(s,w,cost)+btn("build","Build · "+price+" gold · "+[2,8,24,48][w]+"h",g.gold<price||!W.affordable(s,w,cost));
+}
+export function page(g,screen){
+ const s=W.state(g);
+ const head=row(nav("wardrobe","Wardrobe")+nav("stores","Materials")+nav("inventory","Bag"));
+ if(screen==="stores")return head+"<small>Permanent pick and sickle · Walk beside a deposit to gather. Extract to keep materials.</small>"+
+ list(worlds,([name],w)=>'<div class="benchCard"><b>'+name+'</b>'+stock(s,w)+'</div>')+goods(g);
+ if(screen==="divine")return head+'<small>Earned through real-life progress only.</small>'+
+ list(W.milestones,([name,slot,key,n],i)=>{
+   const p=g.sanctuary.progress[key],claimed=s.claims.includes(i);
+   return '<article class="benchCard">'+hero(-10-i)+'<b>'+name+' · '+slots[slot]+'</b><small>'+({quests:"Completed activities",active:"Active days",streak:"Day streak"})[key]+' · '+p+'/'+n+'</small>'+
+     btn("divine "+i,claimed?"Claimed":"Claim",claimed||p<n)+'</article>';
+ })+'<h3>Owned Divine gear</h3>'+list([...g.gear,...Object.values(g.worn)].filter(it=>it.tier===4),it=>'<b>'+esc(it.name)+'</b>');
+ if(screen==="wardrobe")return head+'<div class="line"><canvas width="48" height="48" class="sprite big" data-type="hero"></canvas><div>'+list(Object.values(g.worn),it=>tag(it.tier)+" "+esc(it.name)+"<br>")+'</div></div>'+
+ nav("divine","Divine collection")+nav("character","Change colors")+
+ '<h3>Saved looks</h3><small>Saving protects the equipment in your look. Edit its name and update to replace it with your current gear.</small>'+
+ list(s.presets,(p,i)=>'<input aria-label="Look name" maxlength="24" id="look'+i+'" value="'+esc(p.name)+'">'+row(btn("applyLook "+i,"Wear")+btn("saveLook "+i,"Update")+btn("deleteLook "+i,"Delete")))+
+ (s.presets.length<6?'<input id="look'+s.presets.length+'" aria-label="New look" maxlength="24" placeholder="Name this look">'+btn("saveLook "+s.presets.length,"Save current look"):"")+
+ '<h3>Duplicates on extraction</h3>'+row(["keep","sell","salvage"].map(k=>btn("policy "+k,k,s.rule===k)).join(""))+goods(g);
+ if(screen==="studio"&&s.tier<2)return nav("wood","Restore your cottage");
+ return head+'<small>'+g.gold+' gold · Crafting is instant</small>'+
+ (screen==="wood"?btn("visit","Greet Fenwick · "+s.visits.length+"/3 days",s.visits.includes(g.day)||s.visits.length>=3)+build(g,s):"")+
+ recipes(g,screen);
+}

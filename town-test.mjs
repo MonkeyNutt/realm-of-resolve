@@ -63,6 +63,27 @@ const test=async()=>{
    q(".sign").click();await advance();
    if(!q(".panel"))throw Error("service "+i);
    if(!i){click("buy 0");await advance();if(save().gold>=250)throw Error("purchase")}
+   const doAction=async a=>{click(a);await advance(8)};
+   if(i===0){
+     await doAction("stock 0");
+     if(save().gear.length!==1)throw Error("shop");
+   }
+   if(i===2)await doAction("delivery");
+   if(i===6){
+     if(q(".inside").scrollWidth>q(".inside").clientWidth+2)throw Error("forge overflow");
+     await doAction("crafting 0");
+     await doAction("wear 1");
+     await doAction("go wardrobe");
+     q("#look0").value="Iron";
+     await doAction("saveLook 0");
+     if(save().worn[5].name!=="Briar sabre"||save().workshop.presets[0].name!=="Iron")throw Error("wardrobe");
+     await doAction("back");
+   }
+   if(i===7){
+     await doAction("crafting 5");await doAction("place 5");
+     await doAction("build");await doAction("yes");
+     if(!save().workshop.finish||save().workshop.placed.chair!==5)throw Error("construction");
+   }
    click("back");await advance();
    q("#leave").click();await advance();
  }

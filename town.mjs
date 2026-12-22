@@ -5,8 +5,8 @@ import {drawPet} from "./sanctuary/display.mjs";
 
 const places=["Item Shop","Alchemy","Guild","Sanctuary","My House","Hall of Heroes","Blacksmith","Carpenter"].map((name,id)=>({
   name,id,x:id%2?6:-6,y:[4,4,-4,-4,12,12,-12,-12][id],
-  page:["shop","alchemy","guild","petShop","house","hall","inventory","house"][id],
-  action:["Trade","Brew","Guild board","Companions","Decorate","Records","Upgrade gear","Furnish"][id]
+  page:["shop","alchemy","guild","petShop","house","hall","forge","wood"][id],
+  action:["Trade","Brew","Guild board","Companions","Decorate","Records","Forge","Build"][id]
 }));
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const canvas=()=>Object.assign(document.createElement("canvas"),{width:48,height:48});
@@ -31,7 +31,7 @@ export function mount(root,state,g,openPage,still) {
   }
   function scene(next,pos){
     clear();lock=true;room=state.room=next;p=state.pos={...pos};follower={x:p.x,y:p.y+1};
-    layer=scenery(places,room);
+    layer=scenery(places,room,g.workshop);
     find("b").textContent=room?.name||"Ever-Eve";
     find("#leave").textContent=room?"Exit":"Hub";
     find("#hint").textContent="";

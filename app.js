@@ -1,3 +1,5 @@
+import * as Wk from "./workshop.mjs";
+import * as Atelier from "./atelier.mjs";
 import {mount} from "./town.mjs";
 let stopTown, visit = {};
 import * as Sanctuary from "./sanctuary/model.mjs";
@@ -59,6 +61,7 @@ const town = [
 ];
 const locations = ["shop", "alchemy", "guild", "petShop", "house", "hall"];
 const titles = {
+  forge:"Blacksmith",wood:"Carpenter",brew:"Apothecary",studio:"Workshop",wardrobe:"Wardrobe",stores:"Materials",divine:"Divine",
   library: "Quest library",
   edit: "Edit activity",
   board: "Quest Board",
@@ -196,7 +199,7 @@ function explore() {
   if (e) return battle();
   return `<div class="bar"><b>${D.worlds[r.world][0]} · ${r.floor}/5</b><span>HP ${r.hp}/${p.hp} · MP ${r.mp}</span></div>
 <canvas class="map" width="176" height="144" aria-label="Dungeon. Move with arrow keys or the directional pad."></canvas>
-<div class="bar"><small>${r.gold} gold · ${r.items.length} gear · ${r.xp} XP · ${r.finds?.length || 0} eggs</small>${btn("drink", "Heal ×" + g.potions, "", !g.potions || r.hp >= p.hp)}</div>
+<div class="bar"><small>${r.gold} gold · ${r.items.length} gear · ${Wk.count(r.cargo)} materials · ${r.xp} XP · ${r.finds?.length || 0} eggs</small>${btn("drink", "Heal ×" + g.potions, "", !g.potions || r.hp >= p.hp)}</div>
 ${(r.finds||[]).map(e=>btn("protect "+e.uid,rarity(e.tier)+(r.safeEgg===e.uid?" · Protected":" · Protect"),"",r.safeEgg===e.uid)).join("")}
 ${D.ready(r) ? row(btn("bank", r.floor === 5 ? "Claim victory" : "Extract loot", "primary") + (r.floor < 5 ? btn("next", "Next floor", "good") : "")) : ""}
 <div class="pad"><span></span>${btn("move -17", "▲")}<span></span>${btn("move -1", "◀") + btn("move 0", "Wait") + btn("move 1", "▶")}<span></span>${btn("move 17", "▼")}</div>
@@ -266,28 +269,27 @@ function skills() {
 }
 
 function itemInfo(it) {
-  return it
-    ? `${rarity(it.tier)} · ${esc(it.name)}<br><small>+${it.power} ${R.stats[it.stat]} · Lv.${it.lv || 1}</small>`
-    : "<small>Empty</small>";
+  return it ? rarity(it.tier)+" · "+esc(it.name)+"<br><small>"+R.slots[it.slot]+" · Cosmetic · Lv."+(it.lv||1)+"</small>" : "<small>Empty</small>";
 }
-const cost = (it) => (it.up + 1) * 15;
-const sell = (it) =>
-  Math.floor((it.power * 4 + 2) * (1 + R.derived(g).discount));
+function bag(shop=false,smith=false){
+  return "<h3>Bag · "+g.gear.length+"</h3>"+(list(g.gear,(it,i)=>{
+    const safe=Wk.protectedItem(g,it),price=Wk.value(it,smith&&it.slot<=6);
+    return card('<div class="line">'+sprite("try",i)+ '<div>'+itemInfo(it)+'</div></div>'+
+      row((shop?"":btn("wear "+i,"Equip","good",it.lv>g.lv||!!g.run?.fight))+
+      btn("lock "+i,it.locked?"Unlock":"Lock")+
+      (shop||smith?btn((smith?"smithSale ":"sale ")+i,"Sell · "+price,"",safe):"")+
+      btn("salvage "+i,"Dismantle","",safe))+(safe?"<small>Protected</small>":""));
+  })||"<small>Craft gear or extract it from a dungeon.</small>");
+}
 function inventory(shop = false) {
-  let p = R.derived(g);
-  return `<p>${icon(2)} ${g.gold} · ${g.potions} potions · ${g.ether} ethers · ${g.herbs} herbs</p>
+  return row(nav("wardrobe","Wardrobe")+nav("stores","Materials"))+`<p>${icon(2)} ${g.gold} · ${g.potions} potions · ${g.ether} ethers · ${g.herbs} herbs</p>
 ${
   shop
-    ? `<small>Charisma discount ${Math.round(p.discount * 100)}% · Town supplies</small>${row(btn("buy 0", "Potion · " + R.price(g, 10)) + btn("buy 1", "Ether · " + R.price(g, 15)) + btn("buy 2", "Herb · " + R.price(g, 5)))}${btn("gift", "Daily greeting · " + (1 + Math.floor(g.stats[6].lv / 3)) + " herbs", "good", g.gift === g.day)}`
-    : `<div class="line">${sprite("hero", 0, "big")}<div class="grow">Equip three pieces of a set for +3 attack, magic and armor.<br><em>${Object.entries(
-        p.sets,
-      )
-        .map(([k, v]) => k + " " + v + "/3")
-        .join(" · ")}</em></div></div>
-<details><summary>Equipment · ${Object.keys(g.worn).length}/11</summary>${list(R.slots, (s, i) => card(`<b>${s}</b> · ${itemInfo(g.worn[i])}${g.worn[i] ? row(btn("removeGear " + i, "Unequip", "", !!g.run?.fight) + btn("upW " + i, "Upgrade · " + cost(g.worn[i]), "", !!g.run?.fight)) : ""}`))}</details>`
+    ? `<small>Charisma discount ${Math.round(R.derived(g).discount * 100)}% · Town supplies</small>${row(btn("buy 0", "Potion · " + R.price(g, 10)) + btn("buy 1", "Ether · " + R.price(g, 15)) + btn("buy 2", "Herb · " + R.price(g, 5)))}${btn("gift", "Daily greeting · " + (1 + Math.floor(g.stats[6].lv / 3)) + " herbs", "good", g.gift === g.day)}`
+    : `<div class="line">${sprite("hero", 0, "big")}<div class="grow">Gear changes your appearance. Real-life progress powers your attacks.</div></div>
+<details><summary>Equipment · ${Object.keys(g.worn).length}/11</summary>${list(R.slots, (s, i) => card(`<b>${s}</b> · ${itemInfo(g.worn[i])}${g.worn[i] ? row(btn("removeGear " + i, "Unequip", "", !!g.run?.fight)) : ""}`))}</details>`
 }
-<h3>${shop ? "Sell from bag" : "Bag"} · ${g.gear.length}</h3>
-<div>${list(g.gear, (it, i) => card(`${itemInfo(it)}${!shop && g.worn[it.slot] ? "<p>Equipped · " + itemInfo(g.worn[it.slot]) + "</p>" : ""}${row(shop ? btn("sell " + i, "Sell · " + sell(it)) : btn("wear " + i, "Equip", "good", it.lv > g.lv || !!g.run?.fight) + btn("up " + i, "Upgrade · " + cost(it)))}`)) || "Extract dungeon loot to fill your bag."}</div>`;
+${bag(shop)}`;
 }
 function hall() {
   return `<p>Best streak ${g.best} · Deepest floor ${g.depth} · Campaign ${g.won}/6</p>
@@ -433,16 +435,20 @@ function view() {
     case "edit":
       return editor();
     case "shop":
-      return inventory(true);
+      return Atelier.market(g)+inventory(true);
+    case "forge":
+      return Atelier.page(g,screen)+"<h3>Armorer’s counter</h3><small>+1 gold for weapons and armor</small>"+bag(false,true);
+    case "wood": case "studio": case "brew": case "wardrobe": case "stores": case "divine":
+      return Atelier.page(g,screen);
     case "alchemy":
-      return `<p>${g.herbs} herbs · ${g.gold} gold</p>${btn("craft 0", "Brew potion · 2 herbs") + btn("craft 1", "Brew ether · 3 herbs") + btn("buy 0", "Buy potion · " + R.price(g, 10)) + btn("buy 1", "Buy ether · " + R.price(g, 15))}`;
+      return nav("brew","Dungeon recipes")+`<p>${g.herbs} herbs · ${g.gold} gold</p>${btn("craft 0", "Brew potion · 2 herbs") + btn("craft 1", "Brew ether · 3 herbs") + btn("buy 0", "Buy potion · " + R.price(g, 10)) + btn("buy 1", "Buy ether · " + R.price(g, 15))}`;
     case "guild":
-      return guild();
+      return Atelier.delivery(g)+guild();
     case "petShop":
     case "pets":
       return UI.page(g);
     case "house":
-      return `<p>Tap a spot to cycle decorations.</p><div class="three town">${list(g.room, (v, i) => btn("decorate " + i, v ? sprite(v === 1 ? "hero" : "building", v === 2 ? 4 : Math.max(0,v - 3)%6) : "·"))}</div>`;
+      return Atelier.goods(g)+`<p>Tap a spot to cycle decorations.</p><div class="three town">${list(g.room, (v, i) => btn("decorate " + i, v ? sprite(v === 1 ? "hero" : "building", v === 2 ? 4 : Math.max(0,v - 3)%6) : "·"))}</div>`;
     case "hall":
       return hall();
     case "inventory":
@@ -452,7 +458,7 @@ function view() {
     case "settings":
       return settings();
     case "character":
-      return statCard();
+      return nav("wardrobe","Wardrobe")+statCard();
     case "journal":
       return (
         btn(
@@ -542,6 +548,12 @@ function paint(time) {
       const pet=other?.companion;
       drawPet(el,pet?.variant,t,{bg:pet?.background,fx:pet?.effect,quiet:g.sanctuary.quiet});
     }
+    else if(type==="design") A.design(el,Wk.recipe(g,i),t);
+    else if(type==="fitting") A.hero(el,Atelier.preview(g,i),t);
+    else if(type==="try"){
+      const it=g.gear[i];
+      if(it)A.hero(el,{...g,worn:{...g.worn,[it.slot]:it}},t);
+    }
     else if (type === "class") A.hero(el, { ...g, role: i, worn: {} }, t);
     else if (type === "building") A.building(el, i);
     else if (type === "avatar") A.hero(el, social.list[i].profile, t);
@@ -607,6 +619,12 @@ async function fight(n) {
       : out.hit
         ? "slash"
         : "ward";
+    const finish=g.workshop?.placed?.effect;
+    const color=finish!=null?Wk.hues[Math.floor(finish/Wk.patterns.length)]:Wk.hues[g.worn[5]?.world]??R.colors[g.worn[5]?.tier];
+    if(color&&out.hit){
+      effect.style.background=color;
+      effect.style.boxShadow="0 0 16px 5px "+color;
+    }
     stage.append(effect);
     $("#eh").innerHTML =
       bar(e.hp, e.max, "#ed5867") + (e.hp ? e.hp + " HP" : "Defeated");
@@ -718,13 +736,13 @@ async function handle(action) {
       if (!r) return;
       confirmBox(
         "Quest complete?",
-        `<p>${esc(r.q.name)} · ${esc(r.q.target)}</p><b>+${r.x} ${R.stats[r.q.stat]} XP · +${r.e} energy</b>${r.over ? '<p class="warn">' + r.over + " energy over the cap will be lost.</p>" : ""}`,
+        `<p>${esc(r.q.name)} · ${esc(r.q.target)}</p><b>+${r.x} ${R.stats[r.q.stat]} XP · +${r.e} energy · +${2+r.q.diff} gold</b>${r.over ? '<p class="warn">' + r.over + " energy over the cap will be lost.</p>" : ""}`,
         () => {
           if (R.claim(g, n, day)) {
             Sanctuary.completed(g,r.q.diff,n,now());
             save();
             fx("quest");
-            toast(R.stats[r.q.stat] + " +" + r.x + " XP");
+            toast(R.stats[r.q.stat] + " +" + r.x + " XP · "+(2+r.q.diff)+" gold");
             let el = document.createElement("div");
             el.className = "flight";
             el.textContent = "+" + (r.e - r.over);
@@ -820,28 +838,33 @@ async function handle(action) {
       break;
     }
     case "removeGear":
+      if(!g.worn[n]||g.run?.fight)return;
       g.gear.push(g.worn[n]);
       delete g.worn[n];
       break;
-    case "up":
-    case "upW": {
-      let it = a === "up" ? g.gear[n] : g.worn[n],
-        price = cost(it);
-      if (g.gold < price) return toast("Not enough gold");
-      confirmBox(
-        "Upgrade gear",
-        `${it.name} · ${R.stats[it.stat]} +${it.power} → +${it.power + 1} · ${price} gold`,
-        () => {
-          g.gold -= price;
-          it.up++;
-          it.power++;
-          fx("equip");
-          save();
-          render();
-        },
-      );
+    case "checkBuild":
+      render(true);
+      return;
+    case "region":
+      Atelier.region(n);
+      render(true);
+      return;
+    case "sale": case "smithSale": case "salvage": case "deleteLook": case "build": {
+      if(a==="smithSale"&&screen!=="forge")return;
+      const it=g.gear[n],building=a==="build",deleting=a==="deleteLook";
+      if(!building&&!deleting&&Wk.protectedItem(g,it))return;
+      const desc=building?"Spend the listed materials and gold to begin construction?":deleting?"Remove this saved look? Your items will stay in your bag or equipped.":esc(it.name)+(a==="salvage"?" → "+Wk.materials[(it.world??0)*3+(it.tier>=3?2:it.slot%2)]:" → "+Wk.value(it,a==="smithSale"&&it.slot<=6)+" gold");
+      confirmBox(building?"Upgrade house":deleting?"Delete look":a==="salvage"?"Dismantle":"Sell",desc,()=>{
+        if(Wk.act(g,a,n,now()))save();
+        render(true);
+      });
       return;
     }
+    case "policy": case "saveLook": case "applyLook": case "lock": case "plan": case "stock":
+    case "divine": case "visit": case "delivery": case "complete": case "place": case "crafting":
+      if(!Wk.act(g,a,a==="policy"?b:n,now(),$("#look"+n)?.value))return toast("Check requirements or enter a name.");
+      if(a==="crafting")toast(Wk.recipe(g,n).name+" crafted");
+      break;
     case "buy":
     case "craft": {
       let price = a === "buy" ? R.price(g, [10, 15, 5][n]) : 2 + n,
@@ -853,10 +876,6 @@ async function handle(action) {
       toast("Added to inventory");
       break;
     }
-    case "sell":
-      g.gold += sell(g.gear[n]);
-      g.gear.splice(n, 1);
-      break;
     case "gift":
       if (g.gift !== g.day) {
         g.gift = g.day;
