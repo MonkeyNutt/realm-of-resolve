@@ -1,6 +1,6 @@
 import {hues,patterns} from "./workshop.mjs";
 // Native pixel terrain, generated once per location from a fixed seed.
-export function scenery(places,room,workshop) {
+export function scenery(places,room,workshop,heads=[]) {
   const decor=kind=>hues[Math.floor(workshop?.placed?.[kind]/patterns.length)];
   const layer=document.createElement("canvas");
   layer.width=layer.height=1024;
@@ -155,6 +155,11 @@ export function scenery(places,room,workshop) {
       const a=x+(i%2?1:-1)*(23+rnd(25)),b=y+5+rnd(17);
       r(a,b,2,4,"#30663a");r(a-1,b,4,2,[light,"#fb7260","#fff3ce"][rnd(3)]);
     }
+  }
+  // Each cleared dungeon restores one of the ceremonial standards along the avenue.
+  for(const world of heads){
+    const x=world%2?36:-36,y=-109+Math.floor(world/2)*128;
+    r(x,y,3,34,wood);r(x-5,y+3,13,20,hues[world]);r(x,y+7,3,11,light);r(x-1,y-3,5,5,light);
   }
   oval(0,1,25,13,ink);oval(0,-2,24,12,"#9994a3");oval(0,-5,21,9,"#3e909d");
   oval(0,-7,18,6,"#70d6cf");r(-4,-24,9,17,"#676789");oval(0,-24,14,6,"#b6b2b0");

@@ -133,10 +133,10 @@ export function floor(r) {
   }
   reveal(r);
 }
-export function start(g, world, seed = Math.random() * 4294967296) {
+export function start(g, world, seed = Math.random() * 4294967296, layout = floor, width = W) {
   if (g.run || world > Math.min(5, g.won) || world < 0 || g.energy < 10)
     return false;
-  let p = derived(g);
+  let p = derived(layout===floor?g:{...g,role:0});
   g.energy -= 10;
   g.run = {
     seed: seed >>> 0,
@@ -155,8 +155,8 @@ export function start(g, world, seed = Math.random() * 4294967296) {
     turn: 0,
   };
   g.sanctuary ??= Sanctuary.upgrade(g).sanctuary;
-  floor(g.run);
-  Sanctuary.placeWall(g.sanctuary,g.run,W,()=>rand(g.run));
+  layout(g.run);
+  Sanctuary.placeWall(g.sanctuary,g.run,width,()=>rand(g.run));
   return true;
 }
 export function gear(r, luck = 1, boss = false) {
@@ -176,7 +176,7 @@ export function gear(r, luck = 1, boss = false) {
   };
 }
 export function ready(r) {
-  return !r.fight && r.pos === r.exit && !r.foes.some((e) => e.kind === 2);
+  return !r.fight && r.pos === r.exit && !r.foes.some((e) => e.kind === 2 || e.mini&&!e.wandering || e.mandatory);
 }
 export function finish(g, result) {
   let r = g.run;
@@ -196,6 +196,8 @@ export function finish(g, result) {
   }
   g.gold += r.gold;
   Wk.bank(g,r);
+  if(g.expeditions)for(const it of r.items)
+    if(it.unique&&!g.expeditions.relics.includes(it.name))g.expeditions.relics.push(it.name);
   g.herbs += r.herbs;
   r.kills.forEach((i) => g.kills[i]++);
   g.depth = Math.max(g.depth, r.world * 5 + r.floor);
@@ -204,13 +206,13 @@ export function finish(g, result) {
   g.points += levels;
   return `${r.floor === 5 ? "Victory!" : "Extracted!"} +${r.gold} gold · +${r.xp + 10} XP · ${r.items.length} gear · ${Wk.count(r.cargo)} materials${levels ? " · Level up!" : ""}`;
 }
-export function descend(g) {
+export function descend(g,layout=floor,width=W) {
   let r = g.run;
   if (!ready(r) || r.floor === 5) return;
   r.floor++;
-  r.xp += 10;
-  floor(r);
-  Sanctuary.placeWall(g.sanctuary,r,W,()=>rand(r));
+  r.xp += r.expedition?2:10;
+  layout(r);
+  Sanctuary.placeWall(g.sanctuary,r,width,()=>rand(r));
   let p = derived(g);
   r.hp = Math.min(p.hp, r.hp + 15);
   r.mp = p.mp;

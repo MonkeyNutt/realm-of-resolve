@@ -1,3 +1,6 @@
+import * as X from "./expedition.mjs";
+import * as Depths from "./depths.mjs";
+import {monster} from "./monsters.mjs";
 import * as Wk from "./workshop.mjs";
 import * as Atelier from "./atelier.mjs";
 import {mount} from "./town.mjs";
@@ -190,7 +193,7 @@ function dungeons() {
   let r = g.run;
   return `<p>${icon(1)} ${g.energy}/100 · 10 energy per new run</p><small>Take the stairs to clear a floor and extract or continue. Retreat loses all run rewards. Death also costs 10% of starting gold. Pausing is free.</small>
 ${r ? card(`<b>${D.worlds[r.world][0]} · Floor ${r.floor}</b><p>${r.hp} HP · ${r.gold} gold · ${r.items.length} gear · ${r.xp} XP at risk</p>${row(btn("resume", "Resume run", "primary") + btn("retreat", "Retreat", "warn"))}`) : ""}
-${list(D.worlds, ([name, , , , boss, col], i) => btn("start " + i, `<div class="line">${sprite("monster", i * 3 + 2, "tiny")}<div class="grow"><span style="color:${col}">${name}</span><br><small>${boss} · 5 floors</small></div>${i > g.won ? "Locked" : i < g.won ? "Replay" : "Enter"}</div>`, "", !!r || i > g.won || g.energy < 10))}`;
+${list(D.worlds, ([name, , , , boss, col], i) => btn("start " + i, `<div class="line">${sprite("codex", i * 12 + 11, "tiny")}<div class="grow"><span style="color:${col}">${name}</span><br><small>${boss} · 5 floors</small></div>${i > g.won ? "Locked" : i < g.won ? "Replay" : "Enter"}</div>`, "", !!r || i > g.won || g.energy < 10))}`;
 }
 function explore() {
   let r = g.run,
@@ -206,6 +209,7 @@ ${D.ready(r) ? row(btn("bank", r.floor === 5 ? "Claim victory" : "Extract loot",
 <small>${esc(r.logs[0])} · Gold lines mark stairs. Move into a glinting wall to search. One egg survives retreat. Red spikes hurt. ${r.floor === 5 ? "Defeat the boss to exit." : ""}</small>`;
 }
 function battle() {
+  if(g.run.expedition)return Depths.battle(g,cast);
   let r = g.run,
     p = R.derived(g),
     e = D.enemy(r),
@@ -244,16 +248,17 @@ function statCard() {
   return `<div class="line">${sprite("hero", 0, "big")}<div class="grow"><b>${esc(g.name)}</b><br>${R.classes[g.role][0]} Lv.${g.lv}<br><em>${g.title}</em>${bar(g.x, g.lv * 50)}<small>${g.x}/${g.lv * 50} Adventurer XP</small></div></div>
 <div>HP ${p.hp} · MP ${p.mp} · Attack ${p.atk} · Magic ${p.magic} · Armor ${p.armor} · Speed ${p.speed.toFixed(1)}<br>Crit ${Math.round(100 * p.crit)}% · Dodge ${Math.round(100 * p.dodge)}%</div>
 ${g.curse ? '<span class="warn">Curse of Neglect · Complete three quests today</span>' : ""}
-${row(nav("guild", "Switch class") + nav("skills", "Skills") + nav("hall", "Titles"))}
+${row(nav("guild", "Guild") + nav("skills", "Skills") + nav("hall", "Titles"))}
 ${list(g.stats, (v, i) => `<div><div class="bar">${R.stats[i]} Lv.${v.lv}<small>${v.x}/${R.need(v.lv)} XP</small></div>${bar(v.x, R.need(v.lv), "#9580fb")}<small>${R.benefits[i]}</small></div>`)}
 <h3>Appearance</h3>${swatches("outfit", A.cloth)}${g.awards.includes(60) ? btn("cloak", "Toggle streak cape") : ""}${g.awards.includes(365) ? btn("aura", "Toggle aura") : ""}`;
 }
 function guild() {
   return (
-    nav("skills", "Shared skills · " + g.points + " points", "good") +
+    nav("skills", "Combat training · " + g.points + " points", "good") +
+    "<small>Choose a look for expeditions. Legacy class bonuses apply only to older runs.</small>"+
     list(R.classes, ([name, pass, req], i) =>
       card(
-        `<div class="line">${sprite("class", i, "tiny")}<div class="grow"><b>${name}</b> · ${pass}<br><small>${Object.entries(
+        `<div class="line">${sprite("class", i, "tiny")}<div class="grow"><b>${name}</b> · ${g.run&&!g.run.expedition?pass:"Style"}<br><small>${Object.entries(
           req,
         )
           .map(([k, n]) => R.stats[k] + " " + g.stats[k].lv + "/" + n)
@@ -265,6 +270,7 @@ function guild() {
   );
 }
 function skills() {
+  if(!g.run||g.run.expedition)return Depths.training(g,slot);
   return `<p>${g.points} points · Select a slot, then choose a skill.</p><div class="two">${list(g.moves, (id, i) => btn("select " + i, i + 1 + " · " + R.skills[id][0], i === slot ? "primary" : ""))}</div><div>${list(R.skills, ([name, mp, desc, parent], i) => card(`<div class="line"><div class="grow"><b>${name}</b> · ${mp} MP<br><small>${desc}${parent != null ? " · From " + R.skills[parent][0] : ""}</small></div>${g.known.includes(i) ? btn("equipSkill " + i, g.moves.includes(i) ? "Slotted" : "Equip", "", g.moves.includes(i) || !!g.run?.fight) : btn("learn " + i, "1 point", "good", !g.points || !g.known.includes(parent))}</div>`))}</div>`;
 }
 
@@ -294,7 +300,7 @@ ${bag(shop)}`;
 function hall() {
   return `<p>Best streak ${g.best} · Deepest floor ${g.depth} · Campaign ${g.won}/6</p>
 <h3>Titles earned</h3>${row(
-    R.achievements(g)
+    [...R.achievements(g),...(g.expeditions?.titles||[])]
       .map((t) => btn("title " + t, t, t === g.title ? "primary" : ""))
       .join(""),
   )}
@@ -443,12 +449,12 @@ function view() {
     case "alchemy":
       return nav("brew","Dungeon recipes")+`<p>${g.herbs} herbs · ${g.gold} gold</p>${btn("craft 0", "Brew potion · 2 herbs") + btn("craft 1", "Brew ether · 3 herbs") + btn("buy 0", "Buy potion · " + R.price(g, 10)) + btn("buy 1", "Buy ether · " + R.price(g, 15))}`;
     case "guild":
-      return Atelier.delivery(g)+guild();
+      return nav("bestiary","Bestiary")+Atelier.delivery(g)+guild();
     case "petShop":
     case "pets":
       return UI.page(g);
     case "house":
-      return Atelier.goods(g)+`<p>Tap a spot to cycle decorations.</p><div class="three town">${list(g.room, (v, i) => btn("decorate " + i, v ? sprite(v === 1 ? "hero" : "building", v === 2 ? 4 : Math.max(0,v - 3)%6) : "·"))}</div>`;
+      return (g.expeditions?.heads||[]).map(w=>card(sprite("codex",12*w+11)+"Mounted · "+D.worlds[w][4])).join("")+Atelier.goods(g)+`<p>Tap a spot to cycle decorations.</p><div class="three town">${list(g.room, (v, i) => btn("decorate " + i, v ? sprite(v === 1 ? "hero" : "building", v === 2 ? 4 : Math.max(0,v - 3)%6) : "·"))}</div>`;
     case "hall":
       return hall();
     case "inventory":
@@ -478,7 +484,7 @@ function view() {
         list(g.counts, (n, i) => R.stats[i] + " · " + n + bar(n, g.total || 1))
       );
     case "bestiary":
-      return list(g.kills, (n, i) =>
+      return Depths.bestiary(g)+"<h3>Legacy records</h3>"+list(g.kills, (n, i) =>
         card(
           `<div class="line">${sprite("monster", i, "tiny " + (n ? "" : "locked"))}${n ? D.worlds[Math.floor(i / 3)][2 + (i % 3)] + " × " + n : "Undiscovered"}</div>`,
         ),
@@ -502,6 +508,14 @@ function render(keep = false) {
   }
   if (!question && ["map", "battle"].includes(screen))
     screen = g.run ? (g.run.fight ? "battle" : "map") : "hub";
+  if(!question&&g.run?.expedition&&screen==="map"){
+    stopTown=Depths.roam(app,g,{save,render,toast,fx,still:prefs.still||matchMedia("(prefers-reduced-motion: reduce)").matches});
+    music(screen,g);
+    return;
+  }
+  if(!question&&g.run?.expedition&&screen==="battle"){
+    app.innerHTML=battle();music(screen,g);paint(performance.now());return;
+  }
   let old = $(".inside")?.scrollTop || 0,
     focus = document.activeElement?.getAttribute("data-a");
   document.body.classList.toggle("still", prefs.still);
@@ -543,7 +557,15 @@ function paint(time) {
       id = el.getAttribute("data-id"),
       i = Number(id),
       other = selected || social?.self;
-    if (type === "pet") drawPet(el,g.sanctuary.equipped,t,g.sanctuary);
+    if(type==="codex"){
+      const c=el.getContext("2d");
+      c.clearRect(0,0,el.width,el.height);
+      c.save();
+      if(el.width===48)c.scale(.54,.54);
+      monster(c,i,44,76,t,true);
+      c.restore();
+    }
+    else if (type === "pet") drawPet(el,g.sanctuary.equipped,t,g.sanctuary);
     else if (type === "friendPet") {
       const pet=other?.companion;
       drawPet(el,pet?.variant,t,{bg:pet?.background,fx:pet?.effect,quiet:g.sanctuary.quiet});
@@ -572,6 +594,7 @@ function paint(time) {
   if (screen==="hub" && UI.ready(g.sanctuary)!==previousReady) {
     previousReady=UI.ready(g.sanctuary);render();return;
   }
+  if($("#duel canvas")&&g.run)Depths.paintBattle($("#duel canvas"),g,t);
   if ($(".map") && g.run) A.mapArt($(".map"), g, t);
   if ($(".stage") && g.run) A.arena($(".stage canvas"), g, t);
 }
@@ -599,6 +622,28 @@ async function fight(n) {
   let r = g.run,
     e = D.enemy(r),
     p = R.derived(g);
+  if(r.expedition){
+    const out=X.act(g,n);
+    if(!out)return;
+    save();
+    const scene=$("#duel canvas"),notice=$("#duel output");
+    notice.textContent=[out.hit?"−"+out.hit+" dealt":"",out.heal?"+"+out.heal+" HP":"",out.hurt?"−"+out.hurt+" HP":""].filter(Boolean).join(" · ");
+    if(!prefs.still&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
+      const effect=g.workshop?.placed?.effect;
+      const hue=Wk.hues[effect!=null?Math.floor(effect/Wk.patterns.length):g.worn[5]?.world]||"#ffd876";
+      if(out.hit){
+        const slash=document.createElement("i");
+        slash.style.cssText="position:absolute;left:64%;top:34%;width:19%;height:4px;background:white;box-shadow:0 0 12px 5px "+hue;
+        scene.parentElement.append(slash);
+        slash.animate([{transform:"rotate(-50deg) scaleX(.2)"},{transform:"rotate(-50deg) scaleX(1.3)"},{opacity:0}],{duration:380,fill:"forwards"});
+      }
+      scene.animate([{transform:"translateX(-3%)"},{transform:"translateX(2%)",filter:"drop-shadow(0 0 15px "+hue+") brightness(1.6)"},{transform:"none"}],400);
+    }
+    fx(out.phase?"portal":n>=0?"spell":"attack");
+    await pause(out.phase?850:530);
+    if(out.msg){toast(out.msg);celebrate(out.msg)}
+    cast="";render();return;
+  }
   let out = D.act(g, n);
   if (!out) return;
   save();
@@ -756,7 +801,7 @@ async function handle(action) {
       return;
     }
     case "start":
-      if (!D.start(g, n)) return;
+      if (!D.start(g,n,undefined,X.floor,X.width)) return;
       fx("portal");
       save();
       go("map", true);
@@ -788,7 +833,7 @@ async function handle(action) {
       }
       break;
     case "next":
-      D.descend(g);
+      if(g.run.expedition)D.descend(g,X.floor,X.width);else D.descend(g);
       fx("portal");
       break;
     case "bank": {
@@ -799,6 +844,16 @@ async function handle(action) {
       go("hub");
       return;
     }
+    case "target":
+      if(g.run.group.includes(n)){g.run.fight=n;g.run.part=0}
+      break;
+    case "part":
+      g.run.part=n;
+      break;
+    case "study":case "readKit":case "writeKit":case "resetTree":case "ultimate":
+      if(!X.train(g,a,n,document.querySelector("#kit"+n)?.value))return toast("Check training requirements.");
+      toast(a==="writeKit"?"Loadout saved":"Training updated");
+      break;
     case "cast":
       cast = b || "";
       render();
@@ -1031,7 +1086,7 @@ app.addEventListener("submit", async (e) => {
 window.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && screen !== "hub" && screen !== "create")
     return run("back");
-  if (screen !== "map" || question) return;
+  if (screen !== "map" || question || g.run?.expedition) return;
   let d = {
     ArrowUp: -17,
     ArrowDown: 17,

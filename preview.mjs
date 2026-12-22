@@ -19,9 +19,11 @@ return http.createServer((req,res)=>{
   if(!/^(sanctuary\/)?[\w-]+\.(?:m?js|html|woff2|png|css|webmanifest)$/.test(f)||!fs.existsSync(f))return res.writeHead(404).end();
   res.setHeader("Content-Security-Policy","connect-src 'self'");
   res.setHeader("Content-Type",({html:"text/html; charset=utf-8",js:"text/javascript",mjs:"text/javascript",css:"text/css",woff2:"font/woff2",png:"image/png"})[f.split(".").pop()]||"application/json");
+  if(f==="save.js")return res.end(fs.readFileSync(f,"utf8").replace('const slot = "realm." + (owner || "guest");','const slot = globalThis.demoSlot || "realm.guest";'));
   if(f==="index.html")return res.end(fs.readFileSync(f,"utf8").replace('src="app.js"></script>',`>
-    if(!localStorage.getItem("realm.guest"))localStorage.setItem("realm.guest",JSON.stringify({game:${JSON.stringify(game)},rev:1}));
+    import {seed,enter} from "./demo.mjs";seed(${JSON.stringify(game)});
     ${script}
+    if(!globalThis.testFlow)await enter();
     if(location.hash==="#town") document.querySelector('[data-a="go town"]').click();
     </script>`));
   if(f==="config.js")return res.end('export const endpoint="/disabled",publishable=""');

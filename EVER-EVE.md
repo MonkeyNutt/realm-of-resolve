@@ -25,3 +25,15 @@ Run `node preview.mjs 48173` and open http://127.0.0.1:48173/realm-of-resolve/#t
 - Asset sources are art.js and village.mjs. The two new modules separate the model (workshop.mjs) and UI (atelier.mjs). Save data is additive at workshop.version 1 and run.cargo/nodes. Existing local records get a pre-ever-eve backup before upgrade.
 - Run node workshop-test.mjs, node town-test.mjs and the four Sanctuary test scripts. Chrome tests need Windows Chrome. Local storage tests do not verify production database compatibility. Verify older clients, cross-device timers, balances and real touch devices before release.
 - Phases 3–6 pending. This build uses the existing dungeon map and encounters, plus a first contract and one daily NPC greeting. Full Guild boards, relationships and home layout editing arrive in later phases.
+
+## Phase 3 checkpoint
+
+Run `node preview.mjs 48174` and open http://127.0.0.1:48174/realm-of-resolve/phase3.html. This local menu, demo.mjs and the guest server are development fixtures. The main preview simulates 750 activities and supplies all dungeon unlocks, a companion, potions and energy. Each boss link uses a separate guest record and scales sample attributes by region. Reopening a finished boss demo starts another sample. These fixtures do not run in index.html on normal static hosting.
+
+New expeditions use expedition.mjs for the 27 × 23 room layout, fog, movement, combat and progression. Old active saves retain their original layout and combat. Shared code handles entry costs, item extraction and Sanctuary awards. New fights use classless attributes. Roles still select the hero appearance. Use the Guild to train outside a run. Purchases use a skill point before gold. A reset refunds Phase 3 purchases and preserves prior unlocks.
+
+- Use arrows, WASD, joystick or tap. Step onto foes to engage. Sneak prevents automatic adjacent engagements. Red bars mark required encounters. Pack controls cover potion use and egg protection. Pause is free.
+- Fight includes a riskier heavy attack, defense and counter. The Skills menu includes the equipped ultimate after the activity threshold. Break the king's shield, target bone pillars and hydra heads, defend hammer falls, counter twin blades and track changing elemental weaknesses.
+- Monsters use original procedural pixel poses in monsters.mjs. Roaming and detailed sprites use different drawing passes and shared anatomical families. Patrols advance on player turns. First victories add standards in town and trophy records in the house. Free trophy placement belongs to Phase 4.
+- Run node expedition-test.mjs and node expedition-browser-test.mjs plus Phase 2 regressions. The first simulates 3,000 floors and complete expeditions with test attributes. The second checks all 144 rendered sprites for exact duplicates, browser navigation and combat at narrow widths with temporary Chrome profiles.
+- Open checks before release include real touchscreen play, balance across actual progression ranges, offline upgrades, sync between devices, and compatibility with production persistence. No production deployment or backend change in this checkpoint.

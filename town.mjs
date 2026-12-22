@@ -31,7 +31,7 @@ export function mount(root,state,g,openPage,still) {
   }
   function scene(next,pos){
     clear();lock=true;room=state.room=next;p=state.pos={...pos};follower={x:p.x,y:p.y+1};
-    layer=scenery(places,room,g.workshop);
+    layer=scenery(places,room,g.workshop,g.expeditions?.heads);
     find("b").textContent=room?.name||"Ever-Eve";
     find("#leave").textContent=room?"Exit":"Hub";
     find("#hint").textContent="";

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Realm of Resolve · Dungeon preview</title>
+<link rel="stylesheet" href="./style.css">
+<style>
+body{overflow:auto;background:radial-gradient(ellipse at top,#312c54,#0a0c20 75%);min-height:100vh}
+main{max-width:750px;margin:auto;padding:3vh 20px 50px}
+h1{font:clamp(20px,4vw,33px)/1.5 pixel;color:#ffdd89;margin:12px 0}
+h2{margin:26px 0 15px;font:14px pixel;color:#fcd284}
+a{display:flex;gap:14px;align-items:center;background:#22233f;color:#fff2cc;text-decoration:none;border:2px solid #49466c;padding:10px}
+a:hover,a:focus{border-color:#f4c57b;background:#313356}
+div{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+small{display:block;color:#b5bddf;margin-top:5px}canvas{width:80px;height:74px;background:#14152c}
+#main{margin-top:22px;border-color:#83c59b;background:#1b4142;padding:18px}
+</style>
+<main>
+<small>REALM OF RESOLVE · PHASE 3 · LOCAL GUEST</small>
+<h1>Dungeon expeditions</h1>
+<p>Explore with arrows, WASD, the joystick or a tap. Use Sneak to slip past patrols. Open Bag for field notes and egg protection.</p>
+<a id="main" href="./?run=main#explore"><span>Explore Goblin Caves →<small>Start or resume your five-floor run</small></span></a>
+<h2>Boss encounters</h2>
+<p>Each fight has its own guest save. Return here with your browser’s Back button. Select a boss again to resume or replay.</p>
+<div id="bosses"></div>
+<h2>Ever-Eve</h2>
+<a href="./?run=main#town">Visit the Guild for training and the Bestiary →</a>
+<small>Finish or retreat from the exploration run before changing your build. Boss saves are separate from the town and exploration save.</small>
+</main>
+<script type="module">
+import {monster} from "./monsters.mjs";
+import {worlds} from "./dungeon.js";
+worlds.forEach(([place,,,,boss],i)=>{
+ const a=document.createElement("a");
+ a.href="./?run="+i+"#boss"+i;
+ a.innerHTML='<canvas width="88" height="80"></canvas><span>'+boss+'<small>'+place+'</small></span>';
+ document.querySelector("#bosses").append(a);
+ monster(a.firstChild.getContext("2d"),i*12+11,44,76,900,true);
+});
+</script></html>

@@ -267,7 +267,7 @@ export function derived(g) {
   // Keep legacy item data intact. Equipment no longer adds combat stats.
 
   const [a, h, d, m, b, l, c] = s,
-    k = g.role,
+    k = g.run&&!g.run.expedition ? g.role : 0,
     f = g.curse ? 0.9 : 1;
   return {
     hp: Math.floor(

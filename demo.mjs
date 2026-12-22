@@ -1,0 +1,34 @@
+// Local server fixture, never imported by the production shell.
+import * as D from "./dungeon.js";
+import * as X from "./expedition.mjs";
+import * as S from "./sanctuary/model.mjs";
+const boss=/^#boss([0-5])$/.exec(location.hash);
+const slot=globalThis.demoSlot=boss?"phase3.boss."+boss[1]:"realm.guest";
+export function seed(game){
+ const existing=JSON.parse(localStorage.getItem(slot)||"null");
+ if(existing&&(!boss||existing.game.run?.fight))return;
+ if(boss||location.hash==="#explore"||location.search==="?run=main"){
+   game=S.upgrade(game);
+   game.won=6;game.energy=100;game.potions=12;
+   game.sanctuary.owned["0/0"]={count:1,discovered:Date.now()};
+   game.sanctuary.equipped="0/0";
+   if(boss){
+     const w=Number(boss[1]);
+     game.stats.forEach(stat=>stat.lv=3+w*2);
+     D.start(game,w,73,X.floor,X.width);
+     const r=game.run;r.floor=5;X.floor(r);r.pos=r.exit-1;X.reveal(r);
+     S.placeWall(game.sanctuary,r,X.width,()=>D.rand(r));
+     X.encounter(game,r.foes.find(e=>e.kind===2));
+   }
+ }
+ localStorage.setItem(slot,JSON.stringify({game,rev:1}));
+}
+export async function enter(){
+ if(boss||location.hash==="#explore"){
+   document.querySelector('[data-a="go dungeons"]').click();
+   await new Promise(resolve=>setTimeout(resolve,50));
+   const resume=document.querySelector('[data-a="resume"]');
+   if(resume)resume.click();
+   else if(!boss)document.querySelector('[data-a="start 0"]').click();
+ }
+}
