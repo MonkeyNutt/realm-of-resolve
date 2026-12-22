@@ -20,8 +20,8 @@ const test=async()=>{
  let frame=0,pending=new Map();
  window.requestAnimationFrame=fn=>{pending.set(++frame,fn);return frame};
  window.cancelAnimationFrame=id=>pending.delete(id);
- const advance=async()=>{
-   for(let j=0;j<240;j++){
+ const advance=async(count=240)=>{
+   for(let j=0;j<count;j++){
      const batch=[...pending.values()];pending.clear();
      batch.forEach(fn=>fn(frame*42));
      await Promise.resolve();
@@ -38,6 +38,16 @@ const test=async()=>{
      if(a.left<b.right&&a.right>b.left&&a.top<b.bottom+15&&a.bottom+15>b.top)
        throw Error("overlapping posts at "+width);
    }));
+ }
+ for(const [key,axis,sign] of [["ArrowRight","left",-1],["ArrowLeft","left",1],["ArrowDown","top",-1],["ArrowUp","top",1]]){
+   const pos=()=>parseFloat(q(".sign").style[axis]);
+   const start=pos();
+   const event=new KeyboardEvent("keydown",{key,bubbles:true,cancelable:true});
+   document.dispatchEvent(event);
+   await advance(3);
+   document.dispatchEvent(new KeyboardEvent("keyup",{key,bubbles:true}));
+   if(!event.defaultPrevented||(pos()-start)*sign<=0)throw Error(key);
+   window.dispatchEvent(new Event("blur"));
  }
  window.frameElement.width=320;
  await advance();

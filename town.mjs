@@ -22,7 +22,10 @@ export function mount(root,state,g,openPage,still) {
     clearTimeout(timer);
     timer=setTimeout(()=>find("#hint").textContent="",3200);
   }
+  const movement=new Set(["arrowup","arrowdown","arrowleft","arrowright","w","a","s","d"]);
+  const taps=new Map();
   function clear(){
+    taps.clear();
     keys.clear();axis=[0,0];pointer=null;path=[];goal=null;
     stick.firstChild.style.transform="";
   }
@@ -61,13 +64,14 @@ export function mount(root,state,g,openPage,still) {
       !places.some(t=>Math.abs(x-t.x)<=3&&y<t.y&&y>=t.y-5);
   }
   function walk(dest,t){
+    taps.clear();
     const result=route(p,dest,open);
     if(!result)return hint("Path blocked");
     path=[{x:Math.round(p.x),y:Math.round(p.y)},...result];goal=t;
   }
   scene(state.room||null,state.pos||{x:0,y:3});
   find("#leave").onclick=exit;
-  find("#guide").onclick=()=>hint("Tap a sign or walk with the stick / WASD. A or Space interacts.");
+  find("#guide").onclick=()=>hint("Tap a sign or walk with the stick, arrows or WASD. A or Space interacts.");
   find("#act").onclick=()=>use(nearest());
   on(view,"pointerdown",e=>{
     const x=(e.clientX/scale+cx)/16,y=(e.clientY/scale+cy)/16;
@@ -79,7 +83,12 @@ export function mount(root,state,g,openPage,still) {
     if(e.key==="Escape"&&room){e.stopImmediatePropagation();exit();return}
     if(e.target.tagName==="BUTTON"&&e.key==="Enter")return;
     if([" ","Enter","e"].includes(e.key)){e.preventDefault();if(!e.repeat)use(nearest());return}
-    keys.add(e.key.toLowerCase());
+    const k=e.key.toLowerCase();
+    if(!movement.has(k)||e.altKey||e.ctrlKey||e.metaKey)return;
+    e.preventDefault();
+    // Keep quick taps visible even when keyup arrives before the next frame.
+    if(!e.repeat)taps.set(k,performance.now()+95);
+    keys.add(k);
   });
   on(window,"keyup",e=>keys.delete(e.key.toLowerCase()));
   function drag(e){
@@ -95,7 +104,9 @@ export function mount(root,state,g,openPage,still) {
   function tick(time){
     frame=requestAnimationFrame(tick);
     const step=Math.min(.045,(time-last)/1000)*6;last=time;
-    const key=(k,a)=>Number(keys.has(k)||keys.has("arrow"+a));
+    for(const [k,end] of taps)if(performance.now()>=end)taps.delete(k);
+    const down=k=>keys.has(k)||taps.has(k);
+    const key=(k,a)=>Number(down(k)||down("arrow"+a));
     let dx=axis[0]+key("d","right")-key("a","left"),dy=axis[1]+key("s","down")-key("w","up");
     if(dx||dy){path=[];goal=null}
     else if(path.length){dx=path[0].x-p.x;dy=path[0].y-p.y}
@@ -130,8 +141,8 @@ export function mount(root,state,g,openPage,still) {
     el.querySelectorAll(".sign").forEach((b,i)=>{
       const t=targets[i];
       // Anchor outdoor boards by their feet, clear of the doors.
-      const x=t.id==null?t.x*(scale===1?22:16):Math.sign(t.x)*56;
-      const y=t.y*16+(room?-25:t.id==null?0:24);
+      const x=t.id==null?t.x*(scale===1?22:16):Math.sign(t.x)*60;
+      const y=t.y*16+(room?-25:t.id==null?0:12);
       b.style.left=(x-cx)*scale+"px";
       b.style.top=(y-cy)*scale+"px";
     });
