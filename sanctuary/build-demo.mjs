@@ -46,6 +46,31 @@ for(const f of ["rules.js","art.js","audio.js","dungeon.js","app.js","save.js","
   }
   document.title="PASS "+innerWidth;parent.postMessage(document.title,"*");
  }
+ if(/^egg[0-4]$/.test(window.name)){
+  const index=Number(window.name.at(-1));
+  demo.slots[index].end=Date.now()-1;
+  await run("san hatch:"+index);
+  let sawEgg=false,sawSplit=false,sawShape=false;
+  const timer=setInterval(()=>{
+   const shell=document.querySelector(".burst [data-egg]");
+   const pet=document.querySelector(".hatchling");
+   if(shell&&pet){
+     const alpha=(canvas,x,y)=>canvas.getContext("2d").getImageData(x,y,1,1).data[3];
+     sawEgg ||= shell.style.opacity==="1"&&alpha(shell,32,30)>0;
+     sawSplit ||= +shell.style.opacity>0 && +shell.style.opacity<1 && alpha(shell,32,30)===0;
+     sawShape ||= +pet.style.opacity===1 && alpha(pet,0,0)===0 &&
+       pet.getContext("2d").getImageData(0,0,96,96).data.some((v,i)=>i%4===3&&v>0);
+   }else{
+     clearInterval(timer);
+     parent.postMessage(window.name+(sawEgg&&sawSplit&&sawShape&&document.querySelector(".ceremony h3")?" PASS":" FAIL"),"*");
+   }
+  },50);
+ }
+ if(/^#egg[0-4]$/.test(location.hash)){
+  const index=Number(location.hash.at(-1));
+  demo.slots[index].end=Date.now()-1;
+  await run("san hatch:"+index);
+ }
  if(location.hash==="#hatch")UI.act(g,"tab:2",{render,save,toast,confirmBox});
 `;
  sources[f]=s;
@@ -65,3 +90,5 @@ fs.writeFileSync("../Sanctuary-Preview.html",body);
 
 const suite='<title>Checking</title><body><script>const source='+JSON.stringify(body).replaceAll("<","\\u003c")+';document.title="";onmessage=e=>document.title+=e.data+" ";for(const width of [320,375,430,1060]){let frame=document.createElement("iframe");frame.name="suite";frame.width=width;frame.height=800;frame.srcdoc=source;document.body.append(frame)}</script>';
 if(process.argv.includes("--suite"))fs.writeFileSync("../Sanctuary-tests.html",suite);
+
+if(process.argv.includes("--hatch-suite"))fs.writeFileSync("../Sanctuary-tests.html",suite.replace("[320,375,430,1060]","[0,1,2,3,4]").replace('frame.name="suite";frame.width=width','frame.name="egg"+width;frame.width=375'));

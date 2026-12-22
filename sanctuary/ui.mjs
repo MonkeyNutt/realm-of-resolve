@@ -107,7 +107,7 @@ function reveal(s,won){
   if(!finished)fx(["hatch","quest","portal","level","divine"][t]);
  }
  if(!finished)return '<div class="ceremony" style="--r:'+colors[t]+'">'+rank(t)+
- '<div class="burst">'+Array.from({length:12},(_,i)=>'<i style="--angle:'+i*30+'deg"></i>').join("")+button("tap",egg({origin:a.origin,tier:t},3))+pet(a.variant,96,true)+'</div>'+
+ '<div class="burst">'+Array.from({length:12},(_,i)=>'<i style="--angle:'+i*30+'deg"></i>').join("")+button("tap",egg({origin:a.origin,tier:t},3))+pet(a.variant,96,false,"hatchling")+'</div>'+
  row(button("tap","Crack shell")+button("auto",auto?"Pause":"Play")+button("skip","Skip"))+'</div>';
  return '<div class="ceremony" style="--r:'+colors[t]+'"><h3>'+(a.duplicate?"Already discovered":"New discovery")+'</h3>'+pet(a.variant,96)+label(a.variant)+
  '<p>Hatched '+a.count+' times'+(a.dust?" · +"+a.dust+" dust":"")+'</p>'+
@@ -182,12 +182,16 @@ export function act(g,arg,{render,save,toast,confirmBox}){
  }
  update(["priority","favorite","equip","skipdup"].includes(cmd));
 }
-function paintEgg(el,time){
+function paintEgg(el,time,phase=null){
  const [id,t,stage]=el.dataset.egg.split(",").map(Number);
  const c=el.getContext("2d"),shell=["#699448","#cec7a9","#52b967","#93d5fc","#743239","#996ec9","#ffe6ad"][id];
  c.clearRect(0,0,64,64);
  const box=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y),w,h)};
- c.save();c.translate(stage>=2?Math.round(Math.sin(time/90)*(stage-1)):0,Math.round(Math.sin(time/480)));
+ c.save();
+ if(phase!==null){
+  const rock=Math.sin(phase*35)*Math.min(1,phase*3);
+  c.translate(32,52);c.rotate(rock*.16);c.translate(-32,-52);
+ }else c.translate(stage>=2?Math.round(Math.sin(time/90)*(stage-1)):0,Math.round(Math.sin(time/480)));
  for(let y=-21;y<=21;y++){
   const radius=Math.round(Math.sqrt(1-y*y/455)*(16+y/6));
   box(31-radius,31+y,radius*2+3,1,"#181426");box(32-radius,31+y,radius*2,1,shell);
@@ -208,6 +212,34 @@ function paintEgg(el,time){
  if(stage===4){c.globalAlpha=.5+.45*Math.sin(time/140);box(30,14,3,36,colors[t])}
  c.restore();
 }
+// Split the shell along a stepped fracture, keeping the ornament on each shard.
+function paintHatch(burst,a,tier,phase){
+ const shell=burst.querySelector("[data-egg]");
+ shell.dataset.egg=[a.origin,tier,Math.min(4,Math.floor(phase*8))].join(",");
+ paintEgg(shell,0,Math.min(.55,phase));
+ const split=Math.min(1,Math.max(0,(phase-.51)/.22));
+ const reveal=Math.min(1,Math.max(0,(phase-.74)/.19));
+ if(split>0){
+  const c=shell.getContext("2d"), image=c.getImageData(0,0,64,64);
+  c.clearRect(0,0,64,64);
+  const gap=Math.round(split*32);
+  for(let x=0;x<64;x++){
+   const y=30+Math.round(4*Math.sin(x*.62));
+   c.putImageData(image,-Math.floor(gap/4),-gap,x,0,1,y);
+   c.putImageData(image,Math.floor(gap/4),gap,x,y,1,64-y);
+  }
+ }
+ shell.style.opacity=1-split;
+ const pet=burst.querySelector(".hatchling");
+ // No landscape or cosmetic layers here. Brightness must affect only the pet.
+ drawPet(pet,a.variant,phase*4200,{quiet:true});
+ pet.style.opacity=Math.min(1,split*1.6);
+ pet.style.filter="brightness("+reveal+") drop-shadow(0 0 6px var(--r))";
+ pet.style.transform="translateY("+Math.round(18*(1-split))+"px) scale("+(.76+.24*split)+")";
+ burst.style.setProperty("--power",Math.min(1,phase*1.8));
+ burst.style.setProperty("--scatter",split);
+ burst.style.setProperty("--sparks",Math.sin(Math.PI*split));
+}
 let lastRefresh=0;
 export function paint(g,t,renderPage,save,still){
  const s=g.sanctuary,clock=performance.now();
@@ -216,13 +248,11 @@ export function paint(g,t,renderPage,save,still){
    const a=s.reveals[0],tier=Number(a.variant.split("/")[1]);
    if(auto)progress+=Math.min(clock-started,250)/((a.duplicate?1.4:lengths[tier])*1000);
    started=clock;
-   burst.querySelector("[data-egg]").dataset.egg=[a.origin,tier,Math.min(4,Math.floor(progress*6))].join(",");
-   burst.style.setProperty("--power",progress);
-   burst.classList.toggle("cracked",progress>.69);
-   burst.classList.toggle("splitting",progress>.5);
    if(progress>=1||a.duplicate&&s.skip||still){
     finished=true;a.done=true;save();fx(tier>=2?"win":"hatch");renderPage();return;
    }
+   paintHatch(burst,a,tier,progress);
+   return;
  }else if(tab===2&&!s.reveals.length&&clock-lastRefresh>1000&&!document.querySelector('[data-a="yes"]')){
    lastRefresh=clock;
    for(const bar of document.querySelectorAll(".plinth")){

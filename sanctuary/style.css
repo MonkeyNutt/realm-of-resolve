@@ -21,11 +21,11 @@
 .plinth{background:radial-gradient(ellipse 70px 10px at 50% 88%,#ffc477,#735093 75%,transparent 80%),linear-gradient(#151326,#252745)}
 .ceremony{min-height:300px;border-color:var(--r);display:grid;justify-items:center;align-content:center}
 .burst{display:grid;place-items:center;height:225px;background:radial-gradient(circle,var(--r),transparent 65%);width:100%;opacity:calc(.65 + var(--power)*.35)}
-.burst button{background:transparent;border:0}
-.burst canvas{width:128px;box-shadow:0 0 calc(var(--power)*40px) var(--r)}
-.burst [data-variant]{display:none}
-.burst.cracked button{display:none}
-.burst.cracked [data-variant]{display:block;filter:brightness(0)}
+.burst button,.burst .hatchling{grid-area:1/1}
+.burst button{background:transparent;border:0;box-shadow:none;z-index:2}
+.burst [data-egg]{width:192px;border:none;border-radius:0}
+.burst .hatchling{pointer-events:none;opacity:0}
+.burst:before{content:"";position:absolute;bottom:13px;width:150px;height:14px;border-radius:50%;background:#17152c;box-shadow:0 2px 0 var(--r),0 6px 0 #29233e}
 @media(max-width:400px){.san button{padding:5px 2px;font-size:13px}.snav,.species{gap:3px}}
 
 
@@ -35,7 +35,6 @@
 .san .sgrid .scard:has([data-egg]){background:linear-gradient(0deg,#604435 5px,#281e2d 6px,#302644 100%);box-shadow:0 3px #986e49}
 .burst{position:relative}
 .burst i{width:6px;height:9px;position:absolute;pointer-events:none;background:var(--r);clip-path:polygon(50% 0,100% 60%,60% 100%,0 70%);opacity:0}
-.burst.splitting i{opacity:1;transform:rotate(var(--angle)) translateY(calc(180px * var(--power) - 50px))}
-.burst.cracked i{box-shadow:0 0 16px var(--r)}
+.burst i{z-index:3;opacity:var(--sparks,0);transform:rotate(var(--angle)) translateY(calc(28px + 73px * var(--scatter,0))) rotate(30deg);box-shadow:0 0 10px var(--r)}
 .ceremony{box-shadow:inset 0 0 30px #161424,inset 0 0 45px var(--r)}
 @media (max-width:360px){.san header canvas{width:40px}.san header b{font-size:15px}}
