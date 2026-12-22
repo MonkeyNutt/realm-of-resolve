@@ -1134,6 +1134,11 @@ export function mapArt(el, g, t) {
       box(x, y + 7, 16, 1, ink);
       box(x + 9, y, 1, 7, ink);
       box(x + 5, y + 8, 1, 7, ink);
+      if (f === "#" && r.search?.at === i && r.search.reward) {
+        line(x+8,y+3,x+6,y+7,"#af95ae");
+        line(x+6,y+7,x+10,y+10,"#af95ae");
+        spark(x+10,y+10,"#ffdfa2");
+      }
       if (f === "?") {
         line(x + 4, y + 4, x + 9, y + 9, gold);
         line(x + 9, y + 9, x + 6, y + 12, gold);

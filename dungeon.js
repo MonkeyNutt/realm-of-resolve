@@ -1,4 +1,5 @@
-import { derived, skills, gain, slots, pets, givePet } from "./rules.js";
+import * as Sanctuary from "./sanctuary/model.mjs";
+import { derived, skills, gain, slots } from "./rules.js";
 export const worlds = [
   [
     "Goblin Caves",
@@ -151,15 +152,16 @@ export function start(g, world, seed = Math.random() * 4294967296) {
     base: g.gold,
     gold: 0,
     items: [],
-    eggs: 0,
+    finds: [],
     herbs: 0,
-    pets: [],
     xp: 0,
     kills: [],
     depth: 0,
     turn: 0,
   };
+  g.sanctuary ??= Sanctuary.upgrade(g).sanctuary;
   floor(g.run);
+  Sanctuary.placeWall(g.sanctuary,g.run,W,()=>rand(g.run));
   return true;
 }
 export function gear(r, luck = 1, boss = false) {
@@ -185,6 +187,7 @@ export function finish(g, result) {
   let r = g.run;
   if (!r) return "";
   if (result === "bank" && !ready(r)) return "";
+  if (g.sanctuary) Sanctuary.settle(g.sanctuary,r,result);
   g.run = null;
   if (result !== "bank") {
     let loss =
@@ -197,9 +200,7 @@ export function finish(g, result) {
   }
   g.gold += r.gold;
   g.gear.push(...r.items);
-  g.eggs += r.eggs;
   g.herbs += r.herbs;
-  r.pets.forEach((i) => givePet(g, i));
   r.kills.forEach((i) => g.kills[i]++);
   g.depth = Math.max(g.depth, r.world * 5 + r.floor);
   if (r.floor === 5) g.won = Math.max(g.won, r.world + 1);
@@ -213,6 +214,7 @@ export function descend(g) {
   r.floor++;
   r.xp += 10;
   floor(r);
+  Sanctuary.placeWall(g.sanctuary,r,W,()=>rand(r));
   let p = derived(g);
   r.hp = Math.min(p.hp, r.hp + 15);
   r.mp = p.mp;
@@ -222,6 +224,10 @@ export function move(g, d) {
   if (!r || r.fight || ![0, ...dirs].includes(d)) return "";
   let next = r.pos + d,
     t = r.tiles[next];
+  if (t === "#" && r.search) {
+    const tier = Sanctuary.search(r,next,W,Date.now());
+    return tier === undefined ? "" : Sanctuary.tiers[tier] + " egg!";
+  }
   if (t === "#" || !t) return "";
   r.turn++;
   let hit = r.foes.find((e) => e.pos === next);
@@ -243,10 +249,6 @@ export function move(g, d) {
     r.items.push(item);
     r.herbs++;
     r.gold += 6;
-    if (t === "?" || rand(r) < 0.35) {
-      r.eggs++;
-      msg = "Mystery egg! ";
-    }
     msg += item.name + " · herb · 6 gold";
   }
   if (t !== ">") r.tiles[next] = ".";
@@ -332,13 +334,10 @@ export function act(g, id) {
       r.items.push(item);
       out.msg += " · " + item.name;
     }
-    if (rand(r) < (boss ? 0.6 : 0.14)) {
-      const pet = 7 + r.world * 3 + (boss ? 2 : roll(r, 2));
-      r.pets.push(pet);
-      out.msg += " · " + pets[pet] + "!";
-    } else if (rand(r) < 0.25) {
-      r.eggs++;
-      out.msg += " · egg!";
+    if (boss) {
+      g.sanctuary ??= Sanctuary.upgrade(g).sanctuary;
+      const tier = Sanctuary.defeat(g.sanctuary,r,e,()=>rand(r),Date.now());
+      if (tier !== undefined) out.msg += " · " + Sanctuary.tiers[tier] + " egg!";
     }
     r.logs.unshift(out.msg);
     return out;

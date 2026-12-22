@@ -279,7 +279,6 @@ export function claim(g, id, date) {
     gain(g.stats[5], 5);
     if ([60, 100, 365].includes(g.streak) && !g.awards.includes(g.streak)) {
       g.awards.push(g.streak);
-      if (g.streak === 100) givePet(g, 6, true);
       if (g.streak === 60) g.cloak = true;
       if (g.streak === 365) g.aura = true;
     }

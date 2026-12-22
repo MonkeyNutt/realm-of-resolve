@@ -190,7 +190,7 @@ function explore() {
   if (e) return battle();
   return `<div class="bar"><b>${D.worlds[r.world][0]} · ${r.floor}/5</b><span>HP ${r.hp}/${p.hp} · MP ${r.mp}</span></div>
 <canvas class="map" width="176" height="144" aria-label="Dungeon. Move with arrow keys or the directional pad."></canvas>
-<div class="bar"><small>${r.gold} gold · ${r.items.length} gear · ${r.xp} XP · ${r.eggs} eggs · ${r.pets.length} pets</small>${btn("drink", "Heal ×" + g.potions, "", !g.potions || r.hp >= p.hp)}</div>
+<div class="bar"><small>${r.gold} gold · ${r.items.length} gear · ${r.xp} XP · ${r.finds?.length || 0} eggs</small>${btn("drink", "Heal ×" + g.potions, "", !g.potions || r.hp >= p.hp)}</div>
 ${D.ready(r) ? row(btn("bank", r.floor === 5 ? "Claim victory" : "Extract loot", "primary") + (r.floor < 5 ? btn("next", "Next floor", "good") : "")) : ""}
 <div class="pad"><span></span>${btn("move -17", "▲")}<span></span>${btn("move -1", "◀") + btn("move 0", "Wait") + btn("move 1", "▶")}<span></span>${btn("move 17", "▼")}</div>
 <small>${esc(r.logs[0])} · Gold lines mark stairs. Cracks hide loot. Red spikes hurt. ${r.floor === 5 ? "Defeat the boss to exit." : ""}</small>`;

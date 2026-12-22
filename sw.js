@@ -1,5 +1,5 @@
 const prefix = "resolve-" + self.registration.scope + "::";
-const version = prefix + "companions-25-v2";
+const version = prefix + "sanctuary-preview-1";
 const shell = ["./remote.js","./config.js",
   "./",
   "./index.html",
@@ -8,6 +8,7 @@ const shell = ["./remote.js","./config.js",
   "./art.js",
   "./audio.js",
   "./dungeon.js",
+  "./sanctuary/model.mjs",
   "./rules.js",
   "./save.js",
   "./manifest.webmanifest",
