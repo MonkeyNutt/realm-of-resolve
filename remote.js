@@ -13,7 +13,7 @@ if(action==='register')token=Array.from(crypto.getRandomValues(new Uint8Array(32
 if(action==='login')token=body.password.trim().replace(/^RR-/i,'').toLowerCase()
 if(!token||!/^[a-f0-9]{64}$/.test(token))throw Object.assign(Error('Use the private sync key, not the friend code.'),{status:401})
 const {password,user,...payload}=body
-const response=await fetch(endpoint,{method:'POST',headers:{apikey:publishable,'Content-Type':'application/json'},body:JSON.stringify({action,token,payload}),signal:AbortSignal.timeout(12000),credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store'})
+const response=await fetch(action.startsWith("home_")?endpoint+"_home":endpoint,{method:'POST',headers:{apikey:publishable,'Content-Type':'application/json'},body:JSON.stringify({action,token,payload}),signal:AbortSignal.timeout(12000),credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store'})
 observe(response.headers.get('date'))
 const data=await response.json()
 if(!response.ok||data.error)throw Object.assign(Error(data.error||'Unable to sync. Try again.'),{status:data.status||response.status})

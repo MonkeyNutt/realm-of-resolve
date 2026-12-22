@@ -1,0 +1,27 @@
+#estate {isolation:isolate;position:absolute;inset:0;background:radial-gradient(ellipse,#30253f,#141327 76%);display:flex;flex-direction:column;align-items:center;justify-content:center;padding: max(6px,env(safe-area-inset-top)) 8px max(6px,env(safe-area-inset-bottom));gap:6px}
+#estate header,#estate footer {width:min(100%,740px);display:flex;align-items:center;gap:8px;justify-content:space-between}
+#estate header b {text-align:center;color:#ffdc88;overflow-wrap:anywhere;font:clamp(10px,2.7vw,15px) pixel}
+#estate button {padding:6px 10px;font:18px body}
+#estate button:hover {color:#ffda87}
+#estate #subtitle {color:#e5caaa;text-align:center}
+.floor4 {flex:0 1 auto;min-height:0;width:min(100%,792px);aspect-ratio:264/236;display:grid;place-items:center;overflow:hidden}
+.floor4 canvas {width:100%;height:100%;object-fit:fill;min-height:0;max-width:calc((100dvh - 205px)*1.11864);max-height:calc(100dvh - 205px);touch-action:none}
+#pad4{border:3px solid #c49d71;background:#272640;padding:21px;touch-action:none;border-radius:50%}
+#pad4 i{display:block;width:32px;height:32px;background:#c49d71;border-radius:50%;pointer-events:none}
+#actions4 {display:grid;gap:3px;grid-template-columns:1fr 1fr}
+#drawer:not([hidden]){position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:min(94%,510px);max-height:88%;background:#17182f;box-shadow:0 0 0 3px #281a26,0 0 0 5px #d79c55,0 0 0 100vmax #080717a8;display:flex;flex-direction:column;overflow:hidden}
+#drawer header{padding:9px;background:#101126;border-bottom:2px solid #845833}
+.content4,#results4 {display:grid;gap:7px}
+.content4 {padding:12px;overflow:auto;overscroll-behavior:contain}
+.content4 input,.content4 select {width:100%;min-width:0}
+#results4 .benchRow>button:first-child{flex:3 1 130px}
+#eve .property {max-width:104px;overflow-wrap:anywhere;white-space:normal}
+@media(max-height:520px) and (orientation:landscape){
+ #estate {display:grid;grid-template-columns:1fr 160px;grid-template-rows:auto 1fr;gap:0}
+ #estate>header {grid-column:1/3}
+ #estate #subtitle{display:none}
+ .floor4 canvas{max-width:calc((100dvh - 66px)*1.11864);max-height:calc(100dvh - 66px)}
+ #estate footer {flex-direction:column}
+ #estate #actions4 button{font-size:15px;padding-inline:4px}
+}
+@media(max-width:360px){#estate button{font-size:16px;padding-inline:6px}#eve .property{max-width:92px}}

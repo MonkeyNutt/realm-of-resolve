@@ -158,7 +158,7 @@ export function act(g,op,id,now,label=""){
    const p=s.presets[id];
    if(!p||g.run?.fight)return;
    const bag=[...g.gear,...Object.values(g.worn)],items=p.ids.map(uid=>bag.find(a=>a.uid===uid));
-   if(items.some(a=>!a||a.lv>g.lv))return;
+   if(items.some(a=>!a||a.displayed||a.lv>g.lv))return;
    g.worn=Object.fromEntries(items.map(a=>[a.slot,a]));g.gear=bag.filter(a=>!items.includes(a));
    Object.assign(g,{skin:p.skin,dye:p.dye,outfit:p.outfit});
  }else if(op==="build"){

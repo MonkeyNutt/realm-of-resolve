@@ -31,7 +31,7 @@ export function mount(root,state,g,openPage,still) {
   }
   function scene(next,pos){
     clear();lock=true;room=state.room=next;p=state.pos={...pos};follower={x:p.x,y:p.y+1};
-    layer=scenery(places,room,g.workshop,g.expeditions?.heads);
+    layer=scenery(places,room,g.workshop,g.expeditions?.heads,g.home);
     find("b").textContent=room?.name||"Ever-Eve";
     find("#leave").textContent=room?"Exit":"Hub";
     find("#hint").textContent="";
@@ -40,7 +40,8 @@ export function mount(root,state,g,openPage,still) {
       [...places,{x:0,y:-22,name:"Castle Road"},{x:-3,y:-19,name:"Forest Trail"},{x:3,y:-19,name:"Mountain Pass"}];
     for(const t of targets){
       const b=document.createElement("button");
-      b.className=room?"sign":"sign post";b.textContent=t.name;
+      b.className=room?"sign":"sign post";b.textContent=t.id===4?g.home?.name||t.name:t.name;
+      if(t.id===4)b.classList.add('property');
       b.onclick=()=>walk(t,t);
       el.append(b);
     }
@@ -54,6 +55,10 @@ export function mount(root,state,g,openPage,still) {
     if(!t)return hint("Tap a sign to walk there");
     if(room)return t.y===6?exit():openPage(room.page);
     if(t.id==null)return hint("Road closed · Beyond Ever-Eve");
+    if(t.id===4){
+      state.pos={x:t.x,y:t.y+1};state.room=null;state.roomIndex=0;
+      return openPage("residence");
+    }
     scene(t,{x:0,y:3});
   }
   const nearest=()=>targets.find(t=>dist(p,t)<1.45);

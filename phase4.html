@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ever-Eve · House tours</title>
+<link rel="stylesheet" href="./style.css">
+<style>
+body{overflow:auto;background:radial-gradient(ellipse at top,#362849,#0b0c1c 80%);min-height:100vh}
+main{max-width:670px;margin:auto;padding:5vh 18px 40px}
+h1{font:clamp(20px,4vw,31px)/1.5 pixel;color:#ffdd89;margin:12px 0 20px}
+a{display:flex;align-items:center;gap:16px;background:#22233f;color:#fff2cc;text-decoration:none;border:2px solid #585174;padding:14px;margin:14px 0}
+a:hover,a:focus{border-color:#ffd483;background:#313356}
+small{display:block;color:#bac2e1;margin-top:6px}canvas{width:82px;height:82px}
+#main{border-color:#e7a452;background:#382633}
+p{margin:16px 0}
+</style>
+<main>
+<small>REALM OF RESOLVE · PHASE 4 · LOCAL GUESTS</small>
+<h1>Homes of Ever-Eve</h1>
+<a id="main" href="./?player=rowan"><canvas width="48" height="48"></canvas><span>Briar Hall · Rowan<small>Explore all twelve rooms, furnish your estate and visit Iris through the Guestbook.</small></span></a>
+<a href="./?player=iris"><canvas width="48" height="48"></canvas><span>Moonfall · Iris<small>Play as Rowan’s friend. Read guestbook entries or change who can visit.</small></span></a>
+<a href="./?player=newcomer"><canvas width="48" height="48"></canvas><span>Rose Cottage · Pip<small>Start with a weathered cottage. Open House and visit the Carpenter to begin restoring it.</small></span></a>
+<p>Tap furnishings to inspect or move them. Choose Storage to place new pieces. Use the joystick, arrows or WASD to walk.</p>
+<small>These are simulated profiles. Iris has opted into visits. Homes are otherwise private by default. Layouts are saved in this browser. Guestbook and shared snapshots last for this local server session.</small>
+</main>
+<script type="module">
+import {design} from "./art.js";
+const art=document.querySelectorAll("canvas");
+["chair","lamp","nest"].forEach((kind,i)=>design(art[i],{world:[4,3,0][i],kind},1000));
+</script></html>

@@ -59,6 +59,10 @@ const test=async()=>{
 
  for(let i=0;i<8;i++){
    document.querySelectorAll(".sign")[i].click();await advance();
+   if(i===4){
+     if(!q("#estate"))throw Error("residence");
+     q('[data-home="exit"]').click();await advance();continue;
+   }
    if(q("#leave").textContent!=="Exit")throw Error("entry "+i);
    q(".sign").click();await advance();
    if(!q(".panel"))throw Error("service "+i);
@@ -80,9 +84,9 @@ const test=async()=>{
      await doAction("back");
    }
    if(i===7){
-     await doAction("crafting 5");await doAction("place 5");
+     await doAction("crafting 5");
      await doAction("build");await doAction("yes");
-     if(!save().workshop.finish||save().workshop.placed.chair!==5)throw Error("construction");
+     if(!save().workshop.finish||!save().workshop.owned.includes(5))throw Error("construction");
    }
    click("back");await advance();
    q("#leave").click();await advance();

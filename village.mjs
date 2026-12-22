@@ -1,6 +1,6 @@
 import {hues,patterns} from "./workshop.mjs";
 // Native pixel terrain, generated once per location from a fixed seed.
-export function scenery(places,room,workshop,heads=[]) {
+export function scenery(places,room,workshop,heads=[],home) {
   const decor=kind=>hues[Math.floor(workshop?.placed?.[kind]/patterns.length)];
   const layer=document.createElement("canvas");
   layer.width=layer.height=1024;
@@ -38,6 +38,7 @@ export function scenery(places,room,workshop,heads=[]) {
   const roofs=["#bb4934","#7352ad","#356fb4","#249282","#964038","#505086","#743548","#996139"];
   function house(x,y,i){
     c.save();c.translate(x,y);
+    if(i===4&&home)roofs[i]=["#964038","#3c548b","#326f54","#aa4765"][home.style[5]];
     oval(0,-2,55,9,"#384735");
     r(-48,-56,96,56,ink);r(-45,-53,90,48,"#efbd78");
     for(let j=-44;j<=44;j+=22){r(j-2,-52,5,48,wood);r(j,-50,1,46,trim)}
@@ -63,6 +64,14 @@ export function scenery(places,room,workshop,heads=[]) {
     }
     windowAt(0,-48);
     if(i===2||i===5)for(const j of [-43,37]){r(j,-40,7,24,roofs[i]);r(j+2,-38,3,13,light)}
+    if(i===4&&home){
+      const palette=[wood,"#44517e","#32755e","#982d5b"];
+      r(-8,-15,16,14,palette[home.style[6]]);r(5,-13,3,3,light);
+      for(let j=0;j<workshop.tier-1;j++)r(-15+j*9,-81,6,7,light);
+      if(workshop.tier>=3)for(const x of [-39,28]){r(x,-67,12,16,ink);r(x+2,-65,8,12,light)}
+      if(workshop.tier>=4)r(-48,-42,96,4,light);
+      if(workshop.tier>=5){r(-1,-108,2,22,ink);r(1,-107,15,9,light)}
+    }
     if(i===4&&workshop?.tier>1){
       r(-51,-42,102,3,light);
       for(const x of [-30,30])r(x,-13,9,3,"#e57462");
@@ -145,12 +154,23 @@ export function scenery(places,room,workshop,heads=[]) {
     for(let a=0;a<17;a++)r(x-a,y-32+a*2,1+a*2,2,"#475082");
   }
   for(let x=-150;x<=150;x+=10){r(x,-382,8,19,wood);r(x,-382,8,3,trim)}
+  function frameSign(x,y,name){
+    const text=name.slice(0,14),w=Math.max(36,text.length*5+6);
+    r(x-w/2,y-38,w,10,ink);r(x-w/2+1,y-37,w-2,8,wood);
+    c.font="8px body";c.fillStyle=light;c.textAlign="center";c.fillText(text,x,y-30,w-3);
+  }
   for(const p of places){
     const x=p.x*16,y=p.y*16;
     if(p.id===4&&decor("lamp")){
       lamp(x+20,y+20);r(x+17,y-7,7,8,decor("lamp"));
     }
-    house(x,y,p.id);lamp(x+Math.sign(x)*51,y+12);
+    house(x,y,p.id);
+    if(p.id===4&&home){
+      r(x-18,y-46,37,2,ink);
+      for(const j of [-14,14])r(x+j,y-44,2,8,ink);
+      frameSign(x,y,home.name);
+    }
+    lamp(x+Math.sign(x)*51,y+12);
     for(let i=0;i<40;i++){
       const a=x+(i%2?1:-1)*(23+rnd(25)),b=y+5+rnd(17);
       r(a,b,2,4,"#30663a");r(a-1,b,4,2,[light,"#fb7260","#fff3ce"][rnd(3)]);

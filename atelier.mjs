@@ -38,7 +38,7 @@ function recipes(g,station){
    if(station!=="studio"&&station!==r.station)return "";
    const owned=s.owned.includes(id);
    return `<article class="benchCard"><div class="line">${r.product?hero(id):'<canvas width="48" height="48" data-type="design" data-id="'+id+'"></canvas>'}<div class="grow"><b>${r.name}</b><br>${tag(r.tier)} · ${r.product?slots[r.kind]:r.kind}</div></div>
-    ${owned?btn("place "+id,s.placed[r.kind]===id?"Put away":"Display"):r.need?"<small>"+r.need+"</small>":
+    ${owned?g.home&&["chair","nest","lamp","banner"].includes(r.kind)?nav("residence","Place from storage"):btn("place "+id,s.placed[r.kind]===id?"Put away":"Display"):r.need?"<small>"+r.need+"</small>":
      stock(s,world,r.cost)+btn("crafting "+id,"Craft",!W.affordable(s,world,r.cost))}</article>`;
  });
 }
@@ -60,6 +60,7 @@ export function goods(g){
  const s=W.state(g);
  return '<h3>Furnishings & effects</h3>'+ (list(s.owned,id=>{
    const r=W.recipe(g,id);
+   if(g.home&&["chair","nest","lamp","banner"].includes(r.kind))return nav("residence",r.name+" · House");
    return btn("place "+id,r.name+" · "+(s.placed[r.kind]===id?"Put away":"Display"));
  })||"<small>Craft furnishings at the Carpenter and finishes at the Blacksmith.</small>")+
  (s.tier>=2?nav("studio","Home workshop"):nav("wood","Restore house to open workshop"));

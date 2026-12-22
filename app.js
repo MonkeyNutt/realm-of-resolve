@@ -1,3 +1,5 @@
+import {homeVisits} from "./config.js";
+import {enter as enterHome} from "./house.mjs";
 import * as X from "./expedition.mjs";
 import * as Depths from "./depths.mjs";
 import {monster} from "./monsters.mjs";
@@ -281,7 +283,7 @@ function bag(shop=false,smith=false){
   return "<h3>Bag · "+g.gear.length+"</h3>"+(list(g.gear,(it,i)=>{
     const safe=Wk.protectedItem(g,it),price=Wk.value(it,smith&&it.slot<=6);
     return card('<div class="line">'+sprite("try",i)+ '<div>'+itemInfo(it)+'</div></div>'+
-      row((shop?"":btn("wear "+i,"Equip","good",it.lv>g.lv||!!g.run?.fight))+
+      row((shop?"":btn("wear "+i,"Equip","good",it.displayed||it.lv>g.lv||!!g.run?.fight))+
       btn("lock "+i,it.locked?"Unlock":"Lock")+
       (shop||smith?btn((smith?"smithSale ":"sale ")+i,"Sell · "+price,"",safe):"")+
       btn("salvage "+i,"Dismantle","",safe))+(safe?"<small>Protected</small>":""));
@@ -367,9 +369,10 @@ ${v.stats ? card(v.stats.map((s, i) => R.stats[i] + " " + s.lv).join(" · ")) : 
   }`;
 }
 function friends() {
+  if(globalThis.localHouse)return nav("residence","House visits · Guestbook");
   if (!S.owner)
     return `<p>Save your hero to an account to add friends and inspect their characters. Your real-life activity details stay private.</p>${nav("account", "Cloud saves", "primary")}`;
-  return `<div class="bar"><b>${esc(S.owner)}</b>${btn("copy", "Copy code")}</div>
+  return (homeVisits?nav("residence","Visit a friend · Guestbook"):"")+`<div class="bar"><b>${esc(S.owner)}</b>${btn("copy", "Copy code")}</div>
 <div class="line"><input id="code" aria-label="Friend code" placeholder="Exact friend code" maxlength="16">${btn("lookup", "Find")}</div>
 ${lookup ? card(esc(lookup.name) + row(btn("request " + lookup.code, "Send request", "good") + btn("block " + lookup.code, "Block"))) : ""}
 ${row(nav("privacy", "Sharing") + btn("refresh", "Refresh"))}<small>${social ? "Last synced " + lastSync : "Waiting for server"}</small>
@@ -500,6 +503,17 @@ function render(keep = false) {
   stopTown?.();
   stopTown = null;
   if (screen === "hub") visit = {};
+  if(screen==="residence"&&!question){
+    const network=globalThis.localHouse&&location.hostname==="127.0.0.1"?async(op,data)=>{
+      const result=await fetch("./house-api",{method:"POST",headers:{"Content-Type":"application/json","X-Guest":localHouse.token},body:JSON.stringify({op,data})});
+      const body=await result.json();
+      if(body.error)throw Error(body.error);
+      return body;
+    }:homeVisits&&S.owner?(op,data)=>S.api("home_"+op,data):null;
+    stopTown=enterHome(app,g,visit,{save,toast,network,go,still:prefs.still||matchMedia("(prefers-reduced-motion: reduce)").matches,
+      leave:()=>{if(history.length)back();else go("town",true)}});
+    music("town",g);return;
+  }
   if (screen === "town" && !question) {
     stopTown = mount(app, visit, g, page => run("go " + page),
       prefs.still || matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -885,7 +899,7 @@ async function handle(action) {
       break;
     case "wear": {
       let it = g.gear[n];
-      if (!it || it.lv > g.lv || g.run?.fight) return;
+      if (!it || it.displayed || it.lv > g.lv || g.run?.fight) return;
       g.gear.splice(n, 1);
       if (g.worn[it.slot]) g.gear.push(g.worn[it.slot]);
       g.worn[it.slot] = it;

@@ -1,3 +1,4 @@
+import {record as recordTrophy} from "./residence.mjs";
 import * as D from "./dungeon.js";
 import * as W from "./workshop.mjs";
 import * as S from "./sanctuary/model.mjs";
@@ -229,6 +230,7 @@ function reward(g,e){
  if(record.wins===threshold(id)[4])honor(names[id]+" Master",7);
  if(id%12===10)honor(names[id]+" Seeker",10);
  if(boss){
+   recordTrophy(g,r,e,record.wins);
    if(!j.heads.includes(r.world)){
      j.heads.push(r.world);
      j.titles.push(names[id]+" Slayer");

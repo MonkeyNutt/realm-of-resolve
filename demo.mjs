@@ -1,12 +1,15 @@
-// Local server fixture, never imported by the production shell.
+import {residenceFixture} from './home-fixture.mjs';
 import * as D from "./dungeon.js";
 import * as X from "./expedition.mjs";
 import * as S from "./sanctuary/model.mjs";
 const boss=/^#boss([0-5])$/.exec(location.hash);
-const slot=globalThis.demoSlot=boss?"phase3.boss."+boss[1]:"realm.guest";
+const slot=globalThis.demoSlot=globalThis.localHouse?"house."+localHouse.id:boss?"phase3.boss."+boss[1]:"realm.guest";
 export function seed(game){
  const existing=JSON.parse(localStorage.getItem(slot)||"null");
  if(existing&&(!boss||existing.game.run?.fight))return;
+ if(globalThis.localHouse){
+   game=residenceFixture(game,localHouse.id);
+ }
  if(boss||location.hash==="#explore"||location.search==="?run=main"){
    game=S.upgrade(game);
    game.won=6;game.energy=100;game.potions=12;
@@ -24,6 +27,11 @@ export function seed(game){
  localStorage.setItem(slot,JSON.stringify({game,rev:1}));
 }
 export async function enter(){
+ if(globalThis.localHouse){
+   const b=document.createElement("button");
+   b.dataset.a="go residence";document.querySelector("#app").append(b);b.click();
+   return;
+ }
  if(boss||location.hash==="#explore"){
    document.querySelector('[data-a="go dungeons"]').click();
    await new Promise(resolve=>setTimeout(resolve,50));
