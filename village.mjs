@@ -1,6 +1,7 @@
+import {restore} from "./atlas.mjs";
 import {hues,patterns} from "./workshop.mjs";
 // Native pixel terrain, generated once per location from a fixed seed.
-export function scenery(places,room,workshop,heads=[],home) {
+export function scenery(places,room,workshop,heads=[],home,built=[],season=0) {
   const decor=kind=>hues[Math.floor(workshop?.placed?.[kind]/patterns.length)];
   const layer=document.createElement("canvas");
   layer.width=layer.height=1024;
@@ -202,5 +203,6 @@ export function scenery(places,room,workshop,heads=[],home) {
   oval(0,-7,18,6,"#70d6cf");r(-4,-24,9,17,"#676789");oval(0,-24,14,6,"#b6b2b0");
   oval(0,-26,12,4,"#57bac5");r(-2,-37,5,12,"#c1f5e7");
   for(const x of [-10,9])r(x,-25,2,17,"#d2ffff");
+  restore(r,lamp,tree,built,season);
   return layer;
 }

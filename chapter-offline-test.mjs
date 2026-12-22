@@ -1,0 +1,52 @@
+// Exercise the real worker under the Pages subpath. After installation, the
+// origin refuses every asset request, including the HTML navigation.
+import http from "node:http";
+import fs from "node:fs";
+import {spawn} from "node:child_process";
+import {tmpdir} from "node:os";
+import {resolve} from "node:path";
+import {once} from "node:events";
+import {fresh,rollover} from "./rules.js";
+import assert from "node:assert/strict";
+const game=fresh();game.name="Local";rollover(game);
+let offline=false,complete;
+const result=new Promise(r=>complete=r);
+const prefix="/realm-of-resolve/";
+const server=http.createServer((req,res)=>{
+ const f=req.url.slice(prefix.length)||"index.html";
+ if(f==="disconnect"){offline=true;return res.end("OK")}
+ if(f.startsWith("result?")){complete(decodeURIComponent(f.slice(7)));return res.end("OK")}
+ if(offline||!req.url.startsWith(prefix)||!/^(sanctuary\/)?[\w.-]+$/.test(f)||!fs.statSync(f,{throwIfNoEntry:false})?.isFile())return res.writeHead(503).end();
+ const type={html:"text/html",js:"text/javascript",mjs:"text/javascript",woff2:"font/woff2",css:"text/css",png:"image/png"};
+ res.setHeader("Content-Type",type[f.split(".").pop()]||"application/json");
+ res.setHeader("Cache-Control","no-store");
+ if(f==="config.js")return res.end('export const endpoint="/disabled",publishable="",homeVisits=false');
+ if(f!=="index.html")return res.end(fs.readFileSync(f));
+ res.end(fs.readFileSync(f,"utf8").replace('src="app.js"></script>',`>
+ const check=async()=>{
+   if(!sessionStorage.test)localStorage.setItem("realm.guest",JSON.stringify({game:${JSON.stringify(game)},rev:1}));
+   await import("./app.js");
+   const click=async a=>{
+     document.querySelector('[data-a="'+a+'"]').click();
+     await new Promise(r=>setTimeout(r,80));
+   };
+   await click("go journal");
+   if(!sessionStorage.test){
+     await click("book read 0");await click("book continue");await click("book choose 0");
+     await navigator.serviceWorker.ready;
+     sessionStorage.test="yes";await fetch("./disconnect");location.reload();
+   }else{
+     await click("go chronicle");
+     if(!navigator.serviceWorker.controller||!document.body.innerText.includes("Patch the roof"))throw Error("missing errand");
+     await fetch("./result?PASS");
+   }
+ };
+ check().catch(e=>fetch("./result?"+encodeURIComponent(e.message)));
+ </script>`));
+}).listen(0,"127.0.0.1");
+await once(server,"listening");
+const chrome=spawn("C:/Program Files/Google/Chrome/Application/chrome.exe",["--headless","--disable-gpu","--user-data-dir="+resolve(tmpdir(),"chapter-offline-"+Date.now()),"http://127.0.0.1:"+server.address().port+prefix],{windowsHide:true,stdio:"ignore"});
+const timeout=setTimeout(()=>complete("timeout"),18000);
+try{
+ const report=await result;assert.equal(report,"PASS");assert(offline);console.log("PASS cached offline navigation, legacy save upgrade and persistent errand");
+}finally{clearTimeout(timeout);chrome.kill();server.closeAllConnections();server.close()}

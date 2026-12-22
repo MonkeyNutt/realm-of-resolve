@@ -4,6 +4,8 @@ import { upgrade, showcase } from "./sanctuary/model.mjs";
 function prepare(key,record){
   if(!record?.game)return record;
   const game=upgrade(record.game);
+  if(!game.chapter&&!localStorage.getItem(key+".pre-chapter"))
+    localStorage.setItem(key+".pre-chapter",JSON.stringify(record));
   if(game.home&&!game.guildLife&&!localStorage.getItem(key+".pre-guild"))
     localStorage.setItem(key+".pre-guild",JSON.stringify(record));
   if(!game.home && game.workshop && !localStorage.getItem(key+".pre-estate"))
@@ -54,6 +56,10 @@ function persist() {
   stamp = crypto.randomUUID();
   localStorage.setItem(slot, JSON.stringify({ rev, dirty, stamp, game }));
 }
+function olderSchema(current,incoming){
+  return current?.version===3 && incoming?.version!==3 ||
+    current?.chapter?.version && !(incoming?.chapter?.version>=current.chapter.version);
+}
 export async function sync() {
   if (!owner || busy || conflict) return;
   busy = true;
@@ -69,7 +75,7 @@ export async function sync() {
     } else {
       let data = await api("load", { rev });
       if (data.rev !== rev && s === stamp && read()?.stamp === stamp) {
-        if(game?.version===3 && data.game?.version!==3){
+        if(olderSchema(game,data.game)){
           conflict=data;
           status="Conflict";
           window.dispatchEvent(new Event("conflict"));
@@ -107,7 +113,7 @@ export async function switchUser(action, user, password) {
   let data = await api(action, { user, password }),
     k = "realm." + data.owner;
   let old = JSON.parse(localStorage.getItem(k) || "null");
-  if (!old?.dirty && !(old?.game?.version===3 && data.game?.version!==3))
+  if (!old?.dirty && !olderSchema(old?.game,data.game))
     localStorage.setItem(
       k,
       JSON.stringify({ ...prepare(k,data), stamp: crypto.randomUUID(), dirty: false }),

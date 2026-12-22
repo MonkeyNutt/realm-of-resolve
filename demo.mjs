@@ -1,3 +1,6 @@
+import * as Chapter from "./chapter.mjs";
+const story=new URLSearchParams(location.search).get("chapter");
+const demo=["arrival","builder","keeper"].includes(story);
 import {state as guildState} from "./guild-life.mjs";
 const guest=new URLSearchParams(location.search).get("guild");
 const guild=["trainee","veteran"].includes(guest);
@@ -6,12 +9,26 @@ import * as D from "./dungeon.js";
 import * as X from "./expedition.mjs";
 import * as S from "./sanctuary/model.mjs";
 const boss=/^#boss([0-5])$/.exec(location.hash);
-const slot=globalThis.demoSlot=guild?"guild."+guest:globalThis.localHouse?"house."+localHouse.id:boss?"phase3.boss."+boss[1]:"realm.guest";
+const slot=globalThis.demoSlot=demo?"chapter."+story:guild?"guild."+guest:globalThis.localHouse?"house."+localHouse.id:boss?"phase3.boss."+boss[1]:"realm.guest";
 export function seed(game){
  const existing=JSON.parse(localStorage.getItem(slot)||"null");
  if(existing&&(!boss||existing.game.run?.fight))return;
  if(globalThis.localHouse){
    game=residenceFixture(game,localHouse.id);
+ }
+ if(demo){
+   game=S.upgrade(game);
+   const n=story==="arrival"?0:story==="builder"?4:6;
+   Object.assign(game,{won:n,depth:n*5,gold:1800,herbs:22,ether:12,potions:12});
+   const j=X.journal(game);
+   j.plaques={};
+   for(let i=0;i<n;i++){
+     j.heads.push(i);j.book[i*12+11]={wins:1,tests:[]};
+     j.plaques[i]={first:game.day,best:10+i};
+   }
+   for(let i=0;i<n;i++)Chapter.decision(game,i,i%2);
+   if(n===6)for(let i=0;i<11;i++)Chapter.build(game,i);
+   guildState(game).clock=1;
  }
  if(guild){
    game=S.upgrade(game);
@@ -39,6 +56,14 @@ export function seed(game){
  localStorage.setItem(slot,JSON.stringify({game,rev:1}));
 }
 export async function enter(){
+ if(demo&&location.hash!=="#town"){
+   const click=a=>document.querySelector('[data-a="'+a+'"]')?.click();
+   click("go journal");
+   await new Promise(resolve=>setTimeout(resolve,40));
+   if(story==="builder")click("go projects");
+   else (document.querySelector('[data-a^="book read "]')||document.querySelector('[data-a="go chronicle"]')).click();
+   return;
+ }
  if(guild&&location.hash==="#hall"){
    document.querySelector('[data-a="go town"]').click();
    await new Promise(resolve=>setTimeout(resolve,100));

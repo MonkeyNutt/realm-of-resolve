@@ -976,3 +976,16 @@ input[type="checkbox"] {
 .townPerson button {font:18px body}
 .talkPortrait b {font:15px pixel;color:#ffe4ac}
 @media(max-width:380px){.townPerson{gap:6px;padding:6px}.townPerson button{padding:4px}.townPerson canvas{width:40px;height:40px}}
+
+.vista {width:100%;height:auto;image-rendering:pixelated;border:3px solid #856144;display:block}
+.tale {display:grid;gap:8px;line-height:1.4;overflow-wrap:anywhere}
+.tale small {color:#d3cde4}
+.witness {width:124px;height:124px;justify-self:center;image-rendering:pixelated}
+.talkPortrait p {line-height:1.4;margin:5px 0;overflow-wrap:anywhere}
+button[data-a^="book "] {min-height:44px;white-space:normal;overflow-wrap:anywhere}
+button:focus-visible {outline:3px solid #ffe396;outline-offset:-4px}
+@media(max-width:430px){.talkPortrait:has(p){flex-wrap:wrap}}
+
+.chart{position:relative;line-height:0}
+.chart .mapPoint{position:absolute;transform:translate(-50%,-50%);background:transparent;box-shadow:none;border:0;width:11%;min-height:0;height:19%;padding:0}
+.chart .mapPoint:hover{border:2px solid #ffffb7}

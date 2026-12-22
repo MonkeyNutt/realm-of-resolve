@@ -1,3 +1,4 @@
+import {inspect,next as nextScene} from "./chapter.mjs";
 import {locals,state as life,weather} from "./guild-life.mjs";
 import {schedule,drawResident,sky,climateLabel} from "./villagers.mjs";
 import {scenery} from "./village.mjs";
@@ -13,7 +14,7 @@ const places=["Item Shop","Alchemy","Guild","Sanctuary","My House","Hall of Hero
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const canvas=()=>Object.assign(document.createElement("canvas"),{width:48,height:48});
 
-export function mount(root,state,g,openPage,still) {
+export function mount(root,state,g,openPage,still,save,fx) {
   const events=new AbortController(),on=(el,type,fn)=>el.addEventListener(type,fn,{signal:events.signal});
   root.innerHTML='<div id="eve"><canvas aria-label="Ever-Eve walking map"></canvas><header><button id="leave"></button><b></b><button id="guide">Guide</button></header><div id="stick"><i></i></div><button id="act">A</button><div id="hint" role="status"></div></div>';
   const el=root.firstChild,view=el.querySelector("canvas"),ctx=view.getContext("2d"),player=canvas(),pet=canvas();
@@ -40,10 +41,10 @@ export function mount(root,state,g,openPage,still) {
   }
   function scene(next,pos){
     clear();lock=true;room=state.room=next;p=state.pos={...pos};follower={x:p.x,y:p.y+1};
-    layer=scenery(places,room,g.workshop,g.expeditions?.heads,g.home);
+    layer=scenery(places,room,g.workshop,g.expeditions?.heads,g.home,g.chapter?.built,climate.season);
     find("b").textContent=room?.name||"Ever-Eve";
     almanac.hidden=!!room;
-    find("#guide").textContent=room?"Guide":"People";
+    find("#guide").textContent=room?"Guide":nextScene(g)>=0?"People •":"People";
     find("#leave").textContent=room?"Exit":"Hub";
     find("#hint").textContent="";
     el.querySelectorAll(".sign").forEach(b=>b.remove());
@@ -70,6 +71,7 @@ export function mount(root,state,g,openPage,still) {
   function use(t){
     clear();
     if(!t)return hint("Tap a sign to walk there");
+    if(t.page==="well")return openPage("well");
     if(t.npc!=null){
       state.contact=t.npc;return openPage("conversation");
     }
@@ -81,7 +83,7 @@ export function mount(root,state,g,openPage,still) {
       }
       return openPage(t.page||room.page);
     }
-    if(t.id==null)return hint("Road closed · Beyond Ever-Eve");
+    if(t.id==null){state.road=t.x<0?0:t.x>0?1:2;return openPage("road")}
     if(t.id===4){
       state.pos={x:t.x,y:t.y+1};state.room=null;state.roomIndex=0;
       return openPage("residence");
@@ -101,7 +103,9 @@ export function mount(root,state,g,openPage,still) {
     if(!result)return hint("Path blocked");
     path=[{x:Math.round(p.x),y:Math.round(p.y)},...result];goal=t;
   }
-  if(state.destination!=null){
+  if(state.passage){
+    delete state.passage;scene(null,{x:0,y:14});hint("The mill race empties behind the gardens.");
+  }else if(state.destination!=null){
     const i=state.destination;delete state.destination;
     scene(null,state.room?{x:0,y:3}:state.pos||{x:0,y:3});walk(people[i],people[i]);
   }else if(state.invite!=null){
@@ -113,9 +117,19 @@ export function mount(root,state,g,openPage,still) {
   }else scene(state.room||null,state.pos||{x:0,y:3});
   find("#leave").onclick=exit;
   find("#guide").onclick=()=>room?hint("Tap a sign or walk with the stick, arrows or WASD. A or Space interacts."):directory();
-  find("#act").onclick=()=>use(nearest());
+  function interact(){
+    if(!room){
+      const result=inspect(g,Math.round(p.x),Math.round(p.y),climate.phase);
+      if(result==="well")return openPage("well");
+      if(result==="tunnel"){fx("water");return scene(null,{x:0,y:2})}
+      if(result){save();fx("quest");return hint(result)}
+    }
+    use(nearest());
+  }
+  find("#act").onclick=interact;
   on(view,"pointerdown",e=>{
     const x=(e.clientX/scale+cx)/16,y=(e.clientY/scale+cy)/16;
+    if(!room&&Math.abs(x)<1.4&&y>=-2&&y<1)return walk({x:0,y:2},{page:"well"});
     const t=(!room&&people.find(a=>Math.abs(a.x-x)<.75&&y<=a.y+.4&&y>a.y-1.7))||targets.find(t=>Math.abs(t.x-x)<(room?2:3)&&y<=t.y+.6&&y>t.y-(room?2:5));
     walk(t||{x:Math.round(x),y:Math.round(y)},t);
   });
@@ -123,7 +137,7 @@ export function mount(root,state,g,openPage,still) {
   on(document,"keydown",e=>{
     if(e.key==="Escape"&&room){e.stopImmediatePropagation();exit();return}
     if(e.target.tagName==="BUTTON"&&e.key==="Enter")return;
-    if([" ","Enter","e"].includes(e.key)){e.preventDefault();if(!e.repeat)use(nearest());return}
+    if([" ","Enter","e"].includes(e.key)){e.preventDefault();if(!e.repeat)interact();return}
     const k=e.key.toLowerCase();
     if(!movement.has(k)||e.altKey||e.ctrlKey||e.metaKey)return;
     e.preventDefault();
@@ -184,6 +198,7 @@ export function mount(root,state,g,openPage,still) {
     hero(player,g,ms,up,side,stride);
     const sprite=(img,q,size,lift=0)=>ctx.drawImage(img,Math.round(q.x*16-cx-size/2),Math.round(q.y*16-cy-size+4-lift),size,size);
     if(time-updated>10000){
+      if(updated&& !room && Math.abs(p.x)<3 && Math.abs(p.y)<4)fx("brook");
       updated=time;climate=weather(g);people=schedule(g);almanac.textContent=climateLabel(g);
     }
     if(!room){
@@ -207,7 +222,7 @@ export function mount(root,state,g,openPage,still) {
     if(follower.y<=p.y)companion();
     sprite(player,p,26,still?0:g.aura?3+Math.sin(time/350):moving?Math.abs(Math.sin(time/85))*2:0);
     if(follower.y>p.y)companion();
-    if(!room)sky(ctx,W,H,cx,cy,ms,climate,places);
+    if(!room)sky(ctx,W,H,cx,cy,ms,still?{...climate,sky:"Clear"}:climate,places);
     el.querySelectorAll(".sign").forEach((b,i)=>{
       const t=targets[i];
       // Anchor outdoor boards by their feet, clear of the doors.

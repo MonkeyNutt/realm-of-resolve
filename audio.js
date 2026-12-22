@@ -37,8 +37,9 @@ function tone(note, len, vol, type, delay = 0, music = false) {
   o.stop(t + len + 0.01);
 }
 export function unlock() {
+  if (!globalThis.AudioContext)return;
   if (!ctx) {
-    ctx = new AudioContext();
+    try {ctx = new AudioContext()} catch {return}
     channel = ctx.createGain();
     channel.connect(ctx.destination);
   }
@@ -100,7 +101,10 @@ setInterval(() => {
     tone(base + 12, rate * 5, prefs.music * 0.24, "triangle", 0, true);
 }, 30);
 export function fx(id = "tap") {
+  if(id==="brook"){tone(17,1.1,prefs.fx*.13,"sine");tone(24,.65,prefs.fx*.1,"sine",.32);return}
   let notes = {
+    repair: [-7,0,7,12],
+    water: [12,19],
     tap: [12],
     step: [-12, -17],
     chest: [0, 7, 12, 19],

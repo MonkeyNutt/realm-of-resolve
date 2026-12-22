@@ -1,9 +1,9 @@
 const prefix = "resolve-" + self.registration.scope + "::";
-const version = prefix + "ever-eve-8";
+const version = prefix + "ever-eve-9";
 const shell = ["./remote.js","./config.js",
   "./",
   "./index.html",
-  "./app.js", "./town.mjs","./guild-life.mjs","./guild-ui.mjs","./villagers.mjs","./house.mjs","./interior.mjs","./residence.mjs","./house.css","./expedition.mjs","./depths.mjs","./monsters.mjs","./depths.css", "./workshop.mjs", "./atelier.mjs", "./walk.mjs", "./village.mjs",
+  "./app.js","./chapter.mjs","./atlas.mjs","./chronicle.mjs", "./town.mjs","./guild-life.mjs","./guild-ui.mjs","./villagers.mjs","./house.mjs","./interior.mjs","./residence.mjs","./house.css","./expedition.mjs","./depths.mjs","./monsters.mjs","./depths.css", "./workshop.mjs", "./atelier.mjs", "./walk.mjs", "./village.mjs",
   "./style.css",
   "./art.js",
   "./audio.js",

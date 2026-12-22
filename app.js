@@ -1,3 +1,7 @@
+import * as C from "./chapter.mjs";
+import * as Book from "./chronicle.mjs";
+import {illustrate} from "./atlas.mjs";
+let sceneId=0,leaf=0,notes=[];
 import * as Life from "./guild-life.mjs";
 import * as Guild from "./guild-ui.mjs";
 import {portrait} from "./villagers.mjs";
@@ -71,6 +75,7 @@ const town = [
 ];
 const locations = ["shop", "alchemy", "guild", "petShop", "house", "hall"];
 const titles = {
+  chronicle:"Chronicle",story:"Chapter One",atlas:"World map",projects:"Town works",road:"The high roads",festival:"Festival",well:"The fountain",
   contracts:"Contracts", tracking:"Guild journal", directory:"Town life",conversation:"Conversation",council:"Map Room",
   forge:"Blacksmith",wood:"Carpenter",brew:"Apothecary",studio:"Workshop",wardrobe:"Wardrobe",stores:"Materials",divine:"Divine",
   library: "Quest library",
@@ -100,9 +105,10 @@ function toast(text) {
   noticeTimer = setTimeout(() => ($("#notice").textContent = ""), 3000);
 }
 function save() {
-  if (g.name && g.day) S.store(g);
+  if (g.name && g.day) {C.record(g);S.store(g)}
 }
 function go(next, replace = false) {
+  if(next==="well")notes=[];
   if (!replace && screen !== next) history.push(screen);
   if (next === "hub") history = [];
   screen = next;
@@ -111,6 +117,7 @@ function go(next, replace = false) {
   if (next === "friends" || next === "privacy") refresh();
 }
 function back() {
+  if(!question&&screen==="story"&&!C.state(g).pages[sceneId])return confirmBox("Read later?","This scene will stay in your Journal.",()=>go(history.pop()||"hub",true),"Read later");
   if (question) {
     question = null;
     render(true);
@@ -329,6 +336,7 @@ function hall() {
 function settings() {
   return `<p>${S.status} · ${esc(g.zone)}</p>${nav("account", "Save & sync", "good")}
 ${["music", "fx"].map((k, i) => `<label>${i ? "Effects" : "Music"}<input type="range" min="0" max="100" id="${k}" value="${prefs[k]}"></label>`).join("")}
+${btn("low","Low effects · "+(prefs.low?"On":"Off"))}
 ${btn("motion", "Reduced motion · " + (prefs.still ? "On" : "Off"))}
 <small>Keyboard: arrows or WASD to move, space to wait, Escape to return. Tap an adjacent square to move. Saves automatically on this browser.</small>`;
 }
@@ -460,9 +468,9 @@ function view() {
     case "guild":
       return Guild.reception(g,atGuild())+nav("bestiary","Bestiary")+(atGuild()?Atelier.delivery(g):"")+guild();
     case "contracts": return Guild.board(g,contractTab,atGuild());
-    case "tracking": return Guild.tracker(g);
-    case "directory": return Guild.directory(g);
-    case "conversation": return Guild.conversation(g,visit.contact);
+    case "tracking": return Book.errands(g)+Guild.tracker(g);
+    case "directory": return Book.links(g)+Guild.directory(g);
+    case "conversation": return Book.errands(g,visit.contact)+Guild.conversation(g,visit.contact);
     case "council": return card("Field atlas · "+Life.rankName(g))+D.worlds.map(([name],i)=>card(name+" · "+(g.won>i?"Cleared":g.won===i?"Open":"Locked"))).join("")+nav("bestiary","Bestiary")+btn("life loft","Council loft · S Hero","",Life.state(g).rank<6);
     case "petShop":
     case "pets":
@@ -470,7 +478,14 @@ function view() {
     case "house":
       return (g.expeditions?.heads||[]).map(w=>card(sprite("codex",12*w+11)+"Mounted · "+D.worlds[w][4])).join("")+Atelier.goods(g)+`<p>Tap a spot to cycle decorations.</p><div class="three town">${list(g.room, (v, i) => btn("decorate " + i, v ? sprite(v === 1 ? "hero" : "building", v === 2 ? 4 : Math.max(0,v - 3)%6) : "·"))}</div>`;
     case "hall":
-      return hall();
+      return Book.links(g)+hall();
+    case "chronicle": C.record(g);return Book.archive(g,esc);
+    case "story": return Book.scene(g,sceneId,leaf);
+    case "projects": return Book.projects(g);
+    case "road": return Book.road(g,visit.road);
+    case "atlas": return Book.atlas(g);
+    case "festival": return Book.festival(g);
+    case "well": return Book.well(g,notes);
     case "inventory":
       return inventory();
     case "skills":
@@ -480,7 +495,7 @@ function view() {
     case "character":
       return nav("wardrobe","Wardrobe")+statCard();
     case "journal":
-      return nav("tracking","Guild quests") + (
+      return Book.links(g)+nav("tracking","Guild quests") + (
         btn(
           "chest",
           g.chest === g.day ? "Chest opened" : "Open daily chest",
@@ -527,7 +542,7 @@ function render(keep = false) {
   }
   if (screen === "town" && !question) {
     stopTown = mount(app, visit, g, page => run("go " + page),
-      prefs.still || matchMedia("(prefers-reduced-motion: reduce)").matches);
+      prefs.still || prefs.low || matchMedia("(prefers-reduced-motion: reduce)").matches,save,fx);
     music(screen, g);
     return;
   }
@@ -582,7 +597,8 @@ function paint(time) {
       id = el.getAttribute("data-id"),
       i = Number(id),
       other = selected || social?.self;
-    if(type==="resident")portrait(el,i,t,Life.bond(g,i)>=1);
+    if(type==="vista"){if(!el.dataset.drawn){illustrate(el,g,i);el.dataset.drawn="1"}}
+    else if(type==="resident")portrait(el,i,t,Life.bond(g,i)>=1);
     else if(type==="codex"){
       const c=el.getContext("2d");
       c.clearRect(0,0,el.width,el.height);
@@ -654,7 +670,7 @@ async function fight(n) {
     save();
     const scene=$("#duel canvas"),notice=$("#duel output");
     notice.textContent=[out.hit?"−"+out.hit+" dealt":"",out.heal?"+"+out.heal+" HP":"",out.hurt?"−"+out.hurt+" HP":""].filter(Boolean).join(" · ");
-    if(!prefs.still&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
+    if(!prefs.low&&!prefs.still&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
       const effect=g.workshop?.placed?.effect;
       const hue=Wk.hues[effect!=null?Math.floor(effect/Wk.patterns.length):g.worn[5]?.world]||"#ffd876";
       if(out.hit){
@@ -728,7 +744,7 @@ function celebrate(message){
   if(tier<2)return;
   fx(["","","portal","level","divine"][tier]);
   const notice=$("#notice");
-  if(!prefs.still&&!matchMedia("(prefers-reduced-motion: reduce)").matches)
+  if(!prefs.low&&!prefs.still&&!matchMedia("(prefers-reduced-motion: reduce)").matches)
     notice.animate([{boxShadow:"0 0 4px "+R.colors[tier]},{boxShadow:"0 0 45px 6px "+R.colors[tier]},{boxShadow:"none"}],1100);
 }
 async function handle(action) {
@@ -746,6 +762,43 @@ async function handle(action) {
   }
   if (question) return;
   switch (a) {
+    case "book": {
+      const i=Number(action.split(" ")[2]),s=C.state(g);
+      if(b==="read"&&C.scenes[i]&&(s.pages[i]||C.next(g)===i)){
+        sceneId=i;leaf=0;return go("story");
+      }
+      if(b==="continue"){leaf=1;return render()}
+      const finish=choice=>{
+        if(C.decision(g,sceneId,choice)){save();fx("quest")}
+        back();
+      };
+      if(b==="skip")return confirmBox("Skip this scene?",C.scenes[sceneId][3]+" You can replay it in the Chronicle. The optional errand will be skipped.",()=>finish(2),"Skip");
+      if(b==="choose"&&leaf&&screen==="story")return finish(i);
+      if(b==="help"&&screen==="conversation"&&C.help(g,i,visit.contact))toast("+3 friendship · +4 reputation");
+      if(b==="fund"&&C.works[i])return confirmBox(C.works[i][0],C.cost(g,i).label+" · Permanent town improvement",()=>{
+        if(C.build(g,i)){save();fx("repair");toast("Restored · "+C.works[i][0])}
+        render(true);
+      },"Build");
+      if(b==="festival")return go("festival");
+      if(b==="light"&&C.fair(g)){fx("quest");toast("Festival offering · +3 friendship")}
+      if(b==="visitor"&&C.encounter(g)&&C.discover(g,"The bellmaker’s tune","Chimesilk cape"))toast("The bellmaker leaves you a Chimesilk cape.");
+      if(b==="road"&&C.routeKnown(g,i)){visit.road=i;return go("road")}
+      if(b==="survey"&&C.report(g,i))toast("Filed in the Chronicle");
+      if(b==="region"&&i<=C.cleared(g))return confirmBox(D.worlds[i][0],D.worlds[i][4]+" · "+(i<C.cleared(g)?"Cleared":"Open")+(s.pages[i]?" · "+C.scenes[i][3]:""),()=>go("dungeons"),"Dungeon list");
+      if(b==="note"){
+        notes.push(["Spring","Sea","Sky"][i]);fx("water");
+        if(notes.length===3){
+          if(notes.join()==="Sky,Spring,Sea"){
+            C.discover(g,"The mill race","Riverglass cape");toast("The stone slips aside.");
+          }else toast("The stones fall silent.");
+          notes=[];
+        }
+      }
+      if(b==="pass"&&s.found.includes("The mill race")){
+        visit.passage=true;fx("water");return back();
+      }
+      break;
+    }
     case "life": {
       const arg=action.split(" ")[2],s=Life.state(g);
       if(b==="tab"){contractTab=arg;return render()}
@@ -781,6 +834,7 @@ async function handle(action) {
       save();
       fx("portal");
       go("hub");
+      if(C.next(g)===0){sceneId=leaf=0;go("story")}
       return;
     case "toggle":
       g.templates[n].on = !g.templates[n].on;
@@ -879,10 +933,12 @@ async function handle(action) {
       break;
     case "bank": {
       let lv = g.lv;
+      const bossRun=g.run.floor===5;
       toast(D.finish(g, "bank"));
       fx(g.lv > lv ? "level" : "win");
       save();
       go("hub");
+      if(bossRun&&C.next(g)>=0){sceneId=C.next(g);leaf=0;go("story")}
       return;
     }
     case "target":
@@ -1006,6 +1062,8 @@ async function handle(action) {
         toast("+1 potion · +1 dust");
       }
       break;
+    case "low":
+      prefs.low=!prefs.low;localStorage.setItem("sound",JSON.stringify(prefs));break;
     case "motion":
       prefs.still = !prefs.still;
       localStorage.setItem("sound", JSON.stringify(prefs));

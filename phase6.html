@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ever-Eve · Chapter One</title>
+<style>
+@font-face{font-family:body;src:url(text.woff2)}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#313456,#101022 76%);min-height:100vh;font:20px/1.35 body,monospace;color:#e1deff}
+main{max-width:690px;margin:auto;padding:38px 18px}h1{font-size:clamp(30px,6vw,46px);color:#ffd28b;margin:6px 0}
+small{color:#8be0cb;letter-spacing:2px}a{display:block;background:#20213b;color:#d1d1ee;text-decoration:none;padding:15px 18px;border:2px solid #605b85;margin:14px 0;box-shadow:0 4px #100e20}
+a:hover,a:focus{background:#323050;border-color:#f9bd75}b{display:block;color:#ffdb95;font-size:25px}
+section{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin:20px 0}canvas{width:100%;image-rendering:pixelated;border:2px solid #766080}
+footer{font-size:17px;color:#acaacc}</style>
+<main><small>EVER-EVE · PHASE 6</small><h1>The closed kingdom</h1>
+<canvas width="192" height="88" aria-label="The Western Forest Trail"></canvas>
+<a href="./?chapter=arrival"><b>Arrival · Start Chapter One →</b>Meet Elara and choose your first errand. Follow the Journal after each dungeon.</a>
+<a href="./?chapter=builder"><b>Town works · Four victories →</b>Fund repairs with a stocked workshop. Return to the hub and enter Town to see your work.</a>
+<a href="./?chapter=keeper#town"><b>Walk the restored town →</b>Open People to explore the world map, visit the roads or read the Chronicle.</a>
+<a href="./?chapter=keeper"><b>Chapter finale · Spoilers →</b>Read the last scene after all six victories.</a>
+<footer>Three local guest saves. Both restored town links use the same hero. Move with arrows or the stick. Use Space or A to interact.</footer></main>
+<script type="module">
+import {illustrate} from "./atlas.mjs";
+illustrate(document.querySelector("canvas"),{},0);
+</script></html>
