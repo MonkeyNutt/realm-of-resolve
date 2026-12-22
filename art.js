@@ -70,7 +70,7 @@ function shade(x, y, a, b, col) {
   box(x + 1, y + 1, a - 3, b - 3, col);
   box(x + 2, y + 1, a - 4, 1, tone(col, 55));
 }
-export function hero(el, g, t = 0, back = false) {
+export function hero(el, g, t = 0, back = false, side = 0, stride = 0) {
   init(el, t);
   let gear = g.worn || {},
     role = g.role || 0,
@@ -105,58 +105,95 @@ export function hero(el, g, t = 0, back = false) {
         24 + 20 * Math.sin(t / 500 + j * 2),
         gold,
       );
-  for (let s of [-1, 1]) {
-    shade(20 + s * 5, 35, 8, 8, equip(2, "#57506b"));
-    shade(19 + s * 6, 40, 10, 6, equip(3, "#794533"));
-  }
-  c.save();
-  c.translate(0, idle);
-  let cape = equip(10, g.cloak ? gold : "#a92e38");
-  for (let j = 0; j < 16; j++) {
-    let r = 6 + Math.floor(j / 3);
-    box(24 - r, 25 + j, 2 * r + 1, 1, ink);
-    box(25 - r, 25 + j, 2 * r - 1, 1, tone(cape, -38));
-  }
-  shade(16, 23, 17, 14, equip(1, coat));
-  for (let s of [-1, 1]) {
-    let x = 21 + s * 9;
-    shade(x, 25, 7, 10, coat);
-    shade(x - 1, 24, 9, 6, equip(1, coat));
-    shade(x, 31, 7, 6, equip(4, "#925232"));
-    if (gear[s < 0 ? 8 : 9]) box(x + 2, 33, 2, 2, equip(s < 0 ? 8 : 9, gold));
-  }
-  box(17, 33, 15, 3, "#50262a");
-  shade(21, 32, 7, 5, gold);
-  box(23, 34, 3, 1, "#784226");
-  if (back) shade(16, 25, 17, 16, cape);
-  else {
-    box(15, 23, 19, 4, cape);
-    box(18, 27, 10, 2, tone(cape, 45));
-    gem(24, 28, 2, equip(7, gold));
-  }
-  if (g.hair === 2) {
-    shade(12, 10, 25, 17, mane);
-    shade(11, 19, 5, 10, mane);
-  }
-  oval(24, 15, 12, 10, ink);
-  oval(24, 15, 11, 9, tone(mane, -45));
-  if (!back) {
-    shade(14, 12, 21, 13, face);
-    box(16, 16, 17, 6, face);
-    for (let x of [18, 28]) {
-      box(x, 17, 3, t % 3800 < 160 ? 1 : 4, ink);
-      if (t % 3800 >= 160) box(x, 17, 1, 1, shine);
-      box(x - 1, 21, 4, 1, tone(face, -38));
+  if (side) {
+    // Left profile, mirrored as a complete pose for right travel.
+    c.save();
+    if (side > 0) {
+      c.translate(48, 0);
+      c.scale(-1, 1);
+    }
+    const cape = equip(10, g.cloak ? gold : "#a92e38");
+    for (const leg of [-1, 1]) {
+      const step = stride * leg, x = 20 + leg * 2 + step;
+      shade(x, 34, 8, 9, equip(2, "#57506b"));
+      shade(x - 3, step < 0 ? 38 : 40, 12, 6, equip(3, "#794533"));
+    }
+    c.translate(0, idle);
+    for (let j = 0; j < 16; j++) {
+      const x = 26 + Math.floor(j * (stride ? .68 : .43));
+      box(x, 24 + j, 10, 1, ink);
+      box(x + 1, 24 + j, 7, 1, tone(cape, -38));
+      box(x + 4, 24 + j, 3, 1, cape);
+    }
+    shade(16, 23, 16, 14, equip(1, coat));
+    box(17, 33, 14, 3, "#50262a");
+    shade(14, 23, 20, 6, cape);
+    gem(16, 26, 2, equip(7, gold));
+    shade(20, 26, 10, 8, equip(1, coat));
+    shade(12, 31, 10, 7, equip(4, "#925232"));
+    if (gear[8] || gear[9]) box(17, 33, 2, 2, equip(8, equip(9, gold)));
+    oval(24, 15, 12, 10, ink);
+    oval(24, 15, 11, 9, tone(mane, -40));
+    if (g.hair === 2) shade(31, 12, 7, 18, mane);
+    shade(12, 12, 15, 13, face);
+    box(11, 20, 4, 3, ink);
+    box(12, 20, 4, 2, face);
+    box(15, 17, 3, t % 3800 < 160 ? 1 : 4, ink);
+    if (t % 3800 >= 160) box(15, 17, 1, 1, shine);
+    shade(24, 17, 5, 6, face);
+  } else {
+    for (let s of [-1, 1]) {
+      shade(20 + s * 5, 35, 8, 8, equip(2, "#57506b"));
+      shade(19 + s * 6, 40, 10, 6, equip(3, "#794533"));
+    }
+    c.save();
+    c.translate(0, idle);
+    let cape = equip(10, g.cloak ? gold : "#a92e38");
+    for (let j = 0; j < 16; j++) {
+      let r = 6 + Math.floor(j / 3);
+      box(24 - r, 25 + j, 2 * r + 1, 1, ink);
+      box(25 - r, 25 + j, 2 * r - 1, 1, tone(cape, -38));
+    }
+    shade(16, 23, 17, 14, equip(1, coat));
+    for (let s of [-1, 1]) {
+      let x = 21 + s * 9;
+      shade(x, 25, 7, 10, coat);
+      shade(x - 1, 24, 9, 6, equip(1, coat));
+      shade(x, 31, 7, 6, equip(4, "#925232"));
+      if (gear[s < 0 ? 8 : 9]) box(x + 2, 33, 2, 2, equip(s < 0 ? 8 : 9, gold));
+    }
+    box(17, 33, 15, 3, "#50262a");
+    shade(21, 32, 7, 5, gold);
+    box(23, 34, 3, 1, "#784226");
+    if (back) shade(16, 25, 17, 16, cape);
+    else {
+      box(15, 23, 19, 4, cape);
+      box(18, 27, 10, 2, tone(cape, 45));
+      gem(24, 28, 2, equip(7, gold));
+    }
+    if (g.hair === 2) {
+      shade(12, 10, 25, 17, mane);
+      shade(11, 19, 5, 10, mane);
+    }
+    oval(24, 15, 12, 10, ink);
+    oval(24, 15, 11, 9, tone(mane, -45));
+    if (!back) {
+      shade(14, 12, 21, 13, face);
+      box(16, 16, 17, 6, face);
+      for (let x of [18, 28]) {
+        box(x, 17, 3, t % 3800 < 160 ? 1 : 4, ink);
+        if (t % 3800 >= 160) box(x, 17, 1, 1, shine);
+        box(x - 1, 21, 4, 1, tone(face, -38));
+      }
     }
   }
-  let crown = equip(0, mane);
   if (gear[0] || [4, 6, 8].includes(role)) {
     let col = equip(0, metal);
     shade(12, 7, 25, 10, col);
     shade(11, 13, 27, 5, col);
-    for (let x of [12, 33]) shade(x, 15, 4, 8, col);
-    shade(21, 4, 7, 14, gold);
-    gem(24, 13, 2, coat);
+    for (let x of side ? [23, 32] : [12, 33]) shade(x, 15, 4, 8, col);
+    shade(side ? 13 : 21, 4, 7, 14, gold);
+    gem(side ? 16 : 24, 13, 2, coat);
   } else {
     oval(24, 11, 11, 6, ink);
     oval(24, 11, 10, 5, mane);
@@ -193,6 +230,7 @@ export function hero(el, g, t = 0, back = false) {
     line(5, 31, 14, 28, gold, 2);
   }
   if (gear[6] || [1, 4, 6].includes(role)) {
+    if (side) c.translate(-12, 0);
     shade(32, 25, 12, 13, equip(6, coat));
     gem(37, 31, 4, gold);
     gem(37, 31, 2, coat);

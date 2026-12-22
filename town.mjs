@@ -16,7 +16,7 @@ export function mount(root,state,g,openPage,still) {
   root.innerHTML='<div id="eve"><canvas aria-label="Ever-Eve walking map"></canvas><header><button id="leave"></button><b></b><button id="guide">Guide</button></header><div id="stick"><i></i></div><button id="act">A</button><div id="hint" role="status"></div></div>';
   const el=root.firstChild,view=el.querySelector("canvas"),ctx=view.getContext("2d"),player=canvas(),pet=canvas();
   const find=s=>el.querySelector(s),stick=find("#stick"),keys=new Set();
-  let room,p,follower,targets,layer,scale,cx,cy,path=[],goal,axis=[0,0],pointer,frame,last=0,up=false,lock=false,timer;
+  let room,p,follower,targets,layer,scale,cx,cy,path=[],goal,axis=[0,0],pointer,frame,last=0,up=false,side=0,lock=false,timer;
   function hint(s){
     find("#hint").textContent=s;
     clearTimeout(timer);
@@ -110,16 +110,23 @@ export function mount(root,state,g,openPage,still) {
     let dx=axis[0]+key("d","right")-key("a","left"),dy=axis[1]+key("s","down")-key("w","up");
     if(dx||dy){path=[];goal=null}
     else if(path.length){dx=path[0].x-p.x;dy=path[0].y-p.y}
+    const prevX=p.x,prevY=p.y;
     const d=Math.hypot(dx,dy);
     if(path.length&&d<=step){
       Object.assign(p,path.shift());
       if(!path.length&&goal)return use(goal);
     }else if(d){
       slide(p,dx/d*step,dy/d*step,open);
-      if(Math.abs(dy)>.01)up=dy<0;
+
       const t=nearest();
       if(!t||dist(p,t)>.65)lock=false;
       if(!path.length&&!goal&&!lock&&t&&dist(t,p)<.45)return use(t);
+    }
+    const mx=p.x-prevX,my=p.y-prevY;
+    const moving=Math.hypot(mx,my)>.0001;
+    if(moving){
+      side=Math.abs(mx)>=Math.abs(my)-.00001?Math.sign(mx):0;
+      up=my<0;
     }
     const gap=dist(p,follower);
     if(gap>1.15)slide(follower,(p.x-follower.x)*step/gap,(p.y-follower.y)*step/gap,open);
@@ -132,11 +139,12 @@ export function mount(root,state,g,openPage,still) {
     ctx.fillStyle="#121324";ctx.fillRect(0,0,W,H);
     ctx.drawImage(layer,-512-cx,-512-cy);
     const ms=still?1200:time;
-    hero(player,g,ms,up);
+    const stride=moving&&!still&&!g.aura?Math.round(4*Math.sin(ms/85)):0;
+    hero(player,g,ms,up,side,stride);
     const sprite=(img,q,size,lift=0)=>ctx.drawImage(img,Math.round(q.x*16-cx-size/2),Math.round(q.y*16-cy-size+4-lift),size,size);
     const companion=()=>{if(g.sanctuary.equipped){drawPet(pet,g.sanctuary.equipped,ms,{quiet:true});sprite(pet,follower,22)}};
     if(follower.y<=p.y)companion();
-    sprite(player,p,26,still?0:g.aura?3+Math.sin(time/350):d?Math.abs(Math.sin(time/85))*2:0);
+    sprite(player,p,26,still?0:g.aura?3+Math.sin(time/350):moving?Math.abs(Math.sin(time/85))*2:0);
     if(follower.y>p.y)companion();
     el.querySelectorAll(".sign").forEach((b,i)=>{
       const t=targets[i];
