@@ -34,10 +34,10 @@ export function mount(root,state,g,openPage,still) {
     find("#hint").textContent="";
     el.querySelectorAll(".sign").forEach(b=>b.remove());
     targets=room?[{x:0,y:-1,name:room.action},{x:0,y:6,name:"Outside"}]:
-      [...places,{x:0,y:-14,name:"Castle Road"},{x:-2,y:-14,name:"Forest Trail"},{x:2,y:-14,name:"Mountain Pass"}];
+      [...places,{x:0,y:-22,name:"Castle Road"},{x:-3,y:-19,name:"Forest Trail"},{x:3,y:-19,name:"Mountain Pass"}];
     for(const t of targets){
       const b=document.createElement("button");
-      b.className="sign";b.textContent=t.name;
+      b.className=room?"sign":"sign post";b.textContent=t.name;
       b.onclick=()=>walk(t,t);
       el.append(b);
     }
@@ -56,7 +56,7 @@ export function mount(root,state,g,openPage,still) {
   const nearest=()=>targets.find(t=>dist(p,t)<1.45);
   function open(x,y){
     if(room)return Math.abs(x)<=6&&y>=-1&&y<=6;
-    return Math.abs(x)<=9&&y>=-14&&y<=16&&
+    return Math.abs(x)<=9&&y>=-22&&y<=16&&
       !(Math.abs(x)<=1&&Math.abs(y)<=1)&&
       !places.some(t=>Math.abs(x-t.x)<=3&&y<t.y&&y>=t.y-5);
   }
@@ -129,9 +129,11 @@ export function mount(root,state,g,openPage,still) {
     if(follower.y>p.y)companion();
     el.querySelectorAll(".sign").forEach((b,i)=>{
       const t=targets[i];
-      const offset=room?0:t.id==null?Math.sign(t.x)*(32-W*.30):Math.sign(t.x)*Math.max(0,96-W*.265);
-      b.style.left=((t.x*16-offset-cx)*scale)+"px";
-      b.style.top=(t.y*16-cy-(room?25:t.id==null?(t.x?12:36):50))*scale+"px";
+      // Anchor outdoor boards by their feet, clear of the doors.
+      const x=t.id==null?t.x*(scale===1?22:16):Math.sign(t.x)*56;
+      const y=t.y*16+(room?-25:t.id==null?0:24);
+      b.style.left=(x-cx)*scale+"px";
+      b.style.top=(y-cy)*scale+"px";
     });
   }
   frame=requestAnimationFrame(tick);

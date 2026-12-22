@@ -29,6 +29,18 @@ const test=async()=>{
  };
  await import("./app.js");
  click("go town");await advance();
+ for(const width of [320,390,430,1024]){
+   window.frameElement.width=width;
+   await advance();
+   const rects=Array.from(document.querySelectorAll(".post"),b=>b.getBoundingClientRect());
+   if(rects.length!==11)throw Error("missing sign");
+   rects.forEach((a,i)=>rects.slice(i+1).forEach(b=>{
+     if(a.left<b.right&&a.right>b.left&&a.top<b.bottom+15&&a.bottom+15>b.top)
+       throw Error("overlapping posts at "+width);
+   }));
+ }
+ window.frameElement.width=320;
+ await advance();
  const before=q(".sign").style.left;
  document.dispatchEvent(new KeyboardEvent("keydown",{key:"d",bubbles:true}));
  await advance();

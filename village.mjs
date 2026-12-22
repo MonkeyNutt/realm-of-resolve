@@ -115,23 +115,23 @@ export function scenery(places,room) {
   }
   r(-512,-512,1024,1024,"#749742");
   for(let j=0;j<25000;j++)r(rnd(1024)-512,rnd(1024)-512,3,2,["#60883e","#95ad4e","#537943"][rnd(3)]);
-  for(let y=-261;y<267;y+=6)for(let x=-146;x<146;x+=10){
+  for(let y=-381;y<267;y+=6)for(let x=-146;x<146;x+=10){
     if(Math.abs(x)>37+rnd(7)&& (Math.abs(x)>96 || Math.abs((y+500)%128-64)>26))continue;
     r(x,y,10,6,"#ba855d");r(x,y,9,5,["#dba56c","#dba876","#c99562","#e4b57b"][rnd(4)]);
     r(x,y,8,1,"#f2ca8a");
     if(rnd(3)===0)r(x+1+rnd(5),y+2,2,1,"#c98c58");
   }
-  for(let y=-310;y<490;y+=27)for(let x=-490;x<510;x+=28)
-    if(Math.abs(x)>165||y>296||y< -280)tree(x+rnd(11),y+rnd(10));
+  for(let y=-430;y<490;y+=27)for(let x=-490;x<510;x+=28)
+    if(Math.abs(x)>165||y>296||y< -400)tree(x+rnd(11),y+rnd(10));
   for(let j=-3;j<=3;j++){
-    const x=j*25,y=-310+Math.abs(j)*13;
+    const x=j*25,y=-448+Math.abs(j)*13;
     r(x-13,y,26,56,"#47405d");r(x-10,y,20,51,"#998da0");r(x-3,y+9,6,11,ink);
     for(let a=0;a<17;a++)r(x-a,y-32+a*2,1+a*2,2,"#475082");
   }
-  for(let x=-150;x<=150;x+=10){r(x,-254,8,19,wood);r(x,-254,8,3,trim)}
+  for(let x=-150;x<=150;x+=10){r(x,-382,8,19,wood);r(x,-382,8,3,trim)}
   for(const p of places){
     const x=p.x*16,y=p.y*16;
-    house(x,y,p.id);lamp(x-Math.sign(x)*53,y+12);
+    house(x,y,p.id);lamp(x+Math.sign(x)*51,y+12);
     for(let i=0;i<40;i++){
       const a=x+(i%2?1:-1)*(23+rnd(25)),b=y+5+rnd(17);
       r(a,b,2,4,"#30663a");r(a-1,b,4,2,[light,"#fb7260","#fff3ce"][rnd(3)]);
