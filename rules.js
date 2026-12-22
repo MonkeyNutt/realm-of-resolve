@@ -1,3 +1,4 @@
+import {progress,bond} from "./guild-life.mjs";
 export const stats = [
   "Strength",
   "Vitality",
@@ -243,6 +244,7 @@ export function claim(g, id, date) {
   if (!r || date !== g.day) return false;
   g.done.push(id);
   g.total++;
+  progress(g,"activity");
   g.gold+=2+r.q.diff;
   g.counts[r.q.stat]++;
   g.energy += r.e - r.over;
@@ -250,6 +252,7 @@ export function claim(g, id, date) {
   if (g.done.length === 3) {
     g.curse = false;
     g.streak++;
+    progress(g,"streak");
     g.best = Math.max(g.best, g.streak);
     gain(g.stats[5], 5);
     if ([60, 100, 365].includes(g.streak) && !g.awards.includes(g.streak)) {
@@ -295,7 +298,7 @@ export function derived(g) {
     discount: Math.min(0.4, c * 0.02),
   };
 }
-export const price = (g, value) => Math.ceil(value * (1 - derived(g).discount));
+export const price = (g, value) => Math.ceil(value * (1 - derived(g).discount) * (bond(g,4)>=2 ? .9 : 1));
 export const achievements = (g) =>
   [
     "Wayfarer",

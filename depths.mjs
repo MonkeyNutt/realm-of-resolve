@@ -1,3 +1,4 @@
+import * as Guild from "./guild-ui.mjs";
 import * as X from "./expedition.mjs";
 import * as D from "./dungeon.js";
 import * as A from "./art.js";
@@ -151,7 +152,7 @@ export function roam(root,g,{save,render,toast,still,fx}){
  q("#sneak").onclick=()=>{r.sneak=!r.sneak;save();status()};
  q("#supplies").onclick=()=>{
    stop();pack.hidden=false;
-   pack.innerHTML=`<h3>Field pack · ${W.count(r.cargo)} materials</h3>
+   pack.innerHTML=`${Guild.tracker(g,true)}<h3>Field pack · ${W.count(r.cargo)} materials</h3>
     <p>${r.items.length} gear · ${r.xp} XP · ${r.gold} gold</p>
     ${btn("drink","Heal 30 · "+g.potions,!g.potions||r.hp>=R.derived(g).hp)}
     ${r.finds.map(e=>btn("protect "+e.uid,R.rarity[e.tier]+(r.safeEgg===e.uid?" · Protected":" · Protect"))).join("")}

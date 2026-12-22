@@ -1,3 +1,6 @@
+import * as Life from "./guild-life.mjs";
+import * as Guild from "./guild-ui.mjs";
+import {portrait} from "./villagers.mjs";
 import {homeVisits} from "./config.js";
 import {enter as enterHome} from "./house.mjs";
 import * as X from "./expedition.mjs";
@@ -7,6 +10,8 @@ import * as Wk from "./workshop.mjs";
 import * as Atelier from "./atelier.mjs";
 import {mount} from "./town.mjs";
 let stopTown, visit = {};
+let contractTab='daily';
+const atGuild=()=>visit.room?.id===2||visit.room?.suite==='guild';
 import * as Sanctuary from "./sanctuary/model.mjs";
 import * as UI from "./sanctuary/ui.mjs";
 import {drawPet,valid} from "./sanctuary/display.mjs";
@@ -66,6 +71,7 @@ const town = [
 ];
 const locations = ["shop", "alchemy", "guild", "petShop", "house", "hall"];
 const titles = {
+  contracts:"Contracts", tracking:"Guild journal", directory:"Town life",conversation:"Conversation",council:"Map Room",
   forge:"Blacksmith",wood:"Carpenter",brew:"Apothecary",studio:"Workshop",wardrobe:"Wardrobe",stores:"Materials",divine:"Divine",
   library: "Quest library",
   edit: "Edit activity",
@@ -302,7 +308,7 @@ ${bag(shop)}`;
 function hall() {
   return `<p>Best streak ${g.best} · Deepest floor ${g.depth} · Campaign ${g.won}/6</p>
 <h3>Titles earned</h3>${row(
-    [...R.achievements(g),...(g.expeditions?.titles||[])]
+    [...R.achievements(g),...(g.expeditions?.titles||[]),...(g.guildLife?.titles||[])]
       .map((t) => btn("title " + t, t, t === g.title ? "primary" : ""))
       .join(""),
   )}
@@ -452,7 +458,12 @@ function view() {
     case "alchemy":
       return nav("brew","Dungeon recipes")+`<p>${g.herbs} herbs · ${g.gold} gold</p>${btn("craft 0", "Brew potion · 2 herbs") + btn("craft 1", "Brew ether · 3 herbs") + btn("buy 0", "Buy potion · " + R.price(g, 10)) + btn("buy 1", "Buy ether · " + R.price(g, 15))}`;
     case "guild":
-      return nav("bestiary","Bestiary")+Atelier.delivery(g)+guild();
+      return Guild.reception(g,atGuild())+nav("bestiary","Bestiary")+(atGuild()?Atelier.delivery(g):"")+guild();
+    case "contracts": return Guild.board(g,contractTab,atGuild());
+    case "tracking": return Guild.tracker(g);
+    case "directory": return Guild.directory(g);
+    case "conversation": return Guild.conversation(g,visit.contact);
+    case "council": return card("Field atlas · "+Life.rankName(g))+D.worlds.map(([name],i)=>card(name+" · "+(g.won>i?"Cleared":g.won===i?"Open":"Locked"))).join("")+nav("bestiary","Bestiary")+btn("life loft","Council loft · S Hero","",Life.state(g).rank<6);
     case "petShop":
     case "pets":
       return UI.page(g);
@@ -469,7 +480,7 @@ function view() {
     case "character":
       return nav("wardrobe","Wardrobe")+statCard();
     case "journal":
-      return (
+      return nav("tracking","Guild quests") + (
         btn(
           "chest",
           g.chest === g.day ? "Chest opened" : "Open daily chest",
@@ -571,7 +582,8 @@ function paint(time) {
       id = el.getAttribute("data-id"),
       i = Number(id),
       other = selected || social?.self;
-    if(type==="codex"){
+    if(type==="resident")portrait(el,i,t,Life.bond(g,i)>=1);
+    else if(type==="codex"){
       const c=el.getContext("2d");
       c.clearRect(0,0,el.width,el.height);
       c.save();
@@ -734,6 +746,21 @@ async function handle(action) {
   }
   if (question) return;
   switch (a) {
+    case "life": {
+      const arg=action.split(" ")[2],s=Life.state(g);
+      if(b==="tab"){contractTab=arg;return render()}
+      if(b==="find"&&screen==="directory"){visit.destination=Number(arg);return back()}
+      if(b==="invite"&&screen==="conversation"&&Life.bond(g,visit.contact)>=3){visit.invite=visit.contact;return back()}
+      if(b==="loft"&&screen==="council"&&s.rank>=6){visit.loft=true;return back()}
+      if(b==="clock")s.clock=s.clock===3?-1:s.clock+1;
+      else if(b==="south")s.south=!s.south;
+      else {
+        const message=Life.act(g,b,arg,atGuild()&&["contracts","guild"].includes(screen),screen==="conversation"?visit.contact:-1);
+        if(!message)return toast("Check the requirements");
+        toast(message);
+      }
+      break;
+    }
     case "go":
       if (["town", "dungeons"].includes(b)) fx("portal");
       if (b === "pets" || b === "petShop") UI.reset();
@@ -931,7 +958,9 @@ async function handle(action) {
     }
     case "policy": case "saveLook": case "applyLook": case "lock": case "plan": case "stock":
     case "divine": case "visit": case "delivery": case "complete": case "place": case "crafting":
+      if(a==="delivery"&&!atGuild())return toast("Visit Guild reception");
       if(!Wk.act(g,a,a==="policy"?b:n,now(),$("#look"+n)?.value))return toast("Check requirements or enter a name.");
+      if(a==="crafting")Life.progress(g,"craft");
       if(a==="crafting")toast(Wk.recipe(g,n).name+" crafted");
       break;
     case "buy":
@@ -940,6 +969,7 @@ async function handle(action) {
         key = a === "buy" ? "gold" : "herbs";
       if (g[key] < price) return toast("Not enough " + key);
       g[key] -= price;
+      if(a==="craft")Life.progress(g,"craft");
       g[["potions", "ether", "herbs"][n]]++;
       fx("chest");
       toast("Added to inventory");

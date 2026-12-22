@@ -1,14 +1,26 @@
+import {state as guildState} from "./guild-life.mjs";
+const guest=new URLSearchParams(location.search).get("guild");
+const guild=["trainee","veteran"].includes(guest);
 import {residenceFixture} from './home-fixture.mjs';
 import * as D from "./dungeon.js";
 import * as X from "./expedition.mjs";
 import * as S from "./sanctuary/model.mjs";
 const boss=/^#boss([0-5])$/.exec(location.hash);
-const slot=globalThis.demoSlot=globalThis.localHouse?"house."+localHouse.id:boss?"phase3.boss."+boss[1]:"realm.guest";
+const slot=globalThis.demoSlot=guild?"guild."+guest:globalThis.localHouse?"house."+localHouse.id:boss?"phase3.boss."+boss[1]:"realm.guest";
 export function seed(game){
  const existing=JSON.parse(localStorage.getItem(slot)||"null");
  if(existing&&(!boss||existing.game.run?.fight))return;
  if(globalThis.localHouse){
    game=residenceFixture(game,localHouse.id);
+ }
+ if(guild){
+   game=S.upgrade(game);
+   const s=guildState(game),v=guest==="veteran";
+   Object.assign(game,{depth:v?30:1,won:v?6:0,herbs:20,potions:20,ether:20});
+   Object.assign(s,{rank:v?6:0,rep:v?500:10});
+   if(v)s.people.forEach((p,i)=>p.xp=i%2?32:18);
+   game.sanctuary.owned["0/0"]={count:1,discovered:Date.now()};
+   game.sanctuary.equipped="0/0";
  }
  if(boss||location.hash==="#explore"||location.search==="?run=main"){
    game=S.upgrade(game);
@@ -27,6 +39,12 @@ export function seed(game){
  localStorage.setItem(slot,JSON.stringify({game,rev:1}));
 }
 export async function enter(){
+ if(guild&&location.hash==="#hall"){
+   document.querySelector('[data-a="go town"]').click();
+   await new Promise(resolve=>setTimeout(resolve,100));
+   document.querySelectorAll(".post")[2].click();
+   return;
+ }
  if(globalThis.localHouse){
    const b=document.createElement("button");
    b.dataset.a="go residence";document.querySelector("#app").append(b);b.click();

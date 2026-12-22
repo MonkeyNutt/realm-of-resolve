@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ever-Eve · The Guild</title>
+<style>
+@font-face{font-family:body;src:url(text.woff2)}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#313456,#101022 76%);min-height:100vh;font:20px/1.35 body,monospace;color:#e1deff}
+main{max-width:690px;margin:auto;padding:38px 18px}h1{font-size:clamp(30px,6vw,46px);color:#ffd28b;margin:6px 0}
+small{color:#8be0cb;letter-spacing:2px}a{display:block;background:#20213b;color:#d1d1ee;text-decoration:none;padding:15px 18px;border:2px solid #605b85;margin:14px 0;box-shadow:0 4px #100e20}
+a:hover,a:focus{background:#323050;border-color:#f9bd75}b{display:block;color:#ffdb95;font-size:25px}
+section{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin:20px 0}canvas{width:100%;image-rendering:pixelated;border:2px solid #766080}
+footer{font-size:17px;color:#acaacc}</style>
+<main><small>EVER-EVE · PHASE 5</small><h1>The Adventurers’ Guild</h1>
+<section></section>
+<a href="./?guild=trainee#hall"><b>F Initiate · First promotion →</b>Start your trial at Reception. Head outside, open People and greet two residents. Return to Reception for your cape.</a>
+<a href="./?guild=veteran#hall"><b>S Hero · Members’ rooms →</b>Visit Members, then use the Atlas to reach the Council loft. Try the advanced board and the enamel pin recipe.</a>
+<a href="./?guild=veteran#town"><b>Explore town →</b>Open People to find friends, accept requests, visit a cottage or change the light and hemisphere.</a>
+<footer>Local guests only. The two S Hero routes share progress. Tap signs to walk, or use arrows and Space.</footer></main>
+<script type="module">
+import {portrait} from "./villagers.mjs";
+import {locals} from "./guild-life.mjs";
+const faces=locals.map(([name])=>{
+ const el=document.createElement("canvas");el.width=el.height=64;el.title=name;document.querySelector("section").append(el);return el;
+});
+function draw(t){faces.forEach((el,i)=>portrait(el,i,t+i*271,i%2));if(!matchMedia("(prefers-reduced-motion: reduce)").matches)requestAnimationFrame(draw)}
+draw(0);
+</script></html>

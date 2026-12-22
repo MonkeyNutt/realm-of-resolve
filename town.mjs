@@ -1,3 +1,5 @@
+import {locals,state as life,weather} from "./guild-life.mjs";
+import {schedule,drawResident,sky,climateLabel} from "./villagers.mjs";
 import {scenery} from "./village.mjs";
 import {route,slide} from "./walk.mjs";
 import {hero} from "./art.js";
@@ -6,7 +8,7 @@ import {drawPet} from "./sanctuary/display.mjs";
 const places=["Item Shop","Alchemy","Guild","Sanctuary","My House","Hall of Heroes","Blacksmith","Carpenter"].map((name,id)=>({
   name,id,x:id%2?6:-6,y:[4,4,-4,-4,12,12,-12,-12][id],
   page:["shop","alchemy","guild","petShop","house","hall","forge","wood"][id],
-  action:["Trade","Brew","Guild board","Companions","Decorate","Records","Forge","Build"][id]
+  action:["Trade","Brew","Reception","Companions","Decorate","Records","Forge","Build"][id]
 }));
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const canvas=()=>Object.assign(document.createElement("canvas"),{width:48,height:48});
@@ -17,6 +19,13 @@ export function mount(root,state,g,openPage,still) {
   const el=root.firstChild,view=el.querySelector("canvas"),ctx=view.getContext("2d"),player=canvas(),pet=canvas();
   const find=s=>el.querySelector(s),stick=find("#stick"),keys=new Set();
   let room,p,follower,targets,layer,scale,cx,cy,path=[],goal,axis=[0,0],pointer,frame,last=0,up=false,side=0,lock=false,timer;
+  let climate=weather(g),people=schedule(g),updated=0;
+  const almanac=document.createElement("button");
+  almanac.id="climate";
+  almanac.textContent=climateLabel(g);
+  el.append(almanac);
+  const directory=()=>openPage("directory");
+  almanac.onclick=directory;
   function hint(s){
     find("#hint").textContent=s;
     clearTimeout(timer);
@@ -33,11 +42,18 @@ export function mount(root,state,g,openPage,still) {
     clear();lock=true;room=state.room=next;p=state.pos={...pos};follower={x:p.x,y:p.y+1};
     layer=scenery(places,room,g.workshop,g.expeditions?.heads,g.home);
     find("b").textContent=room?.name||"Ever-Eve";
+    almanac.hidden=!!room;
+    find("#guide").textContent=room?"Guide":"People";
     find("#leave").textContent=room?"Exit":"Hub";
     find("#hint").textContent="";
     el.querySelectorAll(".sign").forEach(b=>b.remove());
     targets=room?[{x:0,y:-1,name:room.action},{x:0,y:6,name:"Outside"}]:
       [...places,{x:0,y:-22,name:"Castle Road"},{x:-3,y:-19,name:"Forest Trail"},{x:3,y:-19,name:"Mountain Pass"}];
+    if(room?.id===2){
+      targets.push({x:-4,y:-1,name:"Board",page:"contracts"},{x:4,y:-1,name:"Train",page:"skills"},
+        {x:-4,y:4,name:"Bestiary",page:"bestiary"},{x:4,y:4,name:"Members",page:"lounge"});
+    }
+    if(room?.suite)targets=[{x:0,y:6,name:"Outside"},{x:0,y:-1,name:room.action,page:room.page}];
     for(const t of targets){
       const b=document.createElement("button");
       b.className=room?"sign":"sign post";b.textContent=t.id===4?g.home?.name||t.name:t.name;
@@ -47,13 +63,24 @@ export function mount(root,state,g,openPage,still) {
     }
   }
   function exit(){
-    if(room)scene(null,{x:room.x,y:room.y+1});
+    if(room?.suite==="guild")scene(places[2],{x:4,y:3});
+    else if(room)scene(null,{x:room.x,y:room.y+1});
     else openPage("hub");
   }
   function use(t){
     clear();
     if(!t)return hint("Tap a sign to walk there");
-    if(room)return t.y===6?exit():openPage(room.page);
+    if(t.npc!=null){
+      state.contact=t.npc;return openPage("conversation");
+    }
+    if(room){
+      if(t.y===6)return exit();
+      if(t.page==="lounge"){
+        if(life(g).rank<2)return hint("Reach D Adventurer to enter the Map Room.");
+        return scene({id:5,suite:"guild",name:"Map Room",page:"council",action:"Atlas"},{x:0,y:3});
+      }
+      return openPage(t.page||room.page);
+    }
     if(t.id==null)return hint("Road closed · Beyond Ever-Eve");
     if(t.id===4){
       state.pos={x:t.x,y:t.y+1};state.room=null;state.roomIndex=0;
@@ -61,7 +88,7 @@ export function mount(root,state,g,openPage,still) {
     }
     scene(t,{x:0,y:3});
   }
-  const nearest=()=>targets.find(t=>dist(p,t)<1.45);
+  const nearest=()=>targets.find(t=>dist(p,t)<1.45)||(!room&&people.find(t=>dist(p,t)<1.45));
   function open(x,y){
     if(room)return Math.abs(x)<=6&&y>=-1&&y<=6;
     return Math.abs(x)<=9&&y>=-22&&y<=16&&
@@ -74,13 +101,22 @@ export function mount(root,state,g,openPage,still) {
     if(!result)return hint("Path blocked");
     path=[{x:Math.round(p.x),y:Math.round(p.y)},...result];goal=t;
   }
-  scene(state.room||null,state.pos||{x:0,y:3});
+  if(state.destination!=null){
+    const i=state.destination;delete state.destination;
+    scene(null,state.room?{x:0,y:3}:state.pos||{x:0,y:3});walk(people[i],people[i]);
+  }else if(state.invite!=null){
+    const i=state.invite;delete state.invite;
+    const t=people[i];
+    scene({id:4,suite:"home",x:t.x,y:t.y,name:locals[i][0]+"’s cottage",action:"Talk",page:"conversation",host:i},{x:0,y:3});
+  }else if(state.loft){
+    delete state.loft;scene({id:2,suite:"guild",name:"Council loft",action:"Ranks",page:"guild"},{x:0,y:3});
+  }else scene(state.room||null,state.pos||{x:0,y:3});
   find("#leave").onclick=exit;
-  find("#guide").onclick=()=>hint("Tap a sign or walk with the stick, arrows or WASD. A or Space interacts.");
+  find("#guide").onclick=()=>room?hint("Tap a sign or walk with the stick, arrows or WASD. A or Space interacts."):directory();
   find("#act").onclick=()=>use(nearest());
   on(view,"pointerdown",e=>{
     const x=(e.clientX/scale+cx)/16,y=(e.clientY/scale+cy)/16;
-    const t=targets.find(t=>Math.abs(t.x-x)<(room?2:3)&&y<=t.y+.6&&y>t.y-(room?2:5));
+    const t=(!room&&people.find(a=>Math.abs(a.x-x)<.75&&y<=a.y+.4&&y>a.y-1.7))||targets.find(t=>Math.abs(t.x-x)<(room?2:3)&&y<=t.y+.6&&y>t.y-(room?2:5));
     walk(t||{x:Math.round(x),y:Math.round(y)},t);
   });
   on(window,"blur",clear);
@@ -125,7 +161,7 @@ export function mount(root,state,g,openPage,still) {
 
       const t=nearest();
       if(!t||dist(p,t)>.65)lock=false;
-      if(!path.length&&!goal&&!lock&&t&&dist(t,p)<.45)return use(t);
+      if(!path.length&&!goal&&!lock&&t&&t.npc==null&&dist(t,p)<.45)return use(t);
     }
     const mx=p.x-prevX,my=p.y-prevY;
     const moving=Math.hypot(mx,my)>.0001;
@@ -147,15 +183,36 @@ export function mount(root,state,g,openPage,still) {
     const stride=moving&&!still&&!g.aura?Math.round(4*Math.sin(ms/85)):0;
     hero(player,g,ms,up,side,stride);
     const sprite=(img,q,size,lift=0)=>ctx.drawImage(img,Math.round(q.x*16-cx-size/2),Math.round(q.y*16-cy-size+4-lift),size,size);
+    if(time-updated>10000){
+      updated=time;climate=weather(g);people=schedule(g);almanac.textContent=climateLabel(g);
+    }
+    if(!room){
+      ctx.save();ctx.translate(-cx,-cy);
+      for(const resident of people){
+        drawResident(ctx,resident,ms);
+        const x=resident.x*16,y=resident.y*16;
+        if(dist(p,resident)<2.5){
+          ctx.textAlign="center";ctx.font="10px body";ctx.fillStyle="#1c132e";ctx.fillRect(x-23,y-40,46,11);
+          ctx.fillStyle="#ffde89";ctx.fillText(resident.name,x,y-32);
+        }
+      }
+      ctx.restore();
+    }
+    if(room?.host!=null||room?.id===2&&!room.suite){
+      ctx.save();ctx.translate(-cx,-cy);
+      drawResident(ctx,{npc:room.host??1,x:1.6,y:-.2},ms);
+      ctx.restore();
+    }
     const companion=()=>{if(g.sanctuary.equipped){drawPet(pet,g.sanctuary.equipped,ms,{quiet:true});sprite(pet,follower,22)}};
     if(follower.y<=p.y)companion();
     sprite(player,p,26,still?0:g.aura?3+Math.sin(time/350):moving?Math.abs(Math.sin(time/85))*2:0);
     if(follower.y>p.y)companion();
+    if(!room)sky(ctx,W,H,cx,cy,ms,climate,places);
     el.querySelectorAll(".sign").forEach((b,i)=>{
       const t=targets[i];
       // Anchor outdoor boards by their feet, clear of the doors.
-      const x=t.id==null?t.x*(scale===1?22:16):Math.sign(t.x)*60;
-      const y=t.y*16+(room?-25:t.id==null?0:12);
+      const x=room?t.x*(scale===1?26:w<370?13:16):t.id==null?t.x*(scale===1?22:16):Math.sign(t.x)*60;
+      const y=t.y*16+(room?(t.y===6?14:-31):t.id==null?0:12);
       b.style.left=(x-cx)*scale+"px";
       b.style.top=(y-cy)*scale+"px";
     });

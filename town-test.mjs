@@ -72,7 +72,13 @@ const test=async()=>{
      await doAction("stock 0");
      if(save().gear.length!==1)throw Error("shop");
    }
-   if(i===2)await doAction("delivery");
+   if(i===2){
+     await doAction("delivery");
+     await doAction("go contracts");
+     await doAction(q('[data-a^="life accept "]').dataset.a);
+     if(!save().guildLife.boards.daily.rows.some(a=>a.status==="active"))throw Error("contract");
+     await doAction("back");
+   }
    if(i===6){
      if(q(".inside").scrollWidth>q(".inside").clientWidth+2)throw Error("forge overflow");
      await doAction("crafting 0");
@@ -91,6 +97,11 @@ const test=async()=>{
    click("back");await advance();
    q("#leave").click();await advance();
  }
+ q("#guide").click();await advance();
+ click("life find 0");await advance();
+ click("life talk");await advance();
+ if(!save().guildLife.people[0].xp)throw Error("greeting");
+ click("back");await advance();
  q("#leave").click();await advance();
  if(!q('[data-a="go town"]')||save().total!==750)throw Error("return");
  sessionStorage.testDone="1";location.reload();

@@ -84,6 +84,7 @@ export function scenery(places,room,workshop,heads=[],home) {
   }
   if(room){
     const i=room.id;
+    if(room.host!=null)roofs[i]=["#34518a","#c57949","#41785b","#8c4968"][room.host%4];
     r(-512,-512,1024,1024,"#121324");
     for(let j=-132;j<=100;j+=8)for(let k=-108;k<108;k+=24){
       r(k,j,23,7,["#884b39","#9b593d","#ab6945"][rnd(3)]);
@@ -134,6 +135,22 @@ export function scenery(places,room,workshop,heads=[],home) {
     }
     if(i===4&&decor("nest")){
       oval(76,24,23,13,wood);oval(76,22,20,11,decor("nest"));oval(76,22,14,7,light);
+    }
+    if(i===2&&!room.suite){
+      for(const x of [-64,64]){
+        r(x-18,45,36,19,ink);r(x-16,46,32,15,wood);r(x-16,46,32,4,trim);
+        for(let j=0;j<4;j++)r(x-13+j*7,51,5,8,[light,trim,"#596fc2","#6cad75"][j]);
+      }
+      for(const x of [-26,26])lamp(x,-23);
+    }
+    if(room.suite==="guild"){
+      r(-35,-92,70,30,ink);r(-33,-90,66,26,light);
+      for(let j=0;j<20;j++)r(-29+j*3,-78+Math.round(6*Math.sin(j*.5)),3,3,wood);
+      if(i===2)for(let j=0;j<6;j++)r(-24+j*9,-87,5,19,roofs[1]);
+    }
+    if(room.host!=null){
+      const x=room.host%2?-69:69;
+      r(x-12,24,24,19,ink);r(x-10,25,20,15,wood);r(x-8,22,16,8,roofs[4]);lamp(-x,38);
     }
     r(-19,96,38,12,light);
     return layer;

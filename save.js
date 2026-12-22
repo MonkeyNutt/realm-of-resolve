@@ -4,6 +4,8 @@ import { upgrade, showcase } from "./sanctuary/model.mjs";
 function prepare(key,record){
   if(!record?.game)return record;
   const game=upgrade(record.game);
+  if(game.home&&!game.guildLife&&!localStorage.getItem(key+".pre-guild"))
+    localStorage.setItem(key+".pre-guild",JSON.stringify(record));
   if(!game.home && game.workshop && !localStorage.getItem(key+".pre-estate"))
     localStorage.setItem(key+".pre-estate",JSON.stringify(record));
   if(!game.workshop && !localStorage.getItem(key+".pre-ever-eve"))

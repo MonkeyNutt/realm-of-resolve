@@ -1,3 +1,4 @@
+import {bond} from "./guild-life.mjs";
 // Additive save data. Run cargo is only transferred on a successful extraction.
 export const pools=[
  ["Mosswood","Goblin iron","Cave quartz"],["Grave ash","Ancient bone","Spectral silk"],
@@ -92,7 +93,7 @@ export function recipe(g,id){
  const [station,label,kind,cost,tier,gate]=patterns[id%patterns.length];
  const name=themes[world]+" "+label;
  const need={contract:!s.paid&&"Complete First Delivery",merchant:!s.plans.includes("tool")&&"Buy the tool plan at the Item Shop",
- friend:s.visits.length<3&&"Visit Fenwick on three different days",discovery:!s.plans.includes(world)&&"Extract a rare material",
+ friend:s.visits.length<3&&bond(g,3)<2&&"Visit Fenwick on three different days",discovery:!s.plans.includes(world)&&"Extract a rare material",
  activity:g.total<25&&"Complete 25 activities"}[gate];
  return {station,name,world,kind,cost,tier,need,product:typeof kind==="number"?item(name,kind,tier,world):null};
 }

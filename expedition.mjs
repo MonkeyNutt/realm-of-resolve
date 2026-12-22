@@ -1,3 +1,4 @@
+function tally(r,key){const counts=r.guildCounts??={};counts[key]=(counts[key]||0)+1}
 import {record as recordTrophy} from "./residence.mjs";
 import * as D from "./dungeon.js";
 import * as W from "./workshop.mjs";
@@ -168,6 +169,7 @@ export function step(g,d){
      const it=D.gear(r,R.derived(g).luck);r.items.push(it);msg+=" · "+it.name;
    }
    if(hidden){
+     tally(r,"secret");
      for(const a of dirs){
        const p=next+a;
        if(r.tiles[p]==="#"&&p%width&&p%width!==width-1&&p>width&&p<width*(height-1)&&p!==r.search?.at){
@@ -177,7 +179,7 @@ export function step(g,d){
    }
    r.tiles[next]=".";
  }else if(t==="1"||t==="2"){
-   if(t==="2"&&r.locks.length){r.gold+=14;msg="Rune cache · 14 gold";r.tiles[next]="."}
+   if(t==="2"&&r.locks.length){tally(r,"rune");r.gold+=14;msg="Rune cache · 14 gold";r.tiles[next]="."}
    else if(t==="1"){r.locks.push(next);msg="First seal lit · find II";r.tiles[next]="."}
    else msg="Find rune I first";
  }else if(t==="!"||t==="^"&&r.turn%3===0){
@@ -220,6 +222,8 @@ function reward(g,e){
  r.fight=r.group[0]??null;
  r.gold+=(8+e.lv)*(boss?4:1);r.xp+=boss?12:3;
  r.kills.push(3*r.world+e.kind);
+ if(e.mini)tally(r,"mini");
+ if(e.species%12>=8)tally(r,"investigate");
  let msg=names[id]+" defeated · "+W.cargo(r,boss?2:pick(r,2));
  const honor=(title,slot)=>{
    if(j.titles.includes(title))return;

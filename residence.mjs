@@ -42,6 +42,7 @@ export function home(g){
  function grant(key,kind,extra={}){
    if(!h.pieces.some(a=>a.key===key))h.pieces.push({...position(kind,0,0,-1),key,...extra});
  }
+ for(const d of g.guildLife?.decor||[])grant("guild:"+d.key,d.kind,{world:d.world});
  if(g.total>=30)grant("medal","medal");
  if(g.best>=100)grant("crown","medal",{world:5});
  if(g.depth>=1)grant("crystal","crystal");

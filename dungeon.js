@@ -1,3 +1,4 @@
+import {extraction} from "./guild-life.mjs";
 import * as Wk from "./workshop.mjs";
 import * as Sanctuary from "./sanctuary/model.mjs";
 import { derived, skills, gain, slots } from "./rules.js";
@@ -195,6 +196,7 @@ export function finish(g, result) {
     );
   }
   g.gold += r.gold;
+  extraction(g,r);
   Wk.bank(g,r);
   if(g.expeditions)for(const it of r.items)
     if(it.unique&&!g.expeditions.relics.includes(it.name))g.expeditions.relics.push(it.name);

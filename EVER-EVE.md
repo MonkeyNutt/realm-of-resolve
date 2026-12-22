@@ -48,3 +48,11 @@ Run `node preview.mjs 48175` from this directory and open http://127.0.0.1:48175
 - Planning estimate: 16,400 gold and 107 targeted extractions. At one extraction and 130 net gold per day with material yields of 4/4/1, approximately 127 days, plus construction and region gating. These rates are assumptions to playtest.
 - The production feature switch homeVisits remains false. estate-review.sql is a separate migration draft based on the local sync-repair schema. It has not been executed. Before any deployment, review against the actual schema on staging, test grants, access revocation, rate limits, database constraints, offline updates and simultaneous devices with isolated accounts. Sharing transmits a display snapshot, not the owner's raw save. A visitor's access is rechecked every five seconds and on each server operation.
 - Phases 5 and 6 and release approval remain pending.
+
+## Phase 5 checkpoint
+
+Run `node preview.mjs 48176` and open http://127.0.0.1:48176/realm-of-resolve/phase5.html. The two local guests have independent local storage slots. The Initiate has the requirements for the first trial. The Hero can enter both member rooms and visit residents at home. Guest progression is simulated, and the preview disables remote access and the service worker.
+
+- Guild records are additive under guildLife version 1. Daily and Monday periods follow the existing save day. Seasonal fairs change in December, March, June and September. The hemisphere changes presentation while the period identifier stays fixed. Collect before expiry. Dungeon credit is awarded on successful extraction.
+- The town directory routes to twelve residents. Four time blocks change their locations while essential services stay open. Light overrides affect visuals only. Daily greetings, gifts, activities and fair help build friendship. Individual requests and rank trials persist across dates.
+- Run `node guild-test.mjs`, `node guild-browser-test.mjs` and `node town-test.mjs`. Browser tests use disposable Chrome profiles. Production cloud conflict handling, physical devices and offline installation still need release testing. Phase 6 and publishing are pending.
