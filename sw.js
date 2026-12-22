@@ -1,9 +1,9 @@
 const prefix = "resolve-" + self.registration.scope + "::";
-const version = prefix + "sanctuary-review-3";
+const version = prefix + "ever-eve-1";
 const shell = ["./remote.js","./config.js",
   "./",
   "./index.html",
-  "./app.js",
+  "./app.js", "./town.mjs", "./walk.mjs", "./village.mjs",
   "./style.css",
   "./art.js",
   "./audio.js",

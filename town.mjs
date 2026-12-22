@@ -1,0 +1,139 @@
+import {scenery} from "./village.mjs";
+import {route,slide} from "./walk.mjs";
+import {hero} from "./art.js";
+import {drawPet} from "./sanctuary/display.mjs";
+
+const places=["Item Shop","Alchemy","Guild","Sanctuary","My House","Hall of Heroes","Blacksmith","Carpenter"].map((name,id)=>({
+  name,id,x:id%2?6:-6,y:[4,4,-4,-4,12,12,-12,-12][id],
+  page:["shop","alchemy","guild","petShop","house","hall","inventory","house"][id],
+  action:["Trade","Brew","Guild board","Companions","Decorate","Records","Upgrade gear","Furnish"][id]
+}));
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const canvas=()=>Object.assign(document.createElement("canvas"),{width:48,height:48});
+
+export function mount(root,state,g,openPage,still) {
+  const events=new AbortController(),on=(el,type,fn)=>el.addEventListener(type,fn,{signal:events.signal});
+  root.innerHTML='<div id="eve"><canvas aria-label="Ever-Eve walking map"></canvas><header><button id="leave"></button><b></b><button id="guide">Guide</button></header><div id="stick"><i></i></div><button id="act">A</button><div id="hint" role="status"></div></div>';
+  const el=root.firstChild,view=el.querySelector("canvas"),ctx=view.getContext("2d"),player=canvas(),pet=canvas();
+  const find=s=>el.querySelector(s),stick=find("#stick"),keys=new Set();
+  let room,p,follower,targets,layer,scale,cx,cy,path=[],goal,axis=[0,0],pointer,frame,last=0,up=false,lock=false,timer;
+  function hint(s){
+    find("#hint").textContent=s;
+    clearTimeout(timer);
+    timer=setTimeout(()=>find("#hint").textContent="",3200);
+  }
+  function clear(){
+    keys.clear();axis=[0,0];pointer=null;path=[];goal=null;
+    stick.firstChild.style.transform="";
+  }
+  function scene(next,pos){
+    clear();lock=true;room=state.room=next;p=state.pos={...pos};follower={x:p.x,y:p.y+1};
+    layer=scenery(places,room);
+    find("b").textContent=room?.name||"Ever-Eve";
+    find("#leave").textContent=room?"Exit":"Hub";
+    find("#hint").textContent="";
+    el.querySelectorAll(".sign").forEach(b=>b.remove());
+    targets=room?[{x:0,y:-1,name:room.action},{x:0,y:6,name:"Outside"}]:
+      [...places,{x:0,y:-14,name:"Castle Road"},{x:-2,y:-14,name:"Forest Trail"},{x:2,y:-14,name:"Mountain Pass"}];
+    for(const t of targets){
+      const b=document.createElement("button");
+      b.className="sign";b.textContent=t.name;
+      b.onclick=()=>walk(t,t);
+      el.append(b);
+    }
+  }
+  function exit(){
+    if(room)scene(null,{x:room.x,y:room.y+1});
+    else openPage("hub");
+  }
+  function use(t){
+    clear();
+    if(!t)return hint("Tap a sign to walk there");
+    if(room)return t.y===6?exit():openPage(room.page);
+    if(t.id==null)return hint("Road closed · Beyond Ever-Eve");
+    scene(t,{x:0,y:3});
+  }
+  const nearest=()=>targets.find(t=>dist(p,t)<1.45);
+  function open(x,y){
+    if(room)return Math.abs(x)<=6&&y>=-1&&y<=6;
+    return Math.abs(x)<=9&&y>=-14&&y<=16&&
+      !(Math.abs(x)<=1&&Math.abs(y)<=1)&&
+      !places.some(t=>Math.abs(x-t.x)<=3&&y<t.y&&y>=t.y-5);
+  }
+  function walk(dest,t){
+    const result=route(p,dest,open);
+    if(!result)return hint("Path blocked");
+    path=[{x:Math.round(p.x),y:Math.round(p.y)},...result];goal=t;
+  }
+  scene(state.room||null,state.pos||{x:0,y:3});
+  find("#leave").onclick=exit;
+  find("#guide").onclick=()=>hint("Tap a sign or walk with the stick / WASD. A or Space interacts.");
+  find("#act").onclick=()=>use(nearest());
+  on(view,"pointerdown",e=>{
+    const x=(e.clientX/scale+cx)/16,y=(e.clientY/scale+cy)/16;
+    const t=targets.find(t=>Math.abs(t.x-x)<(room?2:3)&&y<=t.y+.6&&y>t.y-(room?2:5));
+    walk(t||{x:Math.round(x),y:Math.round(y)},t);
+  });
+  on(window,"blur",clear);
+  on(document,"keydown",e=>{
+    if(e.key==="Escape"&&room){e.stopImmediatePropagation();exit();return}
+    if(e.target.tagName==="BUTTON"&&e.key==="Enter")return;
+    if([" ","Enter","e"].includes(e.key)){e.preventDefault();if(!e.repeat)use(nearest());return}
+    keys.add(e.key.toLowerCase());
+  });
+  on(window,"keyup",e=>keys.delete(e.key.toLowerCase()));
+  function drag(e){
+    if(e.pointerId!==pointer)return;
+    const b=stick.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2,d=Math.hypot(x,y);
+    axis=d<6?[0,0]:[x/d,y/d];
+    stick.firstChild.style.transform="translate("+axis[0]*24+"px,"+axis[1]*24+"px)";
+  }
+  on(stick,"pointerdown",e=>{pointer=e.pointerId;stick.setPointerCapture(pointer);drag(e)});
+  on(stick,"pointermove",drag);
+  on(stick,"lostpointercapture",clear);
+  on(stick,"pointercancel",clear);
+  function tick(time){
+    frame=requestAnimationFrame(tick);
+    const step=Math.min(.045,(time-last)/1000)*6;last=time;
+    const key=(k,a)=>Number(keys.has(k)||keys.has("arrow"+a));
+    let dx=axis[0]+key("d","right")-key("a","left"),dy=axis[1]+key("s","down")-key("w","up");
+    if(dx||dy){path=[];goal=null}
+    else if(path.length){dx=path[0].x-p.x;dy=path[0].y-p.y}
+    const d=Math.hypot(dx,dy);
+    if(path.length&&d<=step){
+      Object.assign(p,path.shift());
+      if(!path.length&&goal)return use(goal);
+    }else if(d){
+      slide(p,dx/d*step,dy/d*step,open);
+      if(Math.abs(dy)>.01)up=dy<0;
+      const t=nearest();
+      if(!t||dist(p,t)>.65)lock=false;
+      if(!path.length&&!goal&&!lock&&t&&dist(t,p)<.45)return use(t);
+    }
+    const gap=dist(p,follower);
+    if(gap>1.15)slide(follower,(p.x-follower.x)*step/gap,(p.y-follower.y)*step/gap,open);
+    if(gap>3)follower={...p};
+    const w=innerWidth,h=innerHeight;
+    scale=Math.max(w<410&&h>500?2:1,Math.floor(Math.min(w/205,h/260)));
+    const W=Math.ceil(w/scale),H=Math.ceil(h/scale);
+    if(view.width!==W||view.height!==H){view.width=W;view.height=H;ctx.imageSmoothingEnabled=false}
+    cx=Math.round(p.x*16-W/2);cy=Math.round(p.y*16-H*.54);
+    ctx.fillStyle="#121324";ctx.fillRect(0,0,W,H);
+    ctx.drawImage(layer,-512-cx,-512-cy);
+    const ms=still?1200:time;
+    hero(player,g,ms,up);
+    const sprite=(img,q,size,lift=0)=>ctx.drawImage(img,Math.round(q.x*16-cx-size/2),Math.round(q.y*16-cy-size+4-lift),size,size);
+    const companion=()=>{if(g.sanctuary.equipped){drawPet(pet,g.sanctuary.equipped,ms,{quiet:true});sprite(pet,follower,22)}};
+    if(follower.y<=p.y)companion();
+    sprite(player,p,26,still?0:g.aura?3+Math.sin(time/350):d?Math.abs(Math.sin(time/85))*2:0);
+    if(follower.y>p.y)companion();
+    el.querySelectorAll(".sign").forEach((b,i)=>{
+      const t=targets[i];
+      const offset=room?0:t.id==null?Math.sign(t.x)*(32-W*.30):Math.sign(t.x)*Math.max(0,96-W*.265);
+      b.style.left=((t.x*16-offset-cx)*scale)+"px";
+      b.style.top=(t.y*16-cy-(room?25:t.id==null?(t.x?12:36):50))*scale+"px";
+    });
+  }
+  frame=requestAnimationFrame(tick);
+  return ()=>{events.abort();clearTimeout(timer);cancelAnimationFrame(frame)};
+}

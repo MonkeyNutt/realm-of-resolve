@@ -1,3 +1,5 @@
+import {mount} from "./town.mjs";
+let stopTown, visit = {};
 import * as Sanctuary from "./sanctuary/model.mjs";
 import * as UI from "./sanctuary/ui.mjs";
 import {drawPet,valid} from "./sanctuary/display.mjs";
@@ -48,7 +50,7 @@ const rarity = (i) =>
   `<span style="color:${R.colors[i]}">${R.rarity[i]}</span>`;
 
 const town = [
-  "General Store",
+  "Item Shop",
   "Alchemy Shop",
   "Adventurer’s Guild",
   "Sanctuary",
@@ -61,7 +63,7 @@ const titles = {
   edit: "Edit activity",
   board: "Quest Board",
   dungeons: "Dungeons",
-  town: "Lantern Town",
+  town: "Ever-Eve",
   character: "Character",
   inventory: "Inventory",
   skills: "Shared skill tree",
@@ -430,8 +432,6 @@ function view() {
       return library();
     case "edit":
       return editor();
-    case "town":
-      return `<div class="town two">${list(town, (s, i) => nav(locations[i], sprite("building", i) + s))}</div>`;
     case "shop":
       return inventory(true);
     case "alchemy":
@@ -485,6 +485,15 @@ function view() {
   }
 }
 function render(keep = false) {
+  stopTown?.();
+  stopTown = null;
+  if (screen === "hub") visit = {};
+  if (screen === "town" && !question) {
+    stopTown = mount(app, visit, g, page => run("go " + page),
+      prefs.still || matchMedia("(prefers-reduced-motion: reduce)").matches);
+    music(screen, g);
+    return;
+  }
   if (!question && ["map", "battle"].includes(screen))
     screen = g.run ? (g.run.fight ? "battle" : "map") : "hub";
   let old = $(".inside")?.scrollTop || 0,
@@ -506,6 +515,7 @@ function render(keep = false) {
   paint(performance.now());
 }
 function paint(time) {
+  if (stopTown) return;
   let t =
     prefs.still || matchMedia("(prefers-reduced-motion: reduce)").matches
       ? 1200

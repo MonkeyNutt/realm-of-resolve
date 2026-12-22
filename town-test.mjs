@@ -1,0 +1,70 @@
+import assert from "node:assert/strict";
+import {route} from "./walk.mjs";
+import {start} from "./preview.mjs";
+import {promisify} from "node:util";
+import {once} from "node:events";
+import {execFile} from "node:child_process";
+import {resolve} from "node:path";
+import {tmpdir} from "node:os";
+
+assert.equal(route({x:0,y:0},{x:1,y:1},(x,y)=>x===y&&x>=0&&x<=1),null);
+assert.equal(route({x:0,y:0},{x:2,y:2},()=>true).length,2);
+const test=async()=>{
+ if(sessionStorage.testDone){
+   top.document.title=document.title=JSON.parse(localStorage.getItem("realm.guest")).game.gold<250?"PASS":"FAIL reload";
+   return;
+ }
+ const q=s=>document.querySelector(s);
+ const click=a=>q('[data-a="'+a+'"]').click();
+ const save=()=>JSON.parse(localStorage.getItem("realm.guest")).game;
+ let frame=0,pending=new Map();
+ window.requestAnimationFrame=fn=>{pending.set(++frame,fn);return frame};
+ window.cancelAnimationFrame=id=>pending.delete(id);
+ const advance=async()=>{
+   for(let j=0;j<240;j++){
+     const batch=[...pending.values()];pending.clear();
+     batch.forEach(fn=>fn(frame*42));
+     await Promise.resolve();
+   }
+ };
+ await import("./app.js");
+ click("go town");await advance();
+ const before=q(".sign").style.left;
+ document.dispatchEvent(new KeyboardEvent("keydown",{key:"d",bubbles:true}));
+ await advance();
+ document.dispatchEvent(new KeyboardEvent("keyup",{key:"d",bubbles:true}));
+ if(q(".sign").style.left===before)throw Error("keyboard");
+
+ for(let i=0;i<8;i++){
+   document.querySelectorAll(".sign")[i].click();await advance();
+   if(q("#leave").textContent!=="Exit")throw Error("entry "+i);
+   q(".sign").click();await advance();
+   if(!q(".panel"))throw Error("service "+i);
+   if(!i){click("buy 0");await advance();if(save().gold>=250)throw Error("purchase")}
+   click("back");await advance();
+   q("#leave").click();await advance();
+ }
+ q("#leave").click();await advance();
+ if(!q('[data-a="go town"]')||save().total!==750)throw Error("return");
+ sessionStorage.testDone="1";location.reload();
+};
+const mobile=async()=>{
+  if(window===top){
+    const frame=document.createElement("iframe");
+    frame.width=320;frame.height=700;frame.src=location.href;
+    document.body.replaceChildren(frame);
+    frame.onload=()=>{if(frame.contentDocument.title.startsWith("PASS")||frame.contentDocument.title.startsWith("FAIL"))document.title=frame.contentDocument.title};
+    return;
+  }
+  await test();
+};
+const source=("const test="+test.toString()+";("+mobile.toString()+")().catch(e=>top.document.title=document.title='FAIL '+e.message)");
+const server=start(0,source);
+await once(server,"listening");
+const url="http://127.0.0.1:"+server.address().port+"/realm-of-resolve/";
+const {stdout:html}=await promisify(execFile)("C:/Program Files/Google/Chrome/Application/chrome.exe",[
+ "--headless","--disable-gpu","--user-data-dir="+resolve(tmpdir(),"eve-"+Date.now()),
+ "--dump-dom","--virtual-time-budget=4000",url+"?test"
+],{windowsHide:true,encoding:"utf8",timeout:30000}).finally(()=>server.close());
+console.log(html.match(/<title>(.*?)<\/title>/)?.[1]);
+assert.ok(html.includes("<title>PASS</title>"));

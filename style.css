@@ -919,3 +919,18 @@ input[type="checkbox"] {
   .pet-preview .big { width: 64px; }
   .pet-preview { grid-template-columns: 64px minmax(0, 1fr); }
 }
+
+#eve, #eve canvas { position:absolute; inset:0; width:100%; height:100%; overflow:hidden; touch-action:none; user-select:none }
+#eve header { position:absolute; top:max(12px,env(safe-area-inset-top)); left:12px; right:12px; display:flex; justify-content:space-between; align-items:center; z-index:2; pointer-events:none }
+#eve button, #eve b, #hint:not(:empty) { background:#211d34; border:2px solid #f3be6b; box-shadow:0 0 0 2px #1e1524,0 4px #1b1224aa; color:#ffedbc; pointer-events:auto }
+#eve b { padding:8px; font:clamp(8px,2.6vw,12px) pixel; text-align:center }
+#eve .sign { position:absolute; transform:translate(-50%,-50%); min-height:30px; padding:3px 7px; background:#542e29; white-space:nowrap; font:18px body }
+#eve .sign:before { content:""; position:absolute; left:12%; top:-10px; width:76%; height:9px; border-inline:3px solid #301d21 }
+#stick,#act { position:absolute; bottom:max(20px,env(safe-area-inset-bottom)); border-radius:50%; touch-action:none; z-index:2 }
+#stick { left:20px; background:#17143399; border:3px solid #ffe3aa99; padding:24px }
+#stick i { display:block; border-radius:50%; width:36px; height:36px; background:#ffecc8aa; pointer-events:none }
+#act { right:20px; width:64px; height:64px; font:22px pixel }
+#hint { position:absolute; bottom:130px; left:50%; transform:translateX(-50%); width:min(84%,410px); text-align:center; pointer-events:none }
+#hint:not(:empty) { padding:8px }
+
+@media(max-width:430px){#eve .sign{font-size:15px;padding-inline:4px} #eve header button{font-size:11px;padding:5px}}
