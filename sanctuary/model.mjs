@@ -1,6 +1,5 @@
-// Staged separately until all consumers can read v3. No live save writes.
-import { migrate, pets } from "../rules.js";
-export const species = pets.slice(7, 25);
+import { migrate, extras, shift } from "../rules.js";
+export const species = ["Mosscap Scavenger","Cinderfang Whelp","Cavefang Direwolf","Tomb Moth","Gravekeeper Spider","Cryptbound Pegasus","Bog Bubble Slime","Mireback Toad","Venomroot Hydra","Snowpuff Hare","Rimeclaw Lynx","Glacierhorn Yeti","Coalimp","Ashen Hellhound","Infernal War Drake","Crownling Wyrm","Stormscale Drake","Elder Star Dragon"];
 export const tiers = ["Common", "Uncommon", "Rare", "Epic", "Divine"];
 export const config = {
   origins: [[100],[50,50],[25,25,50],[13,12,25,50],[6,7,12,25,50],[2,4,7,12,25,50]],
@@ -13,13 +12,25 @@ export const config = {
 const key = (id,tier) => id + "/" + tier;
 export function upgrade(input) {
   const copy = structuredClone(input);
-  if (copy.version === 3) return copy;
+  if(!copy || !Array.isArray(copy.stats) || typeof copy.name!=="string")throw Error("Invalid hero");
+  if (copy.version === 3) {
+    const s=copy.sanctuary;
+    if (!s?.owned || !Array.isArray(s.vault) || s.slots?.length!==5 ||
+        !s.progress || !Array.isArray(s.reveals)) throw Error("Invalid Sanctuary save");
+    const eggs=[...s.vault,...s.slots.filter(Boolean)];
+    if(new Set(eggs.map(e=>e.uid)).size!==eggs.length||
+       eggs.some(e=>!species[e.id]||!tiers[e.tier]||!Number.isInteger(e.uid))||
+       Object.keys(s.owned).some(k=>!/^(?:[0-9]|1[0-7])\/[0-4]$/.test(k)))
+       throw Error("Invalid Sanctuary collection");
+    if(s.equipped&&(!s.owned[s.equipped]||s.equipped.endsWith("/4")&&Math.floor(parseInt(s.equipped)/3)>copy.won))s.equipped=null;
+    return copy;
+  }
   const g = migrate(copy);
   const owned = {};
   for (const id of g.pets) if (species[id-7])
     owned[key(id-7,0)] = { imported:true, count:0, discovered:null };
   g.sanctuary ??= {
-    owned, equipped: owned[key(g.pet-7,0)] ? key(g.pet-7,0) : null,
+    owned, favorites:[], cosmetics:[], titles:[], held:[], equipped: owned[key(g.pet-7,0)] ? key(g.pet-7,0) : null,
     vault: [], slots: config.slots.map(()=>null), priority:0, misses:0,
     serial:0, dust:0, reveals:[], claims:{},
     progress:{quests:0, legendary:0, active:0, streak:0, perfect:0},
@@ -141,6 +152,89 @@ export function claim(s,index,now) {
   const dust=duplicate?config.dust[e.tier]:0;
   s.dust+=dust;
   s.slots[index]=null;
-  s.reveals.push({variant,uid:e.uid,duplicate,dust,count:record.count});
+  s.reveals.push({origin:e.origin,variant,uid:e.uid,duplicate,dust,count:record.count});
+  milestones(s);
   return variant;
+}
+
+
+export const rewards=[
+ ["Unwavering Resolve","streak",100],["Iron Discipline","streak",180],
+ ["Eternal Resolve","streak",365,2],["Beyond Mortal Limits","streak",730,17],
+ ["A Thousand Victories","quests",1000],["Relentless Pursuit","quests",2500],
+ ["Living Legend","quests",5000,5],["Mythic Resolve","quests",10000,14],
+ ["Legendary Discipline","legendary",250],["Ascendant","legendary",500,11],
+ ["Perfect Season","perfect",100],["Master of Consistency","perfect",365,16]
+];
+const repeats=[["quests",10000,2500],["streak",730,365],["legendary",500,500]];
+export function goals(s){
+ const list=rewards.slice();
+ for(const [metric,base,step] of repeats){
+   let target=base+step;
+   while(s.claims[metric+target])target+=step;
+   list.push([metric+target,metric,target]);
+ }
+ return list;
+}
+export function divine(s,name,now,rng=Math.random){
+ const goal=goals(s).find(([label])=>label===name);
+ if(!goal || s.claims[name] || s.progress.active<100 || s.progress[goal[1]]<goal[2])return false;
+ const reserved=new Set([...s.vault,...s.slots].filter(e=>e?.tier===4).map(e=>e.id));
+ const available=species.map((_,i)=>i).filter(i=>!s.owned[key(i,4)]&&!reserved.has(i));
+ const pool=available.filter(i=>!rewards.some(row=>row[3]===i));
+ const choices=pool.length?pool:available;
+ const id=available.includes(goal[3])?goal[3]:choices[Math.floor(rng()*choices.length)];
+ s.claims[name]=true;
+ if(id===undefined){s.held.push(name);return "Held for future cosmetics"}
+ s.vault.push({uid:++s.serial,origin:6,source:"achievement",tier:4,id,found:now});
+ return "Divine egg";
+}
+export const collection=[
+ ["variants",1,"Companion Keeper"],["variants",5,"Forest Sanctuary",22],
+ ["variants",10,"Wandering Fireflies",23],["species",18,"Beastmaster"],
+ ["variants",25,"Enchanted Garden",24],["variants",45,"Arcane Constellations",25],
+ ["variants",60,"Ancient Sanctuary",26],["variants",75,"Master Collector"],
+ ["divine",18,"Keeper of the Celestials"],["variants",90,"Eternal Menagerie",27]
+];
+export function totals(s){
+ const ids=Object.keys(s.owned).filter(k=>s.owned[k].count>0);
+ return {variants:ids.length,species:new Set(ids.map(k=>k.split("/")[0])).size,
+  divine:ids.filter(k=>k.endsWith("/4")).length};
+}
+function milestones(s){
+ const t=totals(s);
+ for(const [metric,num,label,item] of collection)if(t[metric]>=num){
+  if(item!==undefined&&!s.cosmetics.includes(item))s.cosmetics.push(item);
+  if((item===undefined||item===27)&&!s.titles.includes(label))s.titles.push(label);
+ }
+}
+export function completed(g,diff,id,now){
+ const s=g.sanctuary,p=s.progress;
+ p.quests++;
+ if(diff===3)p.legendary++;
+ if(!p.last || p.last<g.day){p.active++;p.last=g.day}
+ if(s.day!==g.day)s.done=[];
+ reduce(s,g.day,id,diff,now);
+ s.done??=[];
+ if(!s.done.includes(id))s.done.push(id);
+ if(s.done.length===3){
+   p.chain=p.chainDay===shift(g.day,-1)?p.chain+1:1;
+   p.chainDay=g.day;p.streak=Math.max(p.streak,p.chain);
+ }
+ const scheduled=[...g.board,...extras(g)];
+ if(p.perfectDay!==g.day && scheduled.length && scheduled.every(q=>s.done.includes(q.id))){
+   p.perfectDay=g.day;p.perfect++;
+ }
+}
+export function equip(g,k){
+ const s=g.sanctuary;
+ if(k===s.equipped){s.equipped=null;return true}
+ if(!s.owned[k]||k.endsWith("/4")&&Math.floor(Number(k.split("/")[0])/3)>g.won)return false;
+ s.equipped=k;
+ return true;
+}
+export function showcase(g){
+ const s=g.sanctuary;
+ if(!s.equipped)return null;
+ return {variant:s.equipped,background:s.bg??null,effect:s.fx??null};
 }

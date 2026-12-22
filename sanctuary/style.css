@@ -1,0 +1,41 @@
+.san,.ceremony{min-width:0;overflow-wrap:anywhere}
+.san header,.ceremony,.showcase,.plinth{background:radial-gradient(ellipse at bottom,#51407155,transparent 70%),linear-gradient(#16152c,#28264b);text-align:center;border:1px solid #726395;border-radius:10px;padding:10px}
+.san header{background:linear-gradient(#100e23ab,#100e23bb),repeating-linear-gradient(90deg,#635178 0 12px,#393356 12px 25px);box-shadow:inset 0 -3px #877349}
+.snav,.species,.sgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:9px 0}
+.sgrid{grid-template-columns:repeat(auto-fit,minmax(min(125px,100%),1fr))}
+.san button,.ceremony button{white-space:normal;min-width:0;overflow-wrap:anywhere;max-width:100%;padding:7px;font-size:15px;min-height:42px}
+.san small,.san canvas,.ceremony canvas{display:block;margin:4px auto;max-width:100%}
+.san canvas,.ceremony canvas{image-rendering:pixelated}
+.scard{border:1px solid #504569;border-bottom:3px solid #806346;background:#121428c9;border-radius:8px;padding:10px;margin:7px 0;min-width:0}
+.sgrid .scard{text-align:center}
+.srow{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px;margin:7px 0}
+.san h3{color:#ffdb95;margin:16px 0 6px}
+.san .unseen{filter:brightness(0) opacity(.65)}
+.san .unseen.celestial{filter:brightness(0) drop-shadow(0 0 3px gold)}
+.san .showcase button{background:none;border:none;box-shadow:none}
+.showcase canvas,.ceremony [data-variant]{width:192px;height:auto}
+.san .expanded{position:fixed;inset:0;z-index:40;display:grid;place-items:center}
+.san .expanded canvas{width:min(80vw,70vh,576px)}
+.san progress{width:100%;accent-color:#edbc6c}
+[data-egg]{width:80px;border:2px solid;border-radius:40%}
+.plinth{background:radial-gradient(ellipse 70px 10px at 50% 88%,#ffc477,#735093 75%,transparent 80%),linear-gradient(#151326,#252745)}
+.ceremony{min-height:300px;border-color:var(--r);display:grid;justify-items:center;align-content:center}
+.burst{display:grid;place-items:center;height:225px;background:radial-gradient(circle,var(--r),transparent 65%);width:100%;opacity:calc(.65 + var(--power)*.35)}
+.burst button{background:transparent;border:0}
+.burst canvas{width:128px;box-shadow:0 0 calc(var(--power)*40px) var(--r)}
+.burst [data-variant]{display:none}
+.burst.cracked button{display:none}
+.burst.cracked [data-variant]{display:block;filter:brightness(0)}
+@media(max-width:400px){.san button{padding:5px 2px;font-size:13px}.snav,.species{gap:3px}}
+
+
+.san header{display:flex;align-items:center;justify-content:center;gap:10px;background:radial-gradient(ellipse at left,#504281,#19192e 75%);text-align:left}
+.san header canvas{width:60px;flex:none;margin:0}
+.san .primary b{background:#202338;padding:2px;border-radius:3px}
+.san .sgrid .scard:has([data-egg]){background:linear-gradient(0deg,#604435 5px,#281e2d 6px,#302644 100%);box-shadow:0 3px #986e49}
+.burst{position:relative}
+.burst i{width:6px;height:9px;position:absolute;pointer-events:none;background:var(--r);clip-path:polygon(50% 0,100% 60%,60% 100%,0 70%);opacity:0}
+.burst.splitting i{opacity:1;transform:rotate(var(--angle)) translateY(calc(180px * var(--power) - 50px))}
+.burst.cracked i{box-shadow:0 0 16px var(--r)}
+.ceremony{box-shadow:inset 0 0 30px #161424,inset 0 0 45px var(--r)}
+@media (max-width:360px){.san header canvas{width:40px}.san header b{font-size:15px}}

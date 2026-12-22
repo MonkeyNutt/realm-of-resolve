@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import * as S from "./model.mjs";
 import * as D from "../dungeon.js";
 import {fresh} from "../rules.js";
-import {render} from "./art.mjs";
+import {render,artKey} from "./art.mjs";
 const old={...fresh(),pets:[0,6,7,7,24],pet:24,eggs:11,dust:99,total:123,run:{items:[42],pets:[10],eggs:8}};
 for(const version of [1,2]){
   const g=S.upgrade({...old,version});
@@ -65,7 +65,7 @@ for(const tile of ["?","$"]){
 }
 for(const size of [48,96]){
   const sprites=new Set();
-  for(const name of ["wolf","elder","mosscap"])for(let i=0;i<5;i++){
+  for(const name of S.species.map((_,i)=>artKey(i)))for(let i=0;i<5;i++){
     const bytes=render(name,i,size);
     assert.equal(bytes.length,size*size*4);
     assert(bytes.some(v=>v));
@@ -73,6 +73,6 @@ for(const size of [48,96]){
     sprites.add(Buffer.from(bytes).toString("base64"));
     assert.notDeepEqual(bytes,render(name,i,size,1,1));
   }
-  assert.equal(sprites.size,15);
+  assert.equal(sprites.size,90);
 }
-console.log("PASS: migration fixtures, drop tables, pity, wall, protection, timers, loot and 30 sprite renders");
+console.log("PASS: migration fixtures, drop tables, pity, wall, protection, timers, loot and 180 sprite renders");

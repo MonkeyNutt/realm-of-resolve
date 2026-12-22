@@ -1,10 +1,23 @@
+import {now,resumeClock} from "./sanctuary/time.mjs";
 import {remote,copySyncKey} from "./remote.js";export {copySyncKey};
-import { migrate } from "./rules.js";
+import { upgrade, showcase } from "./sanctuary/model.mjs";
+function prepare(key,record){
+  if(!record?.game)return record;
+  const game=upgrade(record.game);
+  if(record.game.version!==3){
+    const backup=key+".pre-sanctuary."+String(record.rev??0)+"."+String(record.stamp??"import");
+    if(!localStorage.getItem(backup))localStorage.setItem(backup,JSON.stringify(record));
+  }
+  game.companion=showcase(game);
+  return {...record,game};
+}
 export const owner = localStorage.getItem("owner") || "";
 const slot = "realm." + (owner || "guest");
 export const read = () => JSON.parse(localStorage.getItem(slot) || "null");
-const initial = read();
-export let game = initial?.game ? migrate(initial.game) : null,
+const initial = prepare(slot,read());
+resumeClock(initial?.game?.sanctuary);
+if(initial?.game && read().game.version!==3)localStorage.setItem(slot,JSON.stringify(initial));
+export let game = initial?.game ? initial.game : null,
   status = owner ? "Connecting" : "Local guest",
   conflict = null;
 let rev = initial?.rev || 0,
@@ -20,6 +33,8 @@ export function store(g) {
     location.reload();
     throw Error("Save changed in another tab.");
   }
+  g.sanctuary.lastSeen=now();
+  g.companion=showcase(g);
   game = g;
   serial++;
   dirty = !!owner;
@@ -48,7 +63,13 @@ export async function sync() {
     } else {
       let data = await api("load", { rev });
       if (data.rev !== rev && s === stamp && read()?.stamp === stamp) {
-        game = data.game;
+        if(game?.version===3 && data.game?.version!==3){
+          conflict=data;
+          status="Conflict";
+          window.dispatchEvent(new Event("conflict"));
+          return;
+        }
+        game = prepare(slot,data).game;
         rev = data.rev;
         persist();
         location.reload();
@@ -80,17 +101,20 @@ export async function switchUser(action, user, password) {
   let data = await api(action, { user, password }),
     k = "realm." + data.owner;
   let old = JSON.parse(localStorage.getItem(k) || "null");
-  if (!old?.dirty)
+  if (!old?.dirty && !(old?.game?.version===3 && data.game?.version!==3))
     localStorage.setItem(
       k,
-      JSON.stringify({ ...data, stamp: crypto.randomUUID(), dirty: false }),
+      JSON.stringify({ ...prepare(k,data), stamp: crypto.randomUUID(), dirty: false }),
     );
   localStorage.setItem("owner", data.owner);
   location.reload();
 }
 export function resolve(local) {
   rev = conflict.rev;
-  if (!local) game = conflict.game;
+  if (!local) {
+    localStorage.setItem(slot+".before-conflict."+stamp,JSON.stringify(read()));
+    game = prepare(slot,conflict).game;
+  }
   conflict = null;
   dirty = local;
   persist();

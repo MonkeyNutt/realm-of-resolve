@@ -187,6 +187,7 @@ export function finish(g, result) {
   let r = g.run;
   if (!r) return "";
   if (result === "bank" && !ready(r)) return "";
+  const hadProtected = !!r.safeEgg;
   if (g.sanctuary) Sanctuary.settle(g.sanctuary,r,result);
   g.run = null;
   if (result !== "bank") {
@@ -195,7 +196,7 @@ export function finish(g, result) {
     g.gold -= loss;
     return (
       (result === "death" ? "Defeated. −" + loss + " gold." : "Retreated.") +
-      " Run loot lost."
+      (hadProtected ? " Protected egg kept. Other loot lost." : " Run loot lost.")
     );
   }
   g.gold += r.gold;

@@ -1,3 +1,7 @@
+import * as Sanctuary from "./sanctuary/model.mjs";
+import * as UI from "./sanctuary/ui.mjs";
+import {drawPet,valid} from "./sanctuary/display.mjs";
+import {now} from "./sanctuary/time.mjs";
 import * as R from "./rules.js";
 import * as D from "./dungeon.js";
 import * as A from "./art.js";
@@ -6,7 +10,7 @@ import { music, unlock, fx, prefs } from "./audio.js";
 const $ = (s) => document.querySelector(s),
   app = $("#app"),
   bg = $("#forest");
-let g = S.game || R.fresh(),
+let g = S.game || Sanctuary.upgrade(R.fresh()),
   screen = g.name ? "hub" : "create",
   history = [],
   busy = false,
@@ -19,7 +23,7 @@ let g = S.game || R.fresh(),
   slot = 0,
   cast = "",
   question = null,
-  openPet = -1;
+  previousReady = false;
 const esc = (s) =>
   String(s ?? "")
     .replaceAll("&", "&amp;")
@@ -47,7 +51,7 @@ const town = [
   "General Store",
   "Alchemy Shop",
   "Adventurer’s Guild",
-  "Pet Shop",
+  "Sanctuary",
   "Personal House",
   "Hall of Heroes",
 ];
@@ -61,7 +65,7 @@ const titles = {
   character: "Character",
   inventory: "Inventory",
   skills: "Shared skill tree",
-  pets: "Companions",
+  pets: "Sanctuary",
   journal: "Journal",
   records: "Statistics",
   bestiary: "Bestiary",
@@ -127,9 +131,9 @@ function hub() {
 ${hot("dungeons", r ? "Resume" : "Dungeons", "left", "violet")}
 ${hot("town", "Town", "right", "blue")}
 ${hot("board", "Quest Board", "low left", "", `<sup>${Math.min(3, g.done.length)}/3${g.curse ? " · Curse" : ""}</sup>`)}
-${hot("pets", "Pets", "low right")}
-${sprite("pet", g.pet, "petBoard")}
-${nav("character", sprite() + `<span class="name">${esc(g.name)} · Lv.${g.lv}</span>` + (g.pet >= 0 ? sprite("pet", g.pet, "petHere") : ""), "hot centerHero")}
+${hot("pets", UI.ready(g.sanctuary) ? "Hatch!" : "Sanctuary", "low right")}
+${sprite("pet", 0, "petBoard")}
+${nav("character", sprite() + `<span class="name">${esc(g.name)} · Lv.${g.lv}</span>` + (g.sanctuary.equipped ? sprite("pet", 0, "petHere") : ""), "hot centerHero")}
 <nav class="tabs">${list(["character", "inventory", "skills", "friends", "journal", "settings"], (s, i) => nav(s, icon(4 + i) + (s === "skills" ? "Skills" : titles[s])))}</nav>`;
 }
 function quests() {
@@ -191,9 +195,10 @@ function explore() {
   return `<div class="bar"><b>${D.worlds[r.world][0]} · ${r.floor}/5</b><span>HP ${r.hp}/${p.hp} · MP ${r.mp}</span></div>
 <canvas class="map" width="176" height="144" aria-label="Dungeon. Move with arrow keys or the directional pad."></canvas>
 <div class="bar"><small>${r.gold} gold · ${r.items.length} gear · ${r.xp} XP · ${r.finds?.length || 0} eggs</small>${btn("drink", "Heal ×" + g.potions, "", !g.potions || r.hp >= p.hp)}</div>
+${(r.finds||[]).map(e=>btn("protect "+e.uid,rarity(e.tier)+(r.safeEgg===e.uid?" · Protected":" · Protect"),"",r.safeEgg===e.uid)).join("")}
 ${D.ready(r) ? row(btn("bank", r.floor === 5 ? "Claim victory" : "Extract loot", "primary") + (r.floor < 5 ? btn("next", "Next floor", "good") : "")) : ""}
 <div class="pad"><span></span>${btn("move -17", "▲")}<span></span>${btn("move -1", "◀") + btn("move 0", "Wait") + btn("move 1", "▶")}<span></span>${btn("move 17", "▼")}</div>
-<small>${esc(r.logs[0])} · Gold lines mark stairs. Cracks hide loot. Red spikes hurt. ${r.floor === 5 ? "Defeat the boss to exit." : ""}</small>`;
+<small>${esc(r.logs[0])} · Gold lines mark stairs. Move into a glinting wall to search. One egg survives retreat. Red spikes hurt. ${r.floor === 5 ? "Defeat the boss to exit." : ""}</small>`;
 }
 function battle() {
   let r = g.run,
@@ -282,17 +287,6 @@ ${
 <h3>${shop ? "Sell from bag" : "Bag"} · ${g.gear.length}</h3>
 <div>${list(g.gear, (it, i) => card(`${itemInfo(it)}${!shop && g.worn[it.slot] ? "<p>Equipped · " + itemInfo(g.worn[it.slot]) + "</p>" : ""}${row(shop ? btn("sell " + i, "Sell · " + sell(it)) : btn("wear " + i, "Equip", "good", it.lv > g.lv || !!g.run?.fight) + btn("up " + i, "Upgrade · " + cost(it)))}`)) || "Extract dungeon loot to fill your bag."}</div>`;
 }
-function collection() {
-  const view = openPet >= 0 ? openPet : g.pet,
-    source = i => {
-      const world = D.worlds[R.petThemes[i - 7]];
-      return world[0] + " · " + (R.tiers[i] === 2 ? world[4] + " (60%)" : "Regular enemies (7%)") + " or egg";
-    };
-  return `<div class="line pet-preview">${sprite("pet", view, "big")}<div class="grow">${R.pets[view] || "No companion"}${view >= 7 ? ` · ${rarity(R.tiers[view])}<br><small>${source(view)} · ${R.petDescriptions[view - 7]}</small>` : ""}<br>${g.eggs} eggs · ${g.dust} dust<br><small>Duplicates give 5 dust. Pets are cosmetic.</small></div></div>
-${row(btn("hatch", "Hatch egg", "primary", !g.eggs) + btn("hat", g.hat ? "Toggle crown" : "Crown · 5 dust", "", !g.hat && g.dust < 5))}
-<small>Bank your run to keep dungeon pets. Egg odds · 60% Common, 28% Uncommon, 10% Rare, 2% Epic. Divine pets only come from real life.</small>
-<div>${list(R.pets, (name, i) => card(`<div class="line pet-row">${sprite("pet", i, g.pets.includes(i) ? "tiny" : "tiny locked")}<div class="grow">${name} · ${rarity(R.tiers[i])}${g.pets.includes(i) ? "" : " · Locked"}<br><small>${i >= 7 ? `${source(i)} · ${R.petDescriptions[i - 7]}` : i === 6 ? "100-day streak" : "Enemy drop or egg"}</small></div>${btn("peek " + i, "View")}${g.pets.includes(i) ? btn("pet " + i, g.pet === i ? "Hide" : "Equip", "good") : ""}</div>`))}</div>`;
-}
 function hall() {
   return `<p>Best streak ${g.best} · Deepest floor ${g.depth} · Campaign ${g.won}/6</p>
 <h3>Titles earned</h3>${row(
@@ -307,7 +301,7 @@ function hall() {
       [14, "15% stat XP"],
       [30, "20% stat XP"],
       [60, "Golden cape"],
-      [100, "Divine Sun phoenix"],
+      [100, "Unwavering Resolve · see Shrine"],
       [365, "Solar aura"],
     ],
     ([n, text]) =>
@@ -352,7 +346,7 @@ async function refresh() {
 }
 function profile(v) {
   if (!v) return "Sync your hero first.";
-  return `<div class="line">${sprite("friend", 0, "big")}<div class="grow"><b>${esc(v.name)}</b><br>${R.classes[v.role][0]} ${v.lv ? "Lv." + v.lv : ""}<br>${esc(v.title)}${v.pet >= 0 ? sprite("friendPet", v.pet, "tiny") + R.pets[v.pet] : ""}</div></div>
+  return `<div class="line">${sprite("friend", 0, "big")}<div class="grow"><b>${esc(v.name)}</b><br>${R.classes[v.role][0]} ${v.lv ? "Lv." + v.lv : ""}<br>${esc(v.title)}${valid(v.companion?.variant) ? sprite("friendPet",0,"tiny")+Sanctuary.species[parseInt(v.companion.variant)]+" · "+rarity(Number(v.companion.variant.split("/")[1])) : ""}</div></div>
 ${v.streak != null ? card("Streak · " + v.streak + " days") : ""}
 ${v.lv ? card("Deepest floor " + v.depth + " · " + v.won + "/6 regions · " + v.bosses + " bosses<br>" + v.achievements.join(" · ")) : ""}
 ${v.stats ? card(v.stats.map((s, i) => R.stats[i] + " " + s.lv).join(" · ")) : ""}
@@ -446,9 +440,9 @@ function view() {
       return guild();
     case "petShop":
     case "pets":
-      return collection();
+      return UI.page(g);
     case "house":
-      return `<p>Tap a spot to cycle decorations.</p><div class="three town">${list(g.room, (v, i) => btn("decorate " + i, v ? sprite(v === 1 ? "hero" : v === 2 ? "building" : "pet", v === 2 ? 4 : v - 3) : "·"))}</div>`;
+      return `<p>Tap a spot to cycle decorations.</p><div class="three town">${list(g.room, (v, i) => btn("decorate " + i, v ? sprite(v === 1 ? "hero" : "building", v === 2 ? 4 : Math.max(0,v - 3)%6) : "·"))}</div>`;
     case "hall":
       return hall();
     case "inventory":
@@ -474,7 +468,7 @@ function view() {
       );
     case "records":
       return (
-        `<p>${g.total} quests · ${g.kills.reduce((a, b) => a + b, 0)} monsters · ${g.pets.length}/${R.pets.length} pets</p>` +
+        `<p>${g.total} quests · ${g.kills.reduce((a, b) => a + b, 0)} monsters · ${Object.keys(g.sanctuary.owned).length}/90 pets</p>` +
         list(g.counts, (n, i) => R.stats[i] + " · " + n + bar(n, g.total || 1))
       );
     case "bestiary":
@@ -533,7 +527,12 @@ function paint(time) {
       id = el.getAttribute("data-id"),
       i = Number(id),
       other = selected || social?.self;
-    if (type === "class") A.hero(el, { ...g, role: i, worn: {} }, t);
+    if (type === "pet") drawPet(el,g.sanctuary.equipped,t,g.sanctuary);
+    else if (type === "friendPet") {
+      const pet=other?.companion;
+      drawPet(el,pet?.variant,t,{bg:pet?.background,fx:pet?.effect,quiet:g.sanctuary.quiet});
+    }
+    else if (type === "class") A.hero(el, { ...g, role: i, worn: {} }, t);
     else if (type === "building") A.building(el, i);
     else if (type === "avatar") A.hero(el, social.list[i].profile, t);
     else if (type === "friend") A.hero(el, other, t);
@@ -544,9 +543,13 @@ function paint(time) {
         i,
         t,
         type === "monster",
-        type === "friendPet" ? other?.wearHat : type === "pet" && g.wearHat,
+
       );
   });
+  if (!question && ["petShop","pets"].includes(screen)) UI.paint(g,t,render,save,t===1200);
+  if (screen==="hub" && UI.ready(g.sanctuary)!==previousReady) {
+    previousReady=UI.ready(g.sanctuary);render();return;
+  }
   if ($(".map") && g.run) A.mapArt($(".map"), g, t);
   if ($(".stage") && g.run) A.arena($(".stage canvas"), g, t);
 }
@@ -617,9 +620,17 @@ async function fight(n) {
       await pause(580);
     } else fx("win");
   }
-  if (out.msg) toast(out.msg);
+  if (out.msg) {toast(out.msg);celebrate(out.msg)}
   cast = "";
   render();
+}
+function celebrate(message){
+  const tier=R.rarity.findIndex(t=>message.includes(t+" egg"));
+  if(tier<2)return;
+  fx(["","","portal","level","divine"][tier]);
+  const notice=$("#notice");
+  if(!prefs.still&&!matchMedia("(prefers-reduced-motion: reduce)").matches)
+    notice.animate([{boxShadow:"0 0 4px "+R.colors[tier]},{boxShadow:"0 0 45px 6px "+R.colors[tier]},{boxShadow:"none"}],1100);
 }
 async function handle(action) {
   let [a, b] = action.split(" "),
@@ -638,7 +649,7 @@ async function handle(action) {
   switch (a) {
     case "go":
       if (["town", "dungeons"].includes(b)) fx("portal");
-      if (b === "pets" || b === "petShop") openPet = -1;
+      if (b === "pets" || b === "petShop") UI.reset();
       go(b);
       return;
     case "skin":
@@ -700,6 +711,7 @@ async function handle(action) {
         `<p>${esc(r.q.name)} · ${esc(r.q.target)}</p><b>+${r.x} ${R.stats[r.q.stat]} XP · +${r.e} energy</b>${r.over ? '<p class="warn">' + r.over + " energy over the cap will be lost.</p>" : ""}`,
         () => {
           if (R.claim(g, n, day)) {
+            Sanctuary.completed(g,r.q.diff,n,now());
             save();
             fx("quest");
             toast(R.stats[r.q.stat] + " +" + r.x + " XP");
@@ -727,7 +739,7 @@ async function handle(action) {
     case "retreat":
       confirmBox(
         "Retreat?",
-        "Leave all run loot and XP behind. Your starting gold is safe.",
+        "Leave unprotected loot and XP behind. Your protected egg and starting gold are safe.",
         () => {
           toast(D.finish(g, "retreat"));
           save();
@@ -737,7 +749,7 @@ async function handle(action) {
       return;
     case "move": {
       let msg = D.move(g, n);
-      if (msg) toast(msg);
+      if (msg) {toast(msg);celebrate(msg)}
       fx(msg === "Battle" ? "portal" : msg ? "chest" : "step");
       break;
     }
@@ -841,37 +853,14 @@ async function handle(action) {
         g.herbs += 1 + Math.floor(g.stats[6].lv / 3);
       }
       break;
-    case "peek":
-      openPet = n;
-      render();
+    case "san":
+      UI.act(g,b,{render,save,toast:msg=>{toast(msg);celebrate(msg)},confirmBox});
       return;
-    case "pet":
-      if (g.pets.includes(n)) g.pet = g.pet === n ? -1 : n;
-      openPet = -1;
-      break;
-    case "hat":
-      if (!g.hat && g.dust >= 5) {
-        g.hat = true;
-        g.dust -= 5;
-      }
-      if (g.hat) g.wearHat = !g.wearHat;
-      break;
-    case "hatch":
-      if (g.eggs) {
-        g.eggs--;
-        openPet = R.hatch(Math.random());
-        R.givePet(g, openPet);
-        save();
-        fx("hatch");
-        let el = $(".big");
-        el.dataset.id = "-1";
-        el.classList.add("lunge", "blast");
-        await pause(600);
-        toast("Hatched " + R.pets[openPet]);
-      }
+    case "protect":
+      Sanctuary.protect(g.run,n);
       break;
     case "title":
-      g.title = b;
+      g.title = action.slice(6);
       break;
     case "cloak":
     case "aura":
@@ -899,7 +888,7 @@ async function handle(action) {
         "Import guest?",
         "Copy this browser’s guest hero to your empty account.",
         () => {
-          g = R.migrate(JSON.parse(localStorage.getItem("realm.guest")).game);
+          g = Sanctuary.upgrade(JSON.parse(localStorage.getItem("realm.guest")).game);
           save();
           go("hub");
         },

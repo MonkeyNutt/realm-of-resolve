@@ -33,33 +33,7 @@ export const classes = [
   ["Monk", "+6 armor, +8% dodge", { 2: 15, 4: 15 }],
   ["Bard", "+25% battle gold", { 6: 10, 3: 5 }],
 ];
-export const pets = [
-    "Sprout slime",
-    "Dusk bat",
-    "Ember fox",
-    "Cloud owl",
-    "Frost wyrm",
-    "Moon wisp",
-    "Sun phoenix",
-
-    "Mosscap Scavenger", "Cinderfang Whelp", "Cavefang Direwolf",
-    "Tomb Moth", "Gravekeeper Spider", "Cryptbound Pegasus",
-    "Bog Bubble Slime", "Mireback Toad", "Venomroot Hydra",
-    "Snowpuff Hare", "Rimeclaw Lynx", "Glacierhorn Yeti",
-    "Coalimp", "Ashen Hellhound", "Infernal War Drake",
-    "Crownling Wyrm", "Stormscale Drake", "Elder Star Dragon",
-  ],
-  petDescriptions = [
-    "A cheerful cave mushroom critter clutching a stolen goblin trinket.", "A scrappy little cave dragon with warm markings and a faint ember glow.", "A broad-shouldered mossy direwolf with pale eyes and a chipped blade charm.",
-    "A pale moth with skull-like wing markings and a soft ghostly glow.", "A compact dark spider with a bone-white abdomen and dangling charms.", "A solemn skeletal pegasus with a spectral mane and violet-blue magic.",
-    "A friendly translucent slime with bubbles and a tiny reed sprout.", "A sturdy swamp toad with toxic spots and a comically grumpy face.", "A fearsome three-headed hydra with poisonous frills and bright venom accents.",
-    "A round snow hare with icy ear tips and a little frost sparkle.", "An alert blue-white lynx with icicle tufts and glowing paws.", "A powerful blue-gray yeti with crystalline horns and drifting snow.",
-    "A mischievous charcoal imp with oversized ears and a small flame tail.", "A lean hound with ember cracks in its dark armored hide.", "A heavily scaled war drake with molten seams and folded wings.",
-    "A tiny gold dragon with a crown-shaped crest.", "A sleek teal dragon with lightning horns and storm markings.", "A majestic indigo dragon with star-like scales and a luminous mane.",
-  ],
-  tiers = pets.map((_, i) => i < 7 ? [0, 0, 1, 1, 2, 3, 4][i] : (i - 7) % 3),
-  petThemes = Array.from({ length: 18 }, (_, i) => Math.floor(i / 3)),
-  rarity = ["Common", "Uncommon", "Rare", "Epic", "Divine"],
+export const rarity = ["Common", "Uncommon", "Rare", "Epic", "Divine"],
   colors = ["#fff8e0", "#86ee82", "#71c5ff", "#dc96ff", "#ffab52"];
 export const slots = [
   "Helmet",
@@ -287,21 +261,6 @@ export function claim(g, id, date) {
 }
 export const unlocked = (g, i) =>
   Object.entries(classes[i][2]).every(([s, v]) => g.stats[s].lv >= v);
-export function givePet(g, i, achievement = false) {
-  if (!pets[i] || (i === 6 && (!achievement || !g.awards.includes(100))))
-    return false;
-  if (g.pets.includes(i)) g.dust += 5;
-  else {
-    g.pets.push(i);
-    if (g.pet < 0) g.pet = i;
-  }
-  return true;
-}
-export function hatch(r) {
-  const tier = r < 0.6 ? 0 : r < 0.88 ? 1 : r < 0.98 ? 2 : 3,
-    pool = pets.map((_, i) => i).filter((i) => tiers[i] === tier && i !== 6);
-  return pool[Math.floor(((r * 997) % 1) * pool.length)] ?? 0;
-}
 export function derived(g) {
   const s = g.stats.map((a) => a.lv),
     sets = {};
@@ -345,11 +304,12 @@ export const price = (g, value) => Math.ceil(value * (1 - derived(g).discount));
 export const achievements = (g) =>
   [
     "Wayfarer",
+    ...(g.sanctuary?.titles || []),
     g.total >= 1 && "Oathkeeper",
     g.best >= 7 && "Steadfast",
     g.depth >= 1 && "Delver",
     g.won >= 1 && "Kingslayer",
     g.won === 6 && "Realm Guardian",
-    g.pets.length >= 3 && "Beastfriend",
+    (g.sanctuary ? Object.keys(g.sanctuary.owned).length : g.pets.length) >= 3 && "Beastfriend",
     g.best >= 100 && "Sunborn",
   ].filter(Boolean);
