@@ -1,0 +1,54 @@
+#steps{position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;background:transparent;border:none;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));color:#fff4d3;overflow:hidden}
+#steps[open]{display:grid;place-items:center}
+#steps::backdrop{background:#05071bc7}
+#steps:has(.beacon:not([hidden]))::backdrop{background:transparent}
+#steps .lesson{position:relative;z-index:2;background:linear-gradient(145deg,#29244d,#14162f 65%);border:2px solid #ffd77e;box-shadow:0 0 0 3px #0c0c28,0 0 0 5px #ae7540,0 10px 20px #04051a99;display:flex;flex-direction:column;gap:10px;padding:16px;width:min(100%,470px);max-height:calc(100dvh - 46px);overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere}
+#steps .lesson>*{flex-shrink:0}
+#steps header,#steps .intro{display:flex;gap:10px;align-items:center}
+#steps header{justify-content:space-between;border-bottom:1px solid #5d5280;padding-bottom:8px}
+#steps strong{font:12px pixel;color:#ffdb88}
+#steps .stars{display:flex;align-items:center;gap:5px}
+#steps .stars i{display:block;width:6px;height:6px;background:#655c89;transform:rotate(45deg)}
+#steps .stars .lit{background:#ffe4a0;box-shadow:0 0 6px #ffc245}
+#steps canvas{width:65px;flex:none;border:2px solid #7062a4;background:#100f2d}
+#steps h2{font-size:14px;line-height:1.45}
+#steps em{color:#80f5dd}
+#steps button,#steps select,#steps input{font:inherit;padding:8px;min-height:42px}
+#steps button{background:#29294c;border:2px solid #645c91;box-shadow:inset 0 -3px #131534}
+#steps header button{white-space:nowrap;flex:none;padding:4px 9px;min-height:36px}
+#steps button.forward{background:#205559;border-color:#67dace;box-shadow:inset 0 -3px #15313e}
+#steps button:focus-visible,#steps input:focus-visible,#steps select:focus-visible{outline:2px solid #fff2ac;outline-offset:2px}
+#steps .interests{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#steps .interests button:last-child{grid-column:span 2}
+#steps button[aria-pressed=true]{border-color:#fbcc78;color:#ffe6a3;background:#493857}
+#steps button[aria-pressed=true]:before{content:"◆ ";color:#ffe6a3}
+#steps .sample,#steps details{padding:10px;background:#0d1029;border:1px solid #534c77}
+#steps details p{margin-top:8px}
+#steps #suggest button{width:100%;margin-top:6px}
+#steps summary{cursor:pointer;color:#8ef8e8}
+#steps label{display:grid;gap:4px}
+#steps .meter{margin-top:8px}
+#steps .meter .gain{background:#ffcf64;width:100%}
+#steps:not(.quiet) .gain{animation:trainingGain .8s ease-out}
+@keyframes trainingGain{from{width:90%}}
+#steps button.beacon{position:fixed;min-height:0;padding:0;background:transparent;border:0;outline:3px solid #ffdb79;outline-offset:3px;box-shadow:0 0 0 200vmax #060822c9;z-index:1;transform:none}
+#steps:not(.quiet) .beacon{animation:guideRing 1.5s ease-in-out infinite alternate}
+#steps .beacon .pointer{position:absolute;top:50%;left:calc(100% + 7px);width:50px;transform:translateY(-50%) scaleX(-1);background:transparent;border:0;filter:drop-shadow(0 0 6px #69ddd680);pointer-events:none}
+#steps .pointer[hidden]{display:none}
+#steps:not(.quiet) .pointer{animation:floatToSign .6s ease-out}
+@keyframes floatToSign{from{opacity:0;translate:28px -20px}}
+@keyframes guideRing{to{outline-color:#fffad1;outline-offset:6px}}
+@media(max-width:440px),(max-height:600px){
+ #steps .lesson{padding:10px;gap:7px;font-size:18px}
+ #steps strong{font-size:9px}
+ #steps header{gap:5px}
+ #steps .stars{gap:4px}
+ #steps .stars i{width:4px;height:4px}
+ #steps h2{font-size:12px}
+ #steps canvas{width:50px}
+ #steps button{padding:6px}
+}
+@media(max-height:445px){
+ #steps:has(.beacon) .intro{display:none}
+ #steps:has(.beacon) .lesson{gap:4px;padding:6px}
+}

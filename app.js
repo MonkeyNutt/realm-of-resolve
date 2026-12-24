@@ -167,6 +167,18 @@ async function startOpening(replay=false,gallery=false){
     toast("Opening unavailable. You can continue or retry from Settings.");
   }
 }
+const pendingSteps=()=>g.awakening?.status==="active"&&g.awakening.checkpoint!=="firstLight";
+async function startSteps(mode){
+  const origin=screen;
+  try{
+    const {firstSteps}=await import("./first-steps.mjs");
+    if(screen!==origin||$("#steps")||question||S.conflict)return;
+    firstSteps({g,mode,go,save:()=>S.store(g),questFields,esc,checkDate});
+  }catch(error){
+    console.error(error);
+    toast("First Steps unavailable. Try again from Settings.");
+  }
+}
 function create() {
   return `<div class="entry"><h1 class="logo">REALM <span>of</span><br>RESOLVE</h1><div class="panel create"><div class="head"><h2>Choose your hero</h2>${nav("account", S.owner ? "Account" : "Cloud saves")}</div><div class="inside stack">
 ${S.owner && localStorage.getItem("realm.guest") ? btn("import", "Bring my guest hero into this account", "good") : ""}
@@ -218,6 +230,15 @@ ${!g.day ? btn("launch", "Enter the forest", "action") : "<small>Your existing b
 ${btn("new", "+ Add an activity", "good")}
 <div>${list(g.templates, (q) => card(`<div class="line"><div class="grow">${esc(q.name)} · ${esc(q.target)}<br><small>${R.stats[q.stat]} · ${R.difficulty[q.diff]} · ${q.once || [..."SMTWTFS"].map((d, i) => (q.days.includes(i) ? d : "–")).join("")}</small></div>${btn("toggle " + q.id, q.on ? "On" : "Off", q.on ? "good" : "off")}${btn("edit " + q.id, "Edit")}</div>`))}</div>`;
 }
+function questFields(q) {
+  return `<label>Activity<input maxlength="54" id="activity" value="${esc(q.name)}" placeholder="Go for a run"></label>
+<label>Target<input id="target" maxlength="36" value="${esc(q.target)}" placeholder="1 mile"></label>
+<label>Stat${select("stat", R.stats, q.stat)}</label><label>Difficulty${select(
+    "diff",
+    R.difficulty.map((v, i) => v + " · " + R.xp[i] + " XP"),
+    q.diff,
+  )}</label>`;
+}
 function editor() {
   let q = g.templates[edit] || {
     name: "",
@@ -227,13 +248,7 @@ function editor() {
     target: "",
     once: true,
   };
-  return `<label>Activity<input maxlength="54" id="activity" value="${esc(q.name)}" placeholder="Go for a run"></label>
-<label>Target<input id="target" maxlength="36" value="${esc(q.target)}" placeholder="1 mile"></label>
-<label>Stat${select("stat", R.stats, q.stat)}</label><label>Difficulty${select(
-    "diff",
-    R.difficulty.map((v, i) => v + " · " + R.xp[i] + " XP"),
-    q.diff,
-  )}</label>
+  return `${questFields(q)}
 <label>Schedule${select("repeat", ["Recurring on selected days", "One time today"], q.once ? 1 : 0)}</label>
 <div class="row">${list([..."SMTWTFS"], (d, i) => `<label>${d}<input type="checkbox" id="day${i}" ${q.days.includes(i) ? "checked" : ""}></label>`)}</div>
 ${btn("write", "Save activity", "action")}`;
@@ -370,6 +385,8 @@ function hall() {
 function settings() {
   return `<p>${S.status} · ${esc(g.zone)}</p>${nav("account", "Save & sync", "good")}
 ${btn("awakening","The Awakening · Replay opening")}
+${btn("steps",pendingSteps()?"First Steps · Resume":g.awakening?.checkpoint==="firstLight"?"First Steps · Practice replay":"First Steps · Start tutorial")}
+${btn("goals","Personal goals")}
 ${["music", "fx"].map((k, i) => `<label>${i ? "Effects" : "Music"}<input type="range" min="0" max="100" id="${k}" value="${prefs[k]}"></label>`).join("")}
 ${btn("low","Low effects · "+(prefs.low?"On":"Off"))}
 ${btn("motion", "Reduced motion · " + (prefs.still ? "On" : "Off"))}
@@ -857,6 +874,8 @@ async function handle(action) {
       }
       break;
     }
+    case "goals":return startSteps("goals");
+    case "steps":return startSteps(pendingSteps()?"resume":g.awakening?.checkpoint==="firstLight"?"replay":"start");
     case "awakening":
       return startOpening(true);
     case "go":
@@ -892,6 +911,7 @@ async function handle(action) {
       save();
       fx("portal");
       go("hub");
+      if(pendingSteps())return startSteps("start");
       if(C.next(g)===0){sceneId=leaf=0;go("story")}
       return;
     case "toggle":
@@ -1274,6 +1294,7 @@ if (g.day && R.rollover(g)) {
 render();
 if(globalThis.elowenStudio)startOpening(true,true);
 else if(screen==="create"&&!S.owner&&!S.game)startOpening();
+else if(screen==="hub"&&pendingSteps()&&!sessionStorage.getItem("resolve.new"))startSteps("resume");
 setInterval(() => {
   if (!document.hidden) paint(performance.now());
 }, 100);

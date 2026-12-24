@@ -1,9 +1,9 @@
 const prefix = "resolve-" + self.registration.scope + "::";
-const version = prefix + "awakening-1";
+const version = prefix + "awakening-2";
 const shell = ["./remote.js","./config.js",
   "./",
   "./index.html",
-  "./awakening.mjs","./awakening.css","./elowen.mjs","./first-light.mjs",
+  "./first-steps.mjs","./steps.css","./awakening.mjs","./awakening.css","./elowen.mjs","./first-light.mjs",
   "./app.js","./valley.mjs","./valley-portrait.png","./valley-wide.png","./chapter.mjs","./atlas.mjs","./chronicle.mjs", "./town.mjs","./guild-life.mjs","./guild-ui.mjs","./villagers.mjs","./house.mjs","./interior.mjs","./residence.mjs","./house.css","./expedition.mjs","./depths.mjs","./combat.mjs","./monsters.mjs","./depths.css", "./workshop.mjs", "./atelier.mjs", "./walk.mjs", "./village.mjs",
   "./style.css",
   "./art.js",
