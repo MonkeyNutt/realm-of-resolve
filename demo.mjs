@@ -1,3 +1,5 @@
+import {item,patterns} from "./workshop.mjs";
+const duel=/^#duel-(solo|party|finish|boss|loss)$/.exec(location.hash)?.[1];
 import * as Chapter from "./chapter.mjs";
 const story=new URLSearchParams(location.search).get("chapter");
 const demo=["arrival","builder","keeper"].includes(story);
@@ -9,12 +11,41 @@ import * as D from "./dungeon.js";
 import * as X from "./expedition.mjs";
 import * as S from "./sanctuary/model.mjs";
 const boss=/^#boss([0-5])$/.exec(location.hash);
-const slot=globalThis.demoSlot=demo?"chapter."+story:guild?"guild."+guest:globalThis.localHouse?"house."+localHouse.id:boss?"phase3.boss."+boss[1]:"realm.guest";
+const slot=globalThis.demoSlot=duel?"duel."+duel:demo?"chapter."+story:guild?"guild."+guest:globalThis.localHouse?"house."+localHouse.id:boss?"phase3.boss."+boss[1]:"realm.guest";
 export function seed(game){
  const existing=JSON.parse(localStorage.getItem(slot)||"null");
- if(existing&&(!boss||existing.game.run?.fight))return;
+ if(!duel&&existing&&(!boss||existing.game.run?.fight))return;
  if(globalThis.localHouse){
    game=residenceFixture(game,localHouse.id);
+ }
+ if(duel){
+   game=S.upgrade(game);
+   game.won=6;game.energy=100;game.potions=10;game.ether=8;
+   game.stats.forEach(stat=>stat.lv=duel==="boss"?12:5);
+   game.worn[5]=item("Ember sabre",5,3,4);
+   game.workshop.placed.effect=4*patterns.length+patterns.findIndex(a=>a[2]==="effect");
+   game.sanctuary.owned["0/0"]={count:1,discovered:Date.now()};
+   game.sanctuary.equipped="0/0";
+   game.moves=[1,13,4,2];game.known.push(13,4);
+   D.start(game,duel==="boss"?3:0,73,X.floor,X.width);
+   const r=game.run;
+   if(duel==="boss"){
+     r.floor=5;X.floor(r);r.pos=r.exit-1;X.reveal(r);
+     const boss=r.foes.find(e=>e.kind===2);
+     boss.turn=1;boss.hp=Math.ceil(boss.max*.5)+6;
+     X.encounter(game,boss);
+   }else{
+     const ids=duel==="party"||duel==="finish"?[5,6,7]:[4];
+     const foes=ids.map((id,i)=>X.enemy(r,id,r.foes[i].pos));
+     r.foes.splice(0,foes.length,...foes);
+     X.encounter(game,foes[0]);r.group=foes.map(e=>e.pos);
+     for(const foe of foes){
+       foe.hp=foe.max=96;
+       X.journal(game).book[foe.species]={wins:0,tests:[]};
+     }
+     if(duel==="finish")foes[0].hp=1;
+     if(duel==="loss")r.hp=1;
+   }
  }
  if(demo){
    game=S.upgrade(game);
@@ -75,7 +106,7 @@ export async function enter(){
    b.dataset.a="go residence";document.querySelector("#app").append(b);b.click();
    return;
  }
- if(boss||location.hash==="#explore"){
+ if(duel||boss||location.hash==="#explore"){
    document.querySelector('[data-a="go dungeons"]').click();
    await new Promise(resolve=>setTimeout(resolve,50));
    const resume=document.querySelector('[data-a="resume"]');

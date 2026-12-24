@@ -56,7 +56,7 @@ const check=async()=>{
    }
    window.frameElement.width=320;
    await click("cast skills");await click("cast");await click("cast items");await click("cast");
-   await click("cast fight");await click("act -5");await wait(1000);
+   await click("cast fight");await click("act -5");await wait(2150);
    const game=save(),boss=game.run.foes.find(e=>e.kind===2);
    if(!boss.turn||boss.hp===boss.max)throw Error("attack");
    await click("back");await click("go dungeons");await click("resume");
@@ -70,7 +70,7 @@ try{
  for(const hash of ["explore","boss0","boss1","boss2","boss3","boss4","boss5"]){
    const url="http://127.0.0.1:"+server.address().port+"/realm-of-resolve/#"+hash;
    const {stdout}=await promisify(execFile)("C:/Program Files/Google/Chrome/Application/chrome.exe",
-     ["--headless","--disable-gpu","--user-data-dir="+tmpdir()+"/depth-"+Date.now(),"--virtual-time-budget=4000","--dump-dom",url],
+     ["--headless","--disable-gpu","--user-data-dir="+tmpdir()+"/depth-"+Date.now(),"--virtual-time-budget=6000","--dump-dom",url],
      {windowsHide:true,timeout:18000});
    const title=stdout.match(/<title>(.*?)<\/title>/)?.[1];
    console.log(hash,title);assert.equal(title,"PASS");

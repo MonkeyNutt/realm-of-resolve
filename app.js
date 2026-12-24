@@ -1,3 +1,4 @@
+import * as Combat from "./combat.mjs";
 import * as C from "./chapter.mjs";
 import * as Book from "./chronicle.mjs";
 import {illustrate} from "./atlas.mjs";
@@ -636,7 +637,7 @@ function paint(time) {
   if (screen==="hub" && UI.ready(g.sanctuary)!==previousReady) {
     previousReady=UI.ready(g.sanctuary);render();return;
   }
-  if($("#duel canvas")&&g.run)Depths.paintBattle($("#duel canvas"),g,t);
+  if($("#duel canvas")&&g.run&&!$("#duel").inert)Depths.paintBattle($("#duel canvas"),g,t);
   if ($(".map") && g.run) A.mapArt($(".map"), g, t);
   if ($(".stage") && g.run) A.arena($(".stage canvas"), g, t);
 }
@@ -665,26 +666,18 @@ async function fight(n) {
     e = D.enemy(r),
     p = R.derived(g);
   if(r.expedition){
-    const out=X.act(g,n);
+    const view=Combat.snapshot(g),turn={};
+    const out=X.act(g,n,turn);
     if(!out)return;
     save();
-    const scene=$("#duel canvas"),notice=$("#duel output");
-    notice.textContent=[out.hit?"−"+out.hit+" dealt":"",out.heal?"+"+out.heal+" HP":"",out.hurt?"−"+out.hurt+" HP":""].filter(Boolean).join(" · ");
-    if(!prefs.low&&!prefs.still&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
-      const effect=g.workshop?.placed?.effect;
-      const hue=Wk.hues[effect!=null?Math.floor(effect/Wk.patterns.length):g.worn[5]?.world]||"#ffd876";
-      if(out.hit){
-        const slash=document.createElement("i");
-        slash.style.cssText="position:absolute;left:64%;top:34%;width:19%;height:4px;background:white;box-shadow:0 0 12px 5px "+hue;
-        scene.parentElement.append(slash);
-        slash.animate([{transform:"rotate(-50deg) scaleX(.2)"},{transform:"rotate(-50deg) scaleX(1.3)"},{opacity:0}],{duration:380,fill:"forwards"});
-      }
-      scene.animate([{transform:"translateX(-3%)"},{transform:"translateX(2%)",filter:"drop-shadow(0 0 15px "+hue+") brightness(1.6)"},{transform:"none"}],400);
+    const still=prefs.still||matchMedia("(prefers-reduced-motion: reduce)").matches;
+    try{
+      await Combat.play($("#duel"),view,turn,Depths.paintBattle,fx,still,prefs.low);
+    }finally{
+      cast="";render();
     }
-    fx(out.phase?"portal":n>=0?"spell":"attack");
-    await pause(out.phase?850:530);
     if(out.msg){toast(out.msg);celebrate(out.msg)}
-    cast="";render();return;
+    return;
   }
   let out = D.act(g, n);
   if (!out) return;

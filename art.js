@@ -71,7 +71,7 @@ function shade(x, y, a, b, col) {
   box(x + 1, y + 1, a - 3, b - 3, col);
   box(x + 2, y + 1, a - 4, 1, tone(col, 55));
 }
-export function hero(el, g, t = 0, back = false, side = 0, stride = 0) {
+export function hero(el, g, t = 0, back = false, side = 0, stride = 0, swing = null) {
   init(el, t);
   let gear = g.worn || {},
     role = g.role || 0,
@@ -235,6 +235,10 @@ export function hero(el, g, t = 0, back = false, side = 0, stride = 0) {
       gem(26, 11, 2, gold);
     }
   }
+  c.save();
+  if(swing!=null){
+    c.translate(10+Math.sin(swing)*4,30);c.rotate(swing);c.translate(-10,-30);
+  }
   const effect=g.workshop?.placed?.effect;
   const blade = effect!=null?hues[Math.floor(effect/patterns.length)]:equip(5,metal);
   const rank=gear[5]?.tier||0;
@@ -271,6 +275,7 @@ export function hero(el, g, t = 0, back = false, side = 0, stride = 0) {
       if(rank===4)gem(6,14,4,gold);
     }
   }
+  c.restore();
   if (gear[6] || [1, 4, 6].includes(role)) {
     if (side) c.translate(-12, 0);
     shade(32, 25, 12, 13, equip(6, coat));

@@ -254,7 +254,7 @@ function reward(g,e){
  }else if(D.rand(r)<.035)r.items.push(D.gear(r,R.derived(g).luck));
  return msg;
 }
-export function act(g,id){
+export function act(g,id,turn){
  const r=g.run,e=D.enemy(r);
  if(!e)return;
  const p=R.derived(g),j=journal(g),ult=ultimates[j.ultimate];
@@ -262,6 +262,7 @@ export function act(g,id){
  if(id>=0&&(!a||!g.moves.includes(id)||r.mp<a[1]||r.cool[id]))return;
  if(id===-2&&!canFlee(r)||id===-3&&!g.potions||id===-4&&!g.ether||id===-9&&(g.total<ult[2]||r.charge<100))return;
  if(id<0&&![-1,-2,-3,-4,-5,-6,-7,-9].includes(id))return;
+ if(turn)Object.assign(turn,{id,hits:[],replies:[],hp:r.hp,mp:r.mp,max:p.hp,mana:p.mp});
  r.intro=false;
  if(id===-2&&D.rand(r)<.45+.2*r.failures++){
    r.fight=null;r.group=[];r.safe=4;
@@ -279,6 +280,7 @@ export function act(g,id){
  if([2,6,16].includes(id))heal=p.magic+9+mastery(g,id);
  if(id===-9)r.charge=0;
  const power=id===-9?3.5:id===-1?1:id===-5?1.7:id===-7?(intent(e)==="Twin blades"?2.6:1.1):a?.[3]||0;
+ if(turn)Object.assign(turn,{element,power,name:a?.[0]||({1:'Attack',2:'Escape failed',3:'Potion',4:'Ether',5:'Heavy',6:'Defend',7:'Counter',9:ult[0]})[-id]});
  if(power)for(const target of [4,8,12,-9].includes(id)?targets:[e]){
    const rec=j.book[target.species];
    if(!rec.tests.includes(element))rec.tests.push(element);
@@ -286,7 +288,8 @@ export function act(g,id){
    if(element===resist(target))messages.push("Resisted");
    weak||=strong;
    const mod=strong?1.5:element===resist(target) ? .65 : 1;
-   let damage=Math.ceil((element?p.magic:p.atk)*power*mod*(a?1+.05*(mastery(g,id)-1):1)*(D.rand(r)<p.crit?1.6:1));
+   const critical=D.rand(r)<p.crit;
+   let damage=Math.ceil((element?p.magic:p.atk)*power*mod*(a?1+.05*(mastery(g,id)-1):1)*(critical?1.6:1));
    if(target.shield){
      if(id===-5||counter){target.shield=false;messages.push("Shield shattered")}
      else damage=Math.ceil(damage*.45);
@@ -302,17 +305,22 @@ export function act(g,id){
      target.hp=Math.ceil(target.max/2);target.phase=2;target.shield=false;
      phase=true;messages.push(["Berserk","Spirit form","Venom crown","Armor shattered","Demon unleashed","Airborne"][r.world]);
    }
+   turn?.hits.push({pos:target.pos,damage:before-target.hp,hp:target.hp,critical,strong,phase:target.phase,shield:target.shield});
    hit+=before-target.hp;
    if(!target.hp)messages.push(reward(g,target));
  }
  if(id===5)heal=Math.ceil(hit/2);
  r.hp=Math.min(p.hp,r.hp+heal);
+ if(turn)Object.assign(turn,{after:r.hp,mpAfter:r.mp,guard:defend,phase});
  for(const foe of group(r)){
-   const move=intent(foe);
+   const move=intent(foe),before=foe.hp;
    const multiplier=({"Hammer fall":3,"Bone surge":1+foe.pillars,"Twin blades":2.2,"Heavy strike":1.8,Skyfire:1.6,Frenzy:1.35})[move]||1;
    if(foe.heads.length&&foe.turn%2===1)foe.hp=Math.min(foe.max,foe.hp+foe.heads.filter(Boolean).length*2);
    const blocked=defend ? .18 :counter?(move==="Twin blades"?0:.65):id===-5?1.28:1;
-   if(D.rand(r)>=p.dodge)hurt+=Math.ceil(Math.max(1,(4+foe.lv*.7)*multiplier-p.armor*.6)*blocked);
+   const dodge=D.rand(r)<p.dodge;
+   const damage=dodge?0:Math.ceil(Math.max(1,(4+foe.lv*.7)*multiplier-p.armor*.6)*blocked);
+   hurt+=damage;
+   turn?.replies.push({pos:foe.pos,move,damage,dodge,block:!dodge&&blocked<1,regen:foe.hp-before,hp:Math.max(0,r.hp-hurt)});
    foe.turn++;
  }
  r.charge=Math.min(100,r.charge+(hit?12:0)+(weak?18:0)+((defend||counter)&&r.fight?18:0));

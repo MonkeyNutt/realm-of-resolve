@@ -1,3 +1,4 @@
+import {pose,point,overlay,moveLabel} from "./combat.mjs";
 import * as Guild from "./guild-ui.mjs";
 import * as X from "./expedition.mjs";
 import * as D from "./dungeon.js";
@@ -230,19 +231,19 @@ export function battle(g,menu){
    e.pillars?btn("part 0","Lord",!r.part)+btn("part 1","Pillars · "+e.pillars,!!r.part):
    e.heads.map((v,i)=>btn("part "+i,v?"Head "+(i+1):"Severed",!v||r.part===i)).join("");
  return `<section id="duel" class="${r.intro?boss?"regal":e.mini?"elite":"arrive":""}">
- <header><div class="grow"><b>${X.names[e.species]}</b> · ${X.rank(e)} ${boss?"· "+e.phase+"/2":""}
- ${gauge(e.hp,e.max,"#ec6460")}${e.hp}/${e.max} HP${weakness}</div>${btn("back","Pause")}</header>
+ <header><div class="grow"><b>${X.names[e.species]}</b> · ${X.rank(e)} ${boss?'<span class="duelPhase">· '+e.phase+'/2</span>':""}
+ ${gauge(e.hp,e.max,"#ec6460")}<span class="enemyHP">${e.hp}/${e.max} HP</span>${weakness}</div>${btn("back","Pause")}</header>
  <div class="arena3"><canvas width="224" height="156"></canvas>
  <output></output></div>
  <article>
  ${r.intro&&boss?"<b>“"+X.lines[r.world]+"”</b><br>":""}
- <strong>Incoming · ${group.map(X.intent).join(" / ")}</strong> ${boss?advice[r.world]:""}
+ <strong>Incoming · ${group.map(a=>moveLabel(a,X.intent(a))).join(" / ")}</strong> ${boss?" · "+advice[r.world]:""}
  <div class="benchRow">${targets}</div>
- <div class="vitals"><div>HP ${r.hp}/${p.hp}${gauge(r.hp,p.hp,"#6cd19b")}</div><div>MP ${r.mp}/${p.mp}${gauge(r.mp,p.mp,"#60b7ed")}</div></div>
+ <div class="vitals"><div>HP <span class="playerHP">${r.hp}/${p.hp}</span>${gauge(r.hp,p.hp,"#6cd19b")}</div><div>MP <span class="playerMP">${r.mp}/${p.mp}</span>${gauge(r.mp,p.mp,"#60b7ed")}</div></div>
  <div class="benchGrid">${choices}${menu?btn("cast","Back"):""}</div>
  </article></section>`;
 }
-export function paintBattle(el,g,t){
+export function paintBattle(el,g,t,step){
  const r=g.run;
  if(!r?.fight)return;
  A.arena(el,g,t);
@@ -270,18 +271,28 @@ export function paintBattle(el,g,t){
    }
  }
  group.forEach((e,i)=>{
-   const x=group.length===1?163:group.length===2?111+i*72:64+i*64;
-   c.save();c.translate(x,i%2?87:96);
+   if(!e.hp&&!(step?.impact&&step.targets?.some(h=>h.pos===e.pos)))return;
+   const loc=point(i,group.length),offset=pose(step,e.pos,loc,{x:51,y:112});
+   c.save();c.translate(loc.x+Math.round(offset.x||0),loc.y+32+Math.round(offset.y||0));
+   if(offset.flash)c.filter="brightness(6) grayscale(1)";
+   if(!e.hp)c.globalAlpha=1-step.u;
    if(group.length===3)c.scale(.8,.8);
    monster(c,e.species,0,0,t,true,e.phase,e.shield);
    if(group.length>1&&e.pos===r.fight){c.fillStyle="#ffda80";c.fillRect(-12,5,24,2)}
    c.restore();
  });
- A.hero(actor,g,t,true);c.drawImage(actor,15,74,74,74);
+ const target=point(group.findIndex(e=>e.pos===r.fight),group.length);
+ const motion=pose(step,null,{x:51,y:112},target);
+ A.hero(actor,g,t,true,0,0,motion.swing);
+ c.save();
+ if(motion.flash)c.filter="brightness(6) grayscale(1)";
+ c.drawImage(actor,15+Math.round(motion.x||0),74+Math.round(motion.y||0),74,74);
+ c.restore();
  if(g.sanctuary.equipped){
    drawPet(pet,g.sanctuary.equipped,t,{quiet:true});
    c.drawImage(pet,85,110,35,35);
  }
+ overlay(c,step,group);
 }
 export function training(g,selected){
  const j=X.journal(g),disabled=!!g.run;

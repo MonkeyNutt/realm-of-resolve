@@ -39,3 +39,8 @@
 #depth #radar {top:100px;right:10px;width:81px;height:69px;pointer-events:none;background:#141729aa;border:1px solid #dba96966}
 @media(max-height:500px){#depth #radar{display:none}}
 #duel .benchGrid button:disabled{color:#9295ab;background:#282839;border-color:#16182c}
+
+#duel[inert] .gauge i {transition:width 220ms linear}
+#duel.quietTurn .gauge i {transition:none}
+#duel[inert] .benchGrid {opacity:.6}
+.arena3 output:not(:empty) {top:3px;left:50%;transform:translateX(-50%);width:max-content;max-width:98%;padding:3px 8px;font:18px body;background:#100d25ef;color:#ffdf96;border:1px solid #936d50}
