@@ -1,0 +1,16 @@
+# Keep development guests, test harnesses and backend drafts out of Pages.
+exclude:
+  - preview.mjs
+  - demo.mjs
+  - home-demo.mjs
+  - home-fixture.mjs
+  - phase3.html
+  - phase4.html
+  - phase5.html
+  - phase6.html
+  - estate-review.sql
+  - "*-test.mjs"
+  - sanctuary/test.mjs
+  - sanctuary/browser-test.mjs
+  - sanctuary/sync-test.mjs
+  - sanctuary/progress-test.mjs
