@@ -45,7 +45,13 @@ export function shrine({hero,save,still,low,fx,ending,gallery=false}){
   const initial=record&&L.checkpoints.includes(hero.awakening.lightStage)?hero.awakening.lightStage:"gate";
   let last=initial,g=L.trainingHero(hero,initial),stop,anim,timer,busy=false,closed=false,form=0,view="";
   function persist(){
-    if(record&&last!==g.run.checkpoint){
+    if(record){
+      const lore=(hero.guide??={}).lore??={};
+      const found=!lore.gate||g.run.discovered&&!lore.alcove||g.run.checkpoint==="restored"&&!lore.oath;
+      lore.gate=true;
+      if(g.run.discovered)lore.alcove=true;
+      if(g.run.checkpoint==="restored")lore.oath=true;
+      if(!found&&last===g.run.checkpoint)return;
       hero.awakening.lightStage=g.run.checkpoint;
       save();last=g.run.checkpoint;
     }

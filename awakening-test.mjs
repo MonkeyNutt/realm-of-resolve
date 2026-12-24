@@ -65,7 +65,60 @@ async function fits(){
 try{
   const {targetId}=await send("Target.createTarget",{url:"about:blank"});
   sessionId=(await send("Target.attachToTarget",{targetId,flatten:true})).sessionId;
-  if(process.argv.includes("--restoration")){
+  if(process.argv.includes("--guide")){
+    const book=id=>click('[data-book="'+id+'"]');
+    const query=async text=>js(`(()=>{const input=document.querySelector('#guidebook input');input.value=${JSON.stringify(text)};input.dispatchEvent(new Event('input'))})()`);
+    const saved=()=>js("JSON.parse(localStorage.getItem(demoSlot)).game");
+    const measure=async()=>{
+      await wait(210);
+      const bad=await js("Array.from(document.querySelectorAll('#guidebook,.binding,.gb-page,#guidebook nav')).filter(n=>n.scrollWidth>n.clientWidth+2).map(n=>[n.className,n.scrollWidth,n.clientWidth])");
+      assert.deepEqual(bad,[]);
+    };
+    await size(390,844);await visit("?guide=book");await ready("#guidebook input");
+    const before=await saved();
+    await measure();await shot("guide");
+    await query("incubation");await book("read eggs");await book("mark");await book("demo");
+    await measure();await shot("show-me");
+    const demoBefore=await saved();
+    for(let n=0;n<5;n++)await click(".gb-active");
+    assert.deepEqual(await saved(),demoBefore);
+    await book("tab 1");await ready('[data-book="read eggs"]');
+    await book("tab 2");await ready('[data-book="read eggs"]');
+    await book("tab 3");await size(1024,720);await measure();await shot("archive");
+    await book("read ending");await book("play");await click('[data-end="skip"]');await book("back");
+    await book("read opening");await book("play");await aw("leave");await book("back");
+    await book("recover");await ready('[data-book="read alcove"]');
+    await book("tab 4");await book("tip hatch");await book("forget hatch");
+    assert(!(await saved()).guide.seen.hatch);assert((await saved()).guide.seen.quest);
+    assert.deepEqual((await saved()).awakening,before.awakening);assert.equal((await saved()).gold,before.gold);
+    await book("toggle");await book("reset");await book("confirm");
+    assert((await saved()).guide.disabled);
+    await book("close");await game("go board");await game("new");
+    await js("document.querySelector('#activity').value='Keep this draft'");
+    await game("guide quests");await book("demo");await book("close");
+    assert.equal(await js("document.querySelector('#activity').value"),"Keep this draft");
+    await size(320,568);await visit("?guide=new");await ready("#guidebook input");await measure();
+    await query("Aurel");assert(!await js("!!document.querySelector('.gb-row')"));
+    await book("tab 3");assert(!await js("!!document.querySelector('.gb-row')"));
+    await book("tab 0");await book("read cloud");await measure();await shot("guide-small");
+    await size(740,360);await measure();
+    await size(390,844);await visit("?guide=tips");await wait(5000);await ready("#guideTip");await shot("tip");
+    assert.equal(await js("document.querySelectorAll('#guideTip').length"),1);
+    assert.equal((await saved()).guide.queue.length,1);
+    await click("#guideTip button");await ready("#guidebook");await book("close");
+    await visit("?guide=quest");await game("go board");
+    const quest=(await saved()).board[0];
+    await game("claim "+quest.id);await game("yes");
+    const event=(await saved()).guide;
+    assert(event.seen.quest&&event.seen.level);
+    assert.deepEqual(event.queue.map(item=>item.id),["level"]);
+    await wait(1100);assert(!await js("!!document.querySelector('#guideTip')"));
+    await game("back");await wait(4500);await ready("#guideTip");
+    await click("#guideTip button:last-child");
+    await game("go settings");await game("guide");await book("tab 4");await book("tip quest");await book("back");
+    await book("close");
+    console.log("PASS search, bookmarks, history, Show Me isolation, cinematic replay, reset, draft, spoilers, queue, narrow and desktop");
+  }else if(process.argv.includes("--restoration")){
     const end=id=>click('[data-end="'+id+'"]');
     const saved=()=>js("JSON.parse(localStorage.getItem(demoSlot)).game");
     await size(390,844);await visit("?restoration=ending");await ready(".talk");
@@ -101,7 +154,7 @@ try{
       }
     };
     const act=async id=>{await click('#duel [data-a="act '+id+'"]');await wait(1770)};
-    const compare=async()=>await js(`(()=>{const {awakening,sanctuary,...other}=JSON.parse(localStorage.getItem(demoSlot)).game;delete sanctuary.lastSeen;return JSON.stringify({...other,sanctuary})})()`);
+    const compare=async()=>await js(`(()=>{const {awakening,guide,sanctuary,...other}=JSON.parse(localStorage.getItem(demoSlot)).game;delete sanctuary.lastSeen;return JSON.stringify({...other,sanctuary})})()`);
     await size(390,844);await visit("?light=floor");await ready("#pad3");
     const initial=await compare();
     await wait(450);await shot("gate");
@@ -131,6 +184,7 @@ try{
     await click('#shrine [data-a="return"]');await move("ArrowUp",3);
     await click('#shrine [data-a="depart"]');await ready(".talk");
     assert.equal(await compare(),initial);
+    assert.deepEqual(await js("JSON.parse(localStorage.getItem(demoSlot)).game.guide.lore"),{gate:true,alcove:true,oath:true});
     assert.equal(await js("JSON.parse(localStorage.getItem(demoSlot)).game.awakening.checkpoint"),"restoration");
     await size(1000,660);await visit("?light=gallery");await ready('#shrine [data-a="form 2"]');
     await click('#shrine [data-a="form 2"]');await shot("gallery");

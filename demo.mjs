@@ -1,3 +1,7 @@
+import {discover} from "./guide-data.mjs";
+import {restore} from "./heirlooms.mjs";
+const guideMode=new URLSearchParams(location.search).get("guide");
+globalThis.guidePreview=guideMode==="book"||guideMode==="new";
 const restoration=new URLSearchParams(location.search).get("restoration");
 globalThis.legacyGallery=restoration==="gallery";
 const light=new URLSearchParams(location.search).get("light");
@@ -23,9 +27,21 @@ import * as D from "./dungeon.js";
 import * as X from "./expedition.mjs";
 import * as S from "./sanctuary/model.mjs";
 const boss=/^#boss([0-5])$/.exec(location.hash);
-const slot=globalThis.demoSlot=restoration?"awakening.restore."+restoration:light?"awakening.light."+light:steps?"awakening.steps":awakening?"awakening.preview":styling==="new"?"look.new":styling==="edit"?"look.edit":valley?"river.guest":duel?"duel."+duel:demo?"chapter."+story:guild?"guild."+guest:globalThis.localHouse?"house."+localHouse.id:boss?"phase3.boss."+boss[1]:"realm.guest";
+const slot=globalThis.demoSlot=guideMode?"awakening.guide."+guideMode:restoration?"awakening.restore."+restoration:light?"awakening.light."+light:steps?"awakening.steps":awakening?"awakening.preview":styling==="new"?"look.new":styling==="edit"?"look.edit":valley?"river.guest":duel?"duel."+duel:demo?"chapter."+story:guild?"guild."+guest:globalThis.localHouse?"house."+localHouse.id:boss?"phase3.boss."+boss[1]:"realm.guest";
 export function seed(game){
  if(awakening||styling==="new")return;
+ if(guideMode){
+   game=S.upgrade(game);
+   game.awakening={version:1,status:"skipped"};
+   if(guideMode==="book"){
+     game.awakening={version:1,status:"active",checkpoint:"restoration",lightStage:"restored",openingSeen:true};
+     restore(game);game.awakening.checkpoint="complete";
+     game.guide={lore:{gate:true,oath:true},people:[0,1],seen:{hatch:true,quest:true,town:true},queue:[]};
+     guildState(game).clock=3;
+   }
+   if(guideMode==="quest")game.stats[game.board[0].stat].x=99;
+   if(guideMode==="tips")for(const id of ["quest","level","town"])discover(game,id);
+ }
  if(steps||light||restoration){
    game=S.upgrade(game);
    game.awakening={version:1,status:"active",checkpoint:light?"firstLight":"firstSteps",openingSeen:true};

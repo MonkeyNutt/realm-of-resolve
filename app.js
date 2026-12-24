@@ -1,4 +1,6 @@
 import * as Legacy from "./heirlooms.mjs";
+import * as Guide from "./guide-data.mjs";
+import {spirit as spiritTip} from "./elowen.mjs";
 import {river} from "./valley.mjs";
 import * as Combat from "./combat.mjs";
 import * as C from "./chapter.mjs";
@@ -107,10 +109,69 @@ function toast(text) {
   $("#notice").textContent = text;
   noticeTimer = setTimeout(() => ($("#notice").textContent = ""), 3000);
 }
+const helpFor={board:"quests",edit:"quests",library:"quests",character:"stats",skills:"combat",inventory:"gear",wardrobe:"gear",stores:"craft",dungeons:"dungeon",shop:"gear",wood:"home",alchemy:"craft",brew:"craft",forge:"craft",guild:"guild",contracts:"guild",pets:"eggs",petShop:"eggs",house:"home",friends:"friends",account:"cloud",hall:"titles",journal:"titles"};
+let baseline=Guide.snapshot(g),observedHero=g;
+let away=!!g.day&&R.today(g)>=R.shift(g.day,7);
+let freshAccount=!!S.owner&&sessionStorage.getItem("resolve.new")==="1";
+let quietSince=0,tipUntil=0,tipGiven=false;
+async function openGuide(topic,adviceOpen=false){
+  const origin=screen;
+  $("#guideTip")?.remove();
+  try{
+    const {guide}=await import("./guide.mjs");
+    if(origin!==screen||question||S.conflict||$("dialog[open]"))return;
+    guide({g,topic,away,adviceOpen,opening:startOpening,ending:startEnding,
+      save:()=>S.store(g),quiet:prefs.still||prefs.low||matchMedia("(prefers-reduced-motion: reduce)").matches});
+  }catch(error){console.error(error);toast("Close this screen and try the guide again.")}
+}
+function guideVisit(next){
+  $("#guideTip")?.remove();quietSince=0;
+  if(next!=="hub")tipGiven=false;
+  if(!g.day||!g.name||S.conflict)return;
+  let changed=false;
+  if(["town","shop","forge","wood","alchemy"].includes(next))changed=Guide.discover(g,next);
+  if(next==="conversation"&&Life.locals[visit.contact]){
+    const people=(g.guide??={}).people??=[];
+    if(!people.includes(visit.contact)){people.push(visit.contact);changed=true}
+  }
+  if(changed)S.store(g);
+}
+// Never grab focus. One optional note per quiet hub visit with a cooldown.
+function guideTick(){
+  const time=Date.now();
+  if(screen!=="hub"||document.hidden||busy||question||S.conflict||$("dialog[open]")||$(".flight")||g.sanctuary?.reveals?.length||g.run?.fight){
+    quietSince=0;$("#guideTip")?.remove();return;
+  }
+  if(tipGiven||time<tipUntil||g.guide?.disabled)return;
+  quietSince||=time;
+  if(time-quietSince<3000)return;
+  const welcome=away&&!g.guide?.welcomed?.includes(g.day);
+  if(!welcome&&!g.guide?.queue?.length)return;
+  const id=welcome?null:Guide.takeTip(g);
+  if(!welcome&&!id)return;
+  if(welcome)(g.guide??={}).welcomed=[g.day];
+  tipGiven=true;tipUntil=time+30000;
+  const [topic,name,text]=welcome?["","Welcome back","The stars have moved a little since we last spoke. Shall we continue?"]:Guide.lessons[id];
+  const note=document.createElement("aside");
+  note.id="guideTip";note.setAttribute("role","status");
+  note.innerHTML='<canvas width="48" height="48"></canvas><div><b>'+name+'</b><p>'+text+'</p><button>Read more</button> <button>Dismiss</button></div>';
+  const [more,dismiss]=note.querySelectorAll("button");
+  more.onclick=()=>openGuide(topic,welcome);dismiss.onclick=()=>note.remove();
+  document.body.append(note);
+  spiritTip(note.querySelector("canvas"),1.4,id==="defeat"?"Concerned":id==="wall"?"Mysterious":id==="extract"||id==="level"||id==="hatch"?"Excited":"Happy","Hover",true,true);
+  setTimeout(()=>note.remove(),14000);
+  S.store(g);
+}
 function save() {
-  if (g.name && g.day) {C.record(g);S.store(g)}
+  if (g.name && g.day) {
+    if(freshAccount){Guide.discover(g,"account");freshAccount=false}
+    baseline=g===observedHero?Guide.changes(g,baseline):Guide.snapshot(g);
+    observedHero=g;
+    C.record(g);S.store(g);
+  }
 }
 function go(next, replace = false) {
+  guideVisit(next);
   if(Legacy.owned(g)&&["map","town","guild","pets"].includes(next)){
     const done=g.awakening.objectives??={};
     if(!done[next]&&(next!=="map"||g.run?.world===0)){done[next]=true;S.store(g)}
@@ -413,6 +474,7 @@ ${Legacy.owned(g)?card("<h3>Story achievements</h3><b>A Light in the Darkness</b
 }
 function settings() {
   return `<p>${S.status} · ${esc(g.zone)}</p>${nav("account", "Save & sync", "good")}
+${btn("guide","Elowen’s Guide","primary")}
 ${btn("awakening","The Awakening · Replay opening")}
 ${btn("steps",pendingSteps()?"First Steps · Resume":pastSteps()?"First Steps · Practice replay":"First Steps · Start tutorial")}
 ${btn("shrine",g.awakening?.checkpoint==="firstLight"?"The First Light · Continue":"The First Light · Practice")}
@@ -438,6 +500,7 @@ ${btn("newCloud","Create cloud save","primary")}
 ${btn("connectCloud","Load cloud save","good")}
 <small>On your other device open Settings → Save &amp; sync → Copy private sync key.</small>`}
 `;}
+let lastFriendCount;
 async function refresh() {
   social = null;
   selected = null;
@@ -446,6 +509,8 @@ async function refresh() {
   try {
     if (S.owner) {
       social = await S.api("friends");
+      if(lastFriendCount!=null&&social.list?.length>lastFriendCount&&Guide.discover(g,"friend"))S.store(g);
+      lastFriendCount=social.list?.length;
       lastSync = new Date().toLocaleTimeString();
     }
   } catch (e) {
@@ -620,7 +685,7 @@ function render(keep = false) {
       if(body.error)throw Error(body.error);
       return body;
     }:homeVisits&&S.owner?(op,data)=>S.api("home_"+op,data):null;
-    stopTown=enterHome(app,g,visit,{save,toast,network,go,still:prefs.still||matchMedia("(prefers-reduced-motion: reduce)").matches,
+    stopTown=enterHome(app,g,visit,{save,decorated:()=>Guide.discover(g,"home"),toast,network,go,still:prefs.still||matchMedia("(prefers-reduced-motion: reduce)").matches,
       leave:()=>{if(history.length)back();else go("town",true)}});
     music("town",g);return;
   }
@@ -648,6 +713,8 @@ function render(keep = false) {
   else
     app.innerHTML = `<div class="scrim"><section class="panel" aria-label="${question?.title || titles[screen]}"><div class="head"><h2>${question?.title || titles[screen]}</h2>${btn("back", question ? "Cancel" : ["map", "battle"].includes(screen) ? "Pause" : "Back")}</div><div class="inside stack">${question ? question.desc + btn("yes", question.yes, "action") : view()}</div></section></div>`;
   if (keep && $(".inside")) $(".inside").scrollTop = old;
+  if(!question&&helpFor[screen]&&g.name&&g.day&&!g.sanctuary?.reveals?.length)
+    app.querySelector(".head")?.insertAdjacentHTML("beforeend",btn("guide "+helpFor[screen],"Help","gb-help"));
   if (keep && focus)
     Array.from(document.querySelectorAll("button"))
       .find((b) => b.dataset.a === focus)
@@ -769,6 +836,7 @@ async function fight(n) {
     const view=Combat.snapshot(g),turn={};
     const out=X.act(g,n,turn);
     if(!out)return;
+    if(!g.run)Guide.discover(g,"defeat");
     save();
     const still=prefs.still||matchMedia("(prefers-reduced-motion: reduce)").matches;
     try{
@@ -855,6 +923,7 @@ async function handle(action) {
   }
   if (question) return;
   switch (a) {
+    case "guide":return openGuide(b);
     case "book": {
       const i=Number(action.split(" ")[2]),s=C.state(g);
       if(b==="read"&&C.scenes[i]&&(s.pages[i]||C.next(g)===i)){
@@ -903,6 +972,7 @@ async function handle(action) {
       else {
         const message=Life.act(g,b,arg,atGuild()&&["contracts","guild"].includes(screen),screen==="conversation"?visit.contact:-1);
         if(!message)return toast("Check the requirements");
+        if(b==="accept")Guide.discover(g,"guild");
         toast(message);
       }
       break;
@@ -1016,6 +1086,7 @@ async function handle(action) {
     }
     case "start":
       if (!D.start(g,n,undefined,X.floor,X.width)) return;
+      Guide.discover(g,"dungeon");
       fx("portal");
       save();
       go("map", true);
@@ -1054,6 +1125,7 @@ async function handle(action) {
       let lv = g.lv;
       const bossRun=g.run.floor===5;
       toast(D.finish(g, "bank"));
+      if(!g.run)Guide.discover(g,"extract");
       fx(g.lv > lv ? "level" : "win");
       save();
       go("hub");
@@ -1158,6 +1230,7 @@ async function handle(action) {
       }
       break;
     case "san":
+      if(b==="tab:4")Guide.discover(g,"boutique");
       UI.act(g,b,{render,save,toast:msg=>{toast(msg);celebrate(msg)},confirmBox});
       return;
     case "protect":
@@ -1171,6 +1244,7 @@ async function handle(action) {
       g[a] = !g[a];
       break;
     case "decorate":
+      Guide.discover(g,"home");
       g.room[n] = (g.room[n] + 1) % 9;
       break;
     case "chest":
@@ -1247,6 +1321,7 @@ case "unusedLogout":
     case "block":
     case "unblock":
       await S.api(a, { code: b });
+      if(a==="accept"&&Guide.discover(g,"friend"))S.store(g);
       await refresh();
       return;
   }
@@ -1334,7 +1409,8 @@ if (g.day && R.rollover(g)) {
   save();
 }
 render();
-if(globalThis.legacyGallery)startEnding("gallery");
+if(globalThis.guidePreview)openGuide();
+else if(globalThis.legacyGallery)startEnding("gallery");
 else if(screen==="hub"&&g.awakening?.checkpoint==="rewards"&&Legacy.owned(g))startEnding("rewards");
 else if(screen==="hub"&&g.awakening?.checkpoint==="restoration")startEnding("film");
 else if(globalThis.shrinePreview)startShrine(globalThis.shrinePreview==="gallery");
@@ -1350,6 +1426,7 @@ setInterval(() => {
     music(screen, g);
   }
 }, 10000);
+setInterval(guideTick,1000);
 if(sessionStorage.getItem('resolve.new')){sessionStorage.removeItem('resolve.new');go('account')}
 if ("serviceWorker" in navigator)
   navigator.serviceWorker.register("./sw.js").catch(() => {});

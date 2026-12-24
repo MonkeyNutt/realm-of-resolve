@@ -1,0 +1,32 @@
+import assert from "node:assert/strict";
+import * as Guide from "./guide-data.mjs";
+import {archive} from "./echoes.mjs";
+import {upgrade} from "./sanctuary/model.mjs";
+import {fresh,rollover} from "./rules.js";
+const g=upgrade(fresh());g.name="Rowan";rollover(g);
+const old=Guide.snapshot(g);
+assert.deepEqual(Object.keys(archive(g)),[]);
+Guide.changes(g,old);assert.equal(g.guide,undefined);
+g.total++;g.stats[0].lv++;g.gear.push({tier:2});g.run={finds:[{source:"wall"}],guildCounts:{secret:1}};
+g.sanctuary.owned["0/0"]={count:1};g.sanctuary.claims.test=true;
+const next=Guide.changes(g,old);
+for(const id of ["quest","level","gear","rare","egg","hatch","divine","wall"])assert(g.guide.seen[id]);
+const count=g.guide.queue.length;
+Guide.changes(g,next);assert.equal(g.guide.queue.length,count);
+assert.equal(Guide.takeTip(g),"level");
+assert.equal(Guide.takeTip(g),"rare");
+for(const [id,[topic]] of Object.entries(Guide.lessons)){
+  assert(Guide.pages[topic]);
+  Guide.discover(g,id);
+  assert(!Guide.discover(g,id));
+}
+assert.equal(Object.keys(g.guide.seen).length,Object.keys(Guide.lessons).length);
+g.day="2100-05-01";assert.equal(Guide.takeTip(g),undefined);
+g.guide.favorites=["cloud"];g.awakening={status:"skipped"};
+Guide.resetTips(g.guide);assert.deepEqual(g.guide.favorites,["cloud"]);
+assert.deepEqual(archive(g),{});
+g.guide.disabled=true;Guide.discover(g,"quest");
+assert.equal(Guide.takeTip(g),undefined);
+g.awakening.openingSeen=true;
+assert(archive(g).elowen);assert(!archive(g).ending);assert(!archive(g).aurel);
+console.log("PASS guide baseline, firsts, coalescing, stale tips, reset and hidden story");

@@ -8,7 +8,7 @@ const btn=(op,text,disabled=false)=>`<button data-home="${esc(op)}" ${disabled?"
 const list=(a,fn)=>a.map(fn).join("");
 const petName=k=>species[parseInt(k)]+" · "+tiers[k.split("/")[1]];
 
-export function enter(root,g,session,{save,go,leave,toast,still,network}){
+export function enter(root,g,session,{save,go,leave,toast,still,network,decorated}){
  const own=H.home(g),s=state(g),scope=new AbortController();
  const on=(el,k,f)=>el.addEventListener(k,f,{signal:scope.signal});
  let h=own,guest=false,room=session.roomIndex||0,frame,editing=null,path=[],keys=new Set(),axis=[0,0],last=0;
@@ -101,7 +101,7 @@ export function enter(root,g,session,{save,go,leave,toast,still,network}){
    if(!H.inside(x,y))return;
    if(editing){
      if(Math.round(p.x)===x&&Math.round(p.y)===y||!H.place(h,editing,room,x,y))return toast("Choose a free square with a clear route to the door.");
-     editing=null;saveHome();reset(room);return;
+     editing=null;decorated?.();saveHome();reset(room);return;
    }
    const target=blocked(x,y)||pets.find(a=>Math.round(a.x)===x&&Math.round(a.y)===y);
    if(target)return interact(target);

@@ -1,0 +1,76 @@
+/* Pocket guide. Keep the binding fixed while pages scroll. */
+#guidebook{width:min(94vw,760px);height:min(94dvh,824px);max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 14px);max-width:96vw;margin:auto;padding:7px;border:3px solid #0d0a23;color:#fff0cc;box-shadow:0 0 0 2px #d5a454,0 12px 24px #030317b0;background:linear-gradient(135deg,#ffdb83 0 14px,transparent 14px),linear-gradient(-45deg,#ffdb83 0 14px,transparent 14px),linear-gradient(230deg,#493871,#171638 60%);overflow:hidden}
+#guidebook::backdrop{background:#08091bcc}
+#guidebook .binding{height:100%;display:flex;flex-direction:column;min-height:0;border:1px solid #d2a255;padding:0 8px 8px;gap:8px}
+#guidebook header,#guidebook .gb-heading,#guidebook .gb-cover{display:flex;align-items:center;gap:12px}
+#guidebook header>div{flex:1}
+#guidebook header{padding-top:6px}
+#guidebook header canvas{width:60px;filter:drop-shadow(0 0 7px #62ebe450)}
+#guidebook h2{color:#ffe0a1;font:clamp(13px,2.4vw,18px)/1.45 pixel}
+#guidebook h3{font:14px/1.55 pixel;color:#ffdc89}
+#guidebook small{display:block;font:16px/1.12 body;color:#8ae2d9}
+#guidebook button,#guideTip button{font:18px/1.12 body;color:#fff0ca;background:#2d2955;padding:8px 10px;border:1px solid #736397;box-shadow:inset 0 -3px #171431;min-height:42px;white-space:normal;overflow-wrap:anywhere}
+#guidebook button:focus-visible,#guidebook input:focus-visible,#guideTip button:focus-visible{outline:2px solid #ffe69a;outline-offset:-3px}
+#guidebook nav{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+#guidebook nav button{padding:4px;text-align:center}
+#guidebook button[aria-pressed=true],#guidebook .gb-primary{background:#155459;border-color:#72f1e0;box-shadow:inset 0 -4px #0c343b;color:#e3fff2}
+#guidebook .gb-page{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;background:linear-gradient(90deg,#0f0e27,#1e1c3d 12px,#161631 80%);border:1px solid #5c517b;padding:16px;display:flex;flex-direction:column;gap:12px;outline:none;scrollbar-color:#8973a9 #17162f}
+#guidebook .gb-page>*{flex:none}
+#guidebook .gb-heading{justify-content:space-between}
+#guidebook input{width:100%;background:#0d0d26;color:#fff5d6;font-size:19px;padding:10px;border:1px solid #8575a7}
+#guidebook input::placeholder{color:#bcb6d2}
+#guidebook .gb-categories{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#guidebook .gb-categories button{display:flex;align-items:center;text-align:left;gap:8px}
+#guidebook .gb-categories canvas{width:20px}
+#guidebook .gb-results{display:grid;gap:7px}
+#guidebook .gb-row{display:flex;gap:12px;text-align:left;width:100%;align-items:center;padding:8px 12px;background:#252343;border:1px solid #504872;box-shadow:none;font-size:20px}
+#guidebook .gb-row span{flex:1;min-width:0}
+#guidebook .gb-row canvas{width:40px}
+#guidebook .gb-row canvas[width="8"]{padding:6px}
+#guidebook .gb-row b{font:16px pixel}
+#guidebook .gb-cover{background:linear-gradient(120deg,#383063,#191734);border-bottom:2px solid #b18751;padding:14px}
+#guidebook .gb-cover canvas{width:22%;max-width:105px}
+#guidebook .gb-note{border-left:3px solid #6eeed2;background:#24264a;padding:14px;line-height:1.4}
+#guidebook p{line-height:1.42}
+#guidebook .gb-demo{display:flex;align-items:center;gap:16px}
+#guidebook .gb-demo canvas{width:20%}
+#guidebook .gb-demo div{flex:1;display:grid;gap:6px}
+#guidebook .gb-demo button:disabled{opacity:.65}
+#guidebook .gb-active{border:2px solid #ffde76;color:#ffe9a8}
+#guidebook:not(.quiet) .gb-active{animation:guide-glow 950ms ease-in-out infinite alternate}
+@keyframes guide-glow{to{box-shadow:inset 0 0 14px #ffdc6c45,0 0 5px #ffd48099}}
+#guideTip{display:flex;position:fixed;top:max(68px,calc(50% - 225px));left:50%;transform:translateX(-50%);width:min(92vw,410px);border:2px solid #ecc471;background:#161331f7;padding:10px;color:#fff2d5;box-shadow:0 3px 0 #070717,0 0 16px #0a091b99;z-index:6;gap:8px;font:18px body}
+#guideTip canvas{width:50px;height:50px}
+#guideTip button{margin-top:6px}
+.head .gb-help{font:16px body;padding:4px 8px;min-height:34px;color:#90efdb;flex:none}
+@media(min-width:690px){
+ #guidebook .gb-results{grid-template-columns:1fr 1fr}
+ #guidebook .gb-results>small{grid-column:1/-1}
+ #guidebook .gb-categories{grid-template-columns:repeat(4,1fr)}
+ #guidebook .gb-page>p{max-width:56ch;font-size:22px}
+}
+@media(max-width:470px),(max-height:500px){
+ #guidebook{padding:4px}
+ #guidebook .binding{gap:5px;padding:0 5px 5px}
+ #guidebook .gb-page{padding:9px;gap:9px}
+ #guidebook header,#guidebook .gb-heading,#guidebook .gb-cover{gap:5px}
+ #guidebook header canvas{width:42px}
+ #guidebook header small{font-size:13px}
+ #guidebook nav{display:flex;gap:2px}
+ #guidebook nav button{flex:1 0 auto;font-size:15px;padding:2px;min-height:38px}
+ #guidebook .gb-categories button{font-size:16px;padding:6px;gap:5px}
+ #guidebook .gb-categories canvas{width:16px}
+ #guidebook .gb-row{font-size:18px;gap:7px;padding:6px}
+ #guidebook h3{font-size:12px}
+ #guidebook h2{font-size:12px}
+ #guidebook .gb-heading button{font-size:16px}
+ #guidebook .gb-row canvas{width:32px}
+}
+@media(max-width:355px){
+ #guidebook nav button{font-size:14px}
+ #guidebook .gb-categories button{font-size:15px}
+ #guidebook header button{font-size:16px;padding:4px}
+ #guidebook header canvas{width:36px}
+ #guidebook header h2{font-size:11px}
+ .head:has(.gb-help){flex-wrap:wrap;gap:4px}
+}
