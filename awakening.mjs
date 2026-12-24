@@ -1,3 +1,4 @@
+import {score,letter,prefs as sound} from "./audio.js";
 import {expressions,poses,spirit} from "./elowen.mjs";
 import {panorama} from "./first-light.mjs";
 
@@ -29,8 +30,8 @@ export function opening({replay=false,gallery=false,finish}){
   const key=(globalThis.demoSlot||"realm.guest")+".awakening.draft";
   const draft=replay||gallery?null:read(key);
   const prefs=read("realm.awakening.access")||{};
-  let quiet=matchMedia("(prefers-reduced-motion: reduce)").matches||!!prefs.quiet;
-  let few=quiet||!!prefs.few,speed=["Slow","Normal","Fast","Instant"].includes(prefs.speed)?prefs.speed:"Normal";
+  let quiet=sound.still||matchMedia("(prefers-reduced-motion: reduce)").matches||!!prefs.quiet;
+  let few=quiet||sound.low||!!prefs.few,speed=["Slow","Normal","Fast","Instant"].includes(prefs.speed)?prefs.speed:"Normal";
   const dialog=document.createElement("dialog");
   dialog.id="awakening";
   dialog.setAttribute("aria-label",gallery?"Elowen animation gallery":"The Awakening");
@@ -40,7 +41,7 @@ export function opening({replay=false,gallery=false,finish}){
   function exit(result){
     cancelAnimationFrame(frame);
     if(!replay&&!gallery&&result!=="cloud")try{localStorage.removeItem(key)}catch{}
-    dialog.close();dialog.remove();finish(result);
+    score();dialog.close();dialog.remove();finish(result);
   }
   function checkpoint(){
     if(!gallery&&!replay)write(key,{v:1,line:i});
@@ -63,6 +64,7 @@ export function opening({replay=false,gallery=false,finish}){
       panel.innerHTML=`<h2>Reading & motion</h2>
         <label>Text speed<select id="pace">${options(["Slow","Normal","Fast","Instant"],speed)}</select></label>
         <label>Reduced motion<input type="checkbox" id="still" ${quiet?"checked":""}></label>
+        <label>Mute dialogue sounds<input type="checkbox" id="muteText" ${sound.muteText?"checked":""}></label>
         <label>Fewer particles<input type="checkbox" id="few" ${few?"checked":""}></label>
         ${button("return","Done")}`;
     }else if(page==="gallery"){
@@ -78,6 +80,7 @@ export function opening({replay=false,gallery=false,finish}){
     const text=lines[i];
     if(speed==="Instant")shown=text.length;
     const words=q(".words"),part=text.slice(0,shown);
+    if(shown<text.length&&words.textContent!==part)letter();
     if(words.textContent!==part)words.textContent=part;
     const hint=shown<text.length?"Reveal ▸":i<lines.length-1?"Next ▸":replay?"Return ▸":"Create hero ▸";
     if(q(".prompt").textContent!==hint)q(".prompt").textContent=hint;
@@ -98,6 +101,8 @@ export function opening({replay=false,gallery=false,finish}){
   dialog.onchange=()=>{
     if(page==="gallery"){face=q("#face").value;pose=q("#pose").value}
     if(page==="access"){
+      sound.muteText=q("#muteText").checked;
+      write("sound",sound);
       quiet=q("#still").checked;few=q("#few").checked;speed=q("#pace").value;
       write("realm.awakening.access",{quiet,few,speed});
     }
@@ -141,9 +146,9 @@ export function opening({replay=false,gallery=false,finish}){
     }
   }
   document.body.append(dialog);
-  dialog.showModal();
+  dialog.showModal();if(!gallery)score("awakening","elowen");
   try{
     show(gallery?"gallery":Number.isInteger(draft?.line)&&draft.line>=0&&draft.line<lines.length?"resume":"scene");
     draw(performance.now());
-  }catch(error){dialog.close();dialog.remove();cancelAnimationFrame(frame);throw error}
+  }catch(error){score();dialog.close();dialog.remove();cancelAnimationFrame(frame);throw error}
 }

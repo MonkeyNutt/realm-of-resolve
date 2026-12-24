@@ -121,7 +121,7 @@ async function openGuide(topic,adviceOpen=false){
     const {guide}=await import("./guide.mjs");
     if(origin!==screen||question||S.conflict||$("dialog[open]"))return;
     guide({g,topic,away,adviceOpen,opening:startOpening,ending:startEnding,
-      save:()=>S.store(g),quiet:prefs.still||prefs.low||matchMedia("(prefers-reduced-motion: reduce)").matches});
+      save:()=>S.store(g),quiet:storyAccess().quiet||prefs.still||prefs.low||matchMedia("(prefers-reduced-motion: reduce)").matches});
   }catch(error){console.error(error);toast("Close this screen and try the guide again.")}
 }
 function guideVisit(next){
@@ -217,6 +217,9 @@ function appearance(){
   <h3>Expression</h3><div class="lookOptions">${options("expression",A.expressions)}</div>
   <label>Hair color${swatches("hairTint",A.hair,look.dye)}</label>`;
 }
+function storyAccess(){
+  try{return JSON.parse(localStorage.getItem("realm.awakening.access"))||{}}catch{return {}}
+}
 let introResult="skip";
 async function startOpening(replay=false,gallery=false){
   const origin=screen;
@@ -237,7 +240,7 @@ async function startEnding(mode){
   try{
     const {ending}=await import("./restoration.mjs");
     if($("#restoration")||S.conflict)return;
-    const access=JSON.parse(localStorage.getItem("realm.awakening.access")||"{}");
+    const access=storyAccess();
     ending({g,save:()=>S.store(g),hub:()=>go("hub"),mode,
       still:access.quiet||prefs.still||matchMedia("(prefers-reduced-motion: reduce)").matches,
       few:access.few||prefs.low,speed:access.speed});
@@ -245,13 +248,13 @@ async function startEnding(mode){
 }
 const pastSteps=()=>Legacy.owned(g)||["firstLight","restoration"].includes(g.awakening?.checkpoint);
 const pendingSteps=()=>g.awakening?.status==="active"&&!pastSteps();
-async function startShrine(gallery=false){
+async function startShrine(gallery=false,resume=false){
   const origin=screen;
   try{
     const {shrine}=await import("./shrine-ui.mjs");
     if(screen!==origin||$("#shrine")||question||S.conflict)return;
-    const access=JSON.parse(localStorage.getItem("realm.awakening.access")||"{}");
-    shrine({hero:g,ending:()=>startEnding("film"),save:()=>S.store(g),gallery,fx,
+    const access=storyAccess();
+    shrine({hero:g,resume,ending:()=>startEnding("film"),save:()=>S.store(g),gallery,fx,
       still:access.quiet||prefs.still||matchMedia("(prefers-reduced-motion: reduce)").matches,
       low:access.few||prefs.low});
   }catch(err){console.error(err);toast("Try The First Light again from Settings.")}
@@ -269,7 +272,7 @@ async function startSteps(mode){
 }
 function create() {
   return `<div class="entry"><h1 class="logo">REALM <span>of</span><br>RESOLVE</h1><div class="panel create"><div class="head"><h2>Choose your hero</h2>${nav("account", S.owner ? "Account" : "Cloud saves")}</div><div class="inside stack">
-${S.owner && localStorage.getItem("realm.guest") ? btn("import", "Bring my guest hero into this account", "good") : ""}
+${S.owner && !g.name && !S.conflict && localStorage.getItem("realm.guest") ? btn("import", "Bring my guest hero into this account", "good") : ""}
 <div class="dresser"><div class="preview">${sprite()}<h3>Adventurer</h3></div><div class="stack">
 <label>Hero name<input id="heroName" autocomplete="off" maxlength="20" placeholder="Enter a name" value="${esc(g.name)}"></label>
 <label>Gender${select("gender", ["Unspecified", "Woman", "Man", "Nonbinary"], g.gender)}</label>
@@ -482,6 +485,7 @@ ${Legacy.owned(g)?btn("ending","Replay the ending")+btn("objectives","First-day 
 ${btn("goals","Personal goals")}
 ${["music", "fx"].map((k, i) => `<label>${i ? "Effects" : "Music"}<input type="range" min="0" max="100" id="${k}" value="${prefs[k]}"></label>`).join("")}
 ${btn("low","Low effects · "+(prefs.low?"On":"Off"))}
+${btn("textSound","Dialogue sounds · "+(prefs.muteText?"Off":"On"))}
 ${btn("motion", "Reduced motion · " + (prefs.still ? "On" : "Off"))}
 <small>Keyboard: arrows or WASD to move, space to wait, Escape to return. Tap an adjacent square to move. Saves automatically on this browser.</small>`;
 }
@@ -490,7 +494,7 @@ ${S.owner ? `<p>Friend code · ${esc(S.owner)}</p>
 <strong>Private sync key</strong>
 <p>Keep your key in a password manager. Anyone with it can read or change this save. Never share it with friends.</p>
 ${btn("copyKey","Copy private sync key","good")}
-${S.conflict ? `<p class="warn">Two saves changed. Choose which hero to keep. This replaces the other save.</p>${list([g,S.conflict.game],(v,i)=>btn("resolve "+i,`Keep ${i?"cloud":"device"} · ${esc(v?.name)} · ${v?.total} quests · ${v?.run?"Floor "+v.run.floor:"Home"}`))}` : ""}
+${S.conflict ? `<p class="warn">Two saves changed. Choose which hero to keep. This replaces the other save.</p>${list([g,S.conflict.game],(v,i)=>S.choiceBlocked(i===0)?"<small>Unavailable to protect a reset or permanent story reward.</small>":btn("resolve "+i,`Keep ${i?"cloud":"device"} · ${esc(v?.name)} · ${v?.total} quests · ${v?.run?"Floor "+v.run.floor:"Home"}`))}` : ""}
 ${btn("sync","Sync now")}${btn("logout","Sign out") }` :
 `<p>Play on phone and desktop with a free cloud save. You can copy your guest hero into a new account after creating it.</p>
 ${btn("newCloud","Create cloud save","primary")}
@@ -1258,6 +1262,8 @@ async function handle(action) {
       break;
     case "low":
       prefs.low=!prefs.low;localStorage.setItem("sound",JSON.stringify(prefs));break;
+    case "textSound":
+      prefs.muteText=!prefs.muteText;localStorage.setItem("sound",JSON.stringify(prefs));break;
     case "motion":
       prefs.still = !prefs.still;
       localStorage.setItem("sound", JSON.stringify(prefs));
@@ -1268,7 +1274,7 @@ async function handle(action) {
         "Import guest?",
         "Copy this browser’s guest hero to your empty account.",
         () => {
-          g = Sanctuary.upgrade(JSON.parse(localStorage.getItem("realm.guest")).game);
+          g = S.guestHero();
           save();
           go("hub");
         },
@@ -1414,6 +1420,7 @@ else if(globalThis.legacyGallery)startEnding("gallery");
 else if(screen==="hub"&&g.awakening?.checkpoint==="rewards"&&Legacy.owned(g))startEnding("rewards");
 else if(screen==="hub"&&g.awakening?.checkpoint==="restoration")startEnding("film");
 else if(globalThis.shrinePreview)startShrine(globalThis.shrinePreview==="gallery");
+else if(screen==="hub"&&g.awakening?.status==="active"&&g.awakening.checkpoint==="firstLight"&&g.awakening.lightStage&&!sessionStorage.getItem("resolve.new"))startShrine(false,true);
 else if(globalThis.elowenStudio)startOpening(true,true);
 else if(screen==="create"&&!S.owner&&!S.game)startOpening();
 else if(screen==="hub"&&pendingSteps()&&!sessionStorage.getItem("resolve.new"))startSteps("resume");

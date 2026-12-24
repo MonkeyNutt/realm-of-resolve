@@ -23,9 +23,9 @@ return http.createServer((req,res)=>{
   if(req.headers.host!=="127.0.0.1:"+req.socket.localPort&&req.headers.host!=="localhost:"+req.socket.localPort)return res.writeHead(403).end();
   if(f==="house-api")return social.respond(req,res);
   const local=social.accounts.get(new URL(req.url,"http://localhost").searchParams.get("player"));
-  if(!/^(sanctuary\/)?[\w-]+\.(?:m?js|html|woff2|png|css|webmanifest)$/.test(f)||!fs.existsSync(f))return res.writeHead(404).end();
+  if(!/^(sanctuary\/)?[\w-]+\.(?:m?js|html|wav|woff2|png|css|webmanifest)$/.test(f)||!fs.existsSync(f))return res.writeHead(404).end();
   res.setHeader("Content-Security-Policy","connect-src 'self'");
-  res.setHeader("Content-Type",({html:"text/html; charset=utf-8",js:"text/javascript",mjs:"text/javascript",css:"text/css",woff2:"font/woff2",png:"image/png"})[f.split(".").pop()]||"application/json");
+  res.setHeader("Content-Type",({wav:"audio/wav",html:"text/html; charset=utf-8",js:"text/javascript",mjs:"text/javascript",css:"text/css",woff2:"font/woff2",png:"image/png"})[f.split(".").pop()]||"application/json");
   if(f==="valley.mjs")return res.end(fs.readFileSync(f,"utf8").replace("const climate=weather(g);","const climate=globalThis.riversideDemo||weather(g);"));
   if(f==="save.js")return res.end(fs.readFileSync(f,"utf8").replace('const slot = "realm." + (owner || "guest");','const slot = globalThis.demoSlot || "realm.guest";'));
   if(f==="index.html")return res.end(fs.readFileSync(f,"utf8").replace('src="app.js"></script>',`>

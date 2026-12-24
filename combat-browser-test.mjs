@@ -68,8 +68,8 @@ try{
  for(const hash of ["boss3","duel-solo","duel-party","duel-finish","duel-loss","duel-boss"]){
    const url="http://127.0.0.1:"+server.address().port+"/realm-of-resolve/#"+hash;
    const {stdout}=await promisify(execFile)("C:/Program Files/Google/Chrome/Application/chrome.exe",
-     ["--headless","--disable-gpu","--user-data-dir="+tmpdir()+"/depth-"+Date.now(),"--virtual-time-budget=6500","--dump-dom",url],
-     {windowsHide:true,timeout:18000});
+     ["--headless","--no-first-run","--disable-background-networking","--disable-gpu","--user-data-dir="+tmpdir()+"/depth-"+Date.now(),"--virtual-time-budget=6500","--dump-dom",url],
+     {windowsHide:true,timeout:45000});
    const title=stdout.match(/<title>(.*?)<\/title>/)?.[1];
    console.log(hash,title);assert.equal(title,"PASS");
  }

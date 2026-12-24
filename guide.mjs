@@ -5,6 +5,7 @@ import {spirit} from "./elowen.mjs";
 import {drawSpirit} from "./guardian.mjs";
 import {portrait} from "./villagers.mjs";
 import {hero,building,icon} from "./art.js";
+import {weather,seasons} from "./guild-life.mjs";
 import {owned} from "./heirlooms.mjs";
 
 const button=(id,name,extra="")=>`<button data-book="${id}" ${extra}>${name}</button>`;
@@ -143,8 +144,16 @@ export function guide({g,save,topic,opening,ending,quiet,away,adviceOpen=false})
     put(button("back","‹ Tips")+card(name,text)+button("read "+topic,"Read related page")+button("forget "+id,"Reset this tip"));
   }
   function counsel(){
+    const {actual,season,sky}=weather({day:g.day,guildLife:structuredClone(g.guildLife)});
+    const sight={
+      Clear:"You can see all the way to the castle.",Mist:"Mist is curling over the river.",
+      Snow:"Snow is gathering on the bridge.",Thunder:"I can hear thunder beyond the hills.",
+      Rain:"Listen to the rain on the water.",Leaves:"The river is carrying fallen leaves.",
+      Blossom:"Petals are drifting over the river.",Fireflies:"Look for fireflies by the bank."
+    };
+    const greeting=seasons[season]+" "+["dawn","daylight","evening","night"][actual]+" in Riverside Valley. "+sight[sky]+" ";
     emotion="Happy";
-    put(button("back","‹ Pages")+card(away?"Welcome back":"Today’s advice",away?"Ah, there you are. The stars have moved a little since we last spoke. Shall we continue?":advice(g))+
+    put(button("back","‹ Pages")+card(away?"Welcome back":"Today’s advice",away?"Ah, there you are. The stars have moved a little since we last spoke. Shall we continue?":greeting+advice(g))+
       (away?button("remind","Where did I leave off?"):"")+`<small>Use these ideas whenever you like. There’s no deadline.</small>`);
   }
   el.onkeydown=e=>{e.stopPropagation();if(e.repeat&&["Enter"," "].includes(e.key))e.preventDefault()};

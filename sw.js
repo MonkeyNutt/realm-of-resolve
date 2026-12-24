@@ -1,5 +1,5 @@
 const prefix = "resolve-" + self.registration.scope + "::";
-const version = prefix + "awakening-5";
+const version = prefix + "awakening-6";
 const shell = ["./remote.js","./config.js",
   "./",
   "./index.html",
@@ -36,6 +36,18 @@ self.addEventListener("activate", (e) =>
 );
 self.addEventListener("fetch", (e) => {
   let u = new URL(e.request.url);
+  // Optional audio never delays installation. Cache only played clips.
+  if(e.request.method==="GET"&&u.href.startsWith(self.registration.scope+"story-")&&u.pathname.endsWith(".wav")){
+    e.respondWith((async()=>{
+      const cache=await caches.open(version);
+      const hit=await cache.match(e.request);
+      if(hit)return hit;
+      const result=await fetch(e.request);
+      if(result.ok)await cache.put(e.request,result.clone()).catch(()=>{});
+      return result;
+    })());
+    return;
+  }
   if (
     u.origin === location.origin &&
     e.request.method === "GET" &&

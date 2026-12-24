@@ -1,6 +1,7 @@
 import {now,resumeClock} from "./sanctuary/time.mjs";
 import {remote,copySyncKey} from "./remote.js";export {copySyncKey};
 import { upgrade, showcase } from "./sanctuary/model.mjs";
+import {owned} from "./heirlooms.mjs";
 function prepare(key,record){
   if(!record?.game)return record;
   const game=upgrade(record.game);
@@ -16,6 +17,8 @@ function prepare(key,record){
     const backup=key+".pre-sanctuary."+String(record.rev??0)+"."+String(record.stamp??"import");
     if(!localStorage.getItem(backup))localStorage.setItem(backup,JSON.stringify(record));
   }
+  if(game.day && game.name && !game.awakening)
+    game.awakening={version:1,status:"bypassed"};
   game.companion=showcase(game);
   return {...record,game};
 }
@@ -43,21 +46,43 @@ export function store(g) {
   }
   g.sanctuary.lastSeen=now();
   g.companion=showcase(g);
+  persist(g,!!owner);
   game = g;
   serial++;
   dirty = !!owner;
-  persist();
   if (owner) {
     status = "Saving";
     void sync();
   }
 }
-function persist() {
-  stamp = crypto.randomUUID();
-  localStorage.setItem(slot, JSON.stringify({ rev, dirty, stamp, game }));
+function persist(snapshot=game,pending=dirty,revision=rev) {
+  const next=crypto.randomUUID();
+  localStorage.setItem(slot, JSON.stringify({rev:revision,dirty:pending,stamp:next,game:snapshot}));
+  stamp=next;
+}
+function differentGeneration(current,incoming){
+  return !!current && !!incoming &&
+    (current.progressGeneration??null)!==(incoming.progressGeneration??null);
+}
+export function choiceBlocked(local){
+  if(!conflict)return true;
+  const cloud=conflict.game;
+  if(differentGeneration(game,cloud))return local;
+  const keep=local?game:cloud,discard=local?cloud:game;
+  return !!discard && owned(discard) && !keep?.awakening?.claim?.id;
+}
+export function guestHero(){
+  if(!owner||game?.name||conflict)throw Error("Only empty accounts can import.");
+  const guest=prepare("realm.guest",JSON.parse(localStorage.getItem("realm.guest")))?.game;
+  if(!guest?.name)throw Error("No guest hero found.");
+  delete guest.progressGeneration;
+  if(game?.progressGeneration!=null)guest.progressGeneration=game.progressGeneration;
+  return guest;
 }
 function olderSchema(current,incoming){
-  return current?.version===3 && incoming?.version!==3 ||
+  return differentGeneration(current,incoming) || (current && incoming?.name && owned(current) && !owned(incoming)) ||
+    current?.awakening?.version > (incoming?.awakening?.version??0) && incoming?.name && current.awakening.status!=="bypassed" ||
+    current?.version===3 && incoming?.version!==3 ||
     current?.chapter?.version && !(incoming?.chapter?.version>=current.chapter.version);
 }
 export async function sync() {
@@ -69,9 +94,9 @@ export async function sync() {
     if (dirty) {
       let data = await api("save", { game, rev });
       if (read()?.stamp !== stamp) return;
-      rev = data.rev;
-      dirty = id !== serial;
-      persist();
+      persist(game,id!==serial,data.rev);
+      rev=data.rev;
+      dirty=id!==serial;
     } else {
       let data = await api("load", { rev });
       if (data.rev !== rev && s === stamp && read()?.stamp === stamp) {
@@ -81,9 +106,10 @@ export async function sync() {
           window.dispatchEvent(new Event("conflict"));
           return;
         }
-        game = prepare(slot,data).game;
-        rev = data.rev;
-        persist();
+        const next=prepare(slot,data).game;
+        persist(next,false,data.rev);
+        game=next;
+        rev=data.rev;
         location.reload();
         return;
       }
@@ -122,14 +148,17 @@ export async function switchUser(action, user, password) {
   location.reload();
 }
 export function resolve(local) {
-  rev = conflict.rev;
+  if(choiceBlocked(local))return;
+  let selected=game;
   if (!local) {
     localStorage.setItem(slot+".before-conflict."+stamp,JSON.stringify(read()));
-    game = prepare(slot,conflict).game;
+    selected = prepare(slot,conflict).game;
   }
+  persist(selected,local,conflict.rev);
+  game=selected;
+  rev=conflict.rev;
   conflict = null;
   dirty = local;
-  persist();
   location.reload();
 }
 export async function logout() {

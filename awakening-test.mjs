@@ -65,7 +65,70 @@ async function fits(){
 try{
   const {targetId}=await send("Target.createTarget",{url:"about:blank"});
   sessionId=(await send("Target.attachToTarget",{targetId,flatten:true})).sessionId;
-  if(process.argv.includes("--guide")){
+  const release=process.argv.includes("--release"),started=Date.now();
+  const mark=label=>console.log(label,Math.round((Date.now()-started)/1000),"seconds elapsed");
+  if(release){
+    await send("Page.enable");
+    await send("Page.addScriptToEvaluateOnNewDocument",{source:`
+      globalThis.loops=0;globalThis.peakLoops=0;
+      for(const method of ["start","stop"]){
+        const proto=AudioBufferSourceNode.prototype,original=proto[method];
+        proto[method]=function(...args){
+          if(this.loop){loops+=method==="start"?1:-1;peakLoops=Math.max(peakLoops,loops)}
+          return original.apply(this,args);
+        };
+      }`});
+    await size(430,932);await visit("?awakening=new");await ready(".speak");
+    for(const type of ["keyDown","keyUp"])await send("Input.dispatchKeyEvent",{type,key:"Shift"});
+    for(let i=0;i<11;i++){
+      await wait(3500);await fits();
+      if(i===1){assert.equal(await js("loops"),1);await shot("release")}
+      if(i===4)await size(768,1024);
+      if(i===7)await size(390,844);
+      await aw("next");
+    }
+    mark("Opening");
+    await wait(9000);
+    await js("const n=document.querySelector('#heroName');n.value='Rowan';n.dispatchEvent(new Event('input',{bubbles:true}))");
+    await game("begin");await game("launch");
+    for(const id of ["reply 1","board","pick 0","confirmGoals","custom","review","saveQuest","complete","honor","departure","enter"]){
+      await wait(id==="review"?9500:4200);await click('[data-step="'+id+'"]');
+    }
+    mark("First Steps");
+  }
+  if(process.argv.includes("--polish")){
+    await size(1440,900);await visit("");await game("go settings");
+    await game("textSound");
+    assert(await js("JSON.parse(localStorage.sound).muteText"));
+    await js("document.querySelector('[data-a=awakening]').focus()");
+    await game("awakening");await ready(".speak");
+    await wait(550);await fits();
+    assert(!await js("performance.getEntriesByType('resource').some(e=>e.name.includes('story-text'))"));
+    await aw("leave");
+    assert(await js("document.activeElement.dataset.a==='awakening'"));
+    await game("textSound");
+    await send("Network.enable");
+    await send("Network.setBlockedURLs",{urls:["*story-*.wav"]});
+    await game("awakening");await ready(".speak");await wait(500);await aw("leave");
+    assert(!await js("!!document.querySelector('#awakening')"));
+    await send("Network.setBlockedURLs",{urls:[]});
+    const result=await send("Runtime.evaluate",{awaitPromise:true,returnByValue:true,expression:`(async()=>{
+      const ac=new OfflineAudioContext(1,1,24000);
+      for(const id of ["awakening","ruins","aurel","finale","text1","text2","elowen","corruption","purify","transition","tower"]){
+        const data=await (await fetch('./story-'+id+'.wav')).arrayBuffer();
+        const clip=await ac.decodeAudioData(data);
+        if(!clip.duration||!clip.getChannelData(0).some(x=>Math.abs(x)>.01))return id;
+      }
+      return "pass"
+    })()`});
+    assert.equal(result.result.value,"pass");
+    await size(390,844);await visit("?restoration=ending");await ready(".talk");
+    await js("const put=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k===demoSlot)throw Error('quota');return put.call(this,k,v)}");
+    await click('[data-end="skip"]');await ready('#restoration [role=alert]');
+    await js("Storage.prototype.setItem=put");
+    await click('[data-end="skip"]');await ready('[data-end="continue"]');
+    console.log("PASS focus, mute, unavailable audio, all eleven decoded samples and quota retry");
+  }else if(process.argv.includes("--guide")){
     const book=id=>click('[data-book="'+id+'"]');
     const query=async text=>js(`(()=>{const input=document.querySelector('#guidebook input');input.value=${JSON.stringify(text)};input.dispatchEvent(new Event('input'))})()`);
     const saved=()=>js("JSON.parse(localStorage.getItem(demoSlot)).game");
@@ -77,6 +140,9 @@ try{
     await size(390,844);await visit("?guide=book");await ready("#guidebook input");
     const before=await saved();
     await measure();await shot("guide");
+    await book("advice");await measure();
+    assert.match(await js("document.querySelector('#guidebook').innerText"),/Riverside Valley|Welcome back/);
+    await book("back");
     await query("incubation");await book("read eggs");await book("mark");await book("demo");
     await measure();await shot("show-me");
     const demoBefore=await saved();
@@ -146,7 +212,7 @@ try{
     for(let role=1;role<12;role++)await end("role "+role);
     await wait(220);await shot("heirlooms");
     console.log("PASS cinematic, one-time gold, equip, reload, objectives, replay and gallery");
-  }else if(process.argv.includes("--shrine")){
+  }else if(release||process.argv.includes("--shrine")){
     const move=async(key,count)=>{
       for(let i=0;i<count;i++){
         for(const type of ["keyDown","keyUp"])await send("Input.dispatchKeyEvent",{type,key});
@@ -155,7 +221,7 @@ try{
     };
     const act=async id=>{await click('#duel [data-a="act '+id+'"]');await wait(1770)};
     const compare=async()=>await js(`(()=>{const {awakening,guide,sanctuary,...other}=JSON.parse(localStorage.getItem(demoSlot)).game;delete sanctuary.lastSeen;return JSON.stringify({...other,sanctuary})})()`);
-    await size(390,844);await visit("?light=floor");await ready("#pad3");
+    await size(390,844);if(!release)await visit("?light=floor");await ready("#pad3");
     const initial=await compare();
     await wait(450);await shot("gate");
     await send("Emulation.setTouchEmulationEnabled",{enabled:true});
@@ -165,7 +231,11 @@ try{
     await touches("touchStart",...point);await ready("#duel");await touches("touchEnd");
     await wait(200);await shot("wisp");
     await act(-1);await act(1);await ready("#pad3");
-    await visit("?light=floor");await ready("#pad3");await wait(200);
+    if(release){
+      await visit("?awakening=new");
+      await click('#shrine [data-a="return"]');
+    }else await visit("?light=floor");
+    await ready("#pad3");await wait(200);
     await touches("touchStart",355,414);await touches("touchEnd");await wait(1200);
     await click("#supplies");
     await ready(".practiceItem canvas");await shot("training-bag");
@@ -186,6 +256,20 @@ try{
     assert.equal(await compare(),initial);
     assert.deepEqual(await js("JSON.parse(localStorage.getItem(demoSlot)).game.guide.lore"),{gate:true,alcove:true,oath:true});
     assert.equal(await js("JSON.parse(localStorage.getItem(demoSlot)).game.awakening.checkpoint"),"restoration");
+    if(release){
+      mark("Training");
+      for(let i=0;i<15;i++){await wait(3100);await click('[data-end="next"]')}
+      await ready(".finalTitle");
+      const before=await js("JSON.parse(localStorage.getItem(demoSlot)).game.gold");
+      await js("const write=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k===demoSlot)throw Error('quota');return write.call(this,k,v)}");
+      await click('[data-end="skip"]');await ready("#restoration [role=alert]");
+      await js("Storage.prototype.setItem=write");
+      await click('[data-end="skip"]');await ready('[data-end="continue"]');
+      assert.equal(await js("JSON.parse(localStorage.getItem(demoSlot)).game.gold"),before+100);
+      await click('[data-end="continue"]');await wait(3000);await click('[data-end="skip"]');await click('[data-end="close"]');
+      assert.deepEqual(await js("[loops,peakLoops]"),[0,1]);
+      mark("Finale and recovery");
+    }
     await size(1000,660);await visit("?light=gallery");await ready('#shrine [data-a="form 2"]');
     await click('#shrine [data-a="form 2"]');await shot("gallery");
     console.log("PASS shrine, rescue, counter, extraction, isolation, gallery");
@@ -198,7 +282,8 @@ try{
   await wait(160);
   assert.match(await js("document.querySelector('.speak').getAttribute('aria-label')"),/Can you hear/);
   await size(1024,640);await wait(240);await shot("wide");
-  await size(320,568);await aw("access");await fits();
+  await size(320,568);await aw("access");await fits();await shot("reading");
+  await click("#muteText");assert(await js("JSON.parse(localStorage.sound).muteText"));
   await js("document.querySelector('#pace').value='Instant';document.querySelector('#pace').dispatchEvent(new Event('change',{bubbles:true}))");
   await click("#still");await click("#few");
   await aw("return");

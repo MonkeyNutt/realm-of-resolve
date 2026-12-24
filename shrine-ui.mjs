@@ -1,3 +1,4 @@
+import {score,accent} from "./audio.js";
 import {weapon} from "./heirlooms.mjs";
 import * as Depths from "./depths.mjs";
 import * as Combat from "./combat.mjs";
@@ -35,7 +36,7 @@ function combatLesson(g){
   return {hint:hint+"<br>",choices:L.allowed(g).map(id=>button("act "+id,labels[id])).join("")};
 }
 
-export function shrine({hero,save,still,low,fx,ending,gallery=false}){
+export function shrine({hero,save,still,low,fx,ending,gallery=false,resume=false}){
   const dialog=document.createElement("dialog");
   dialog.id="shrine";
   dialog.setAttribute("aria-label","The First Light · Training");
@@ -62,7 +63,7 @@ export function shrine({hero,save,still,low,fx,ending,gallery=false}){
   }
   function exit(){
     closed=true;clear();window.removeEventListener("conflict",exit);
-    dialog.close();dialog.remove();
+    score();dialog.close();dialog.remove();
   }
   function notify(msg){
     clearTimeout(timer);q(".shrine-note").textContent=msg;
@@ -146,9 +147,11 @@ export function shrine({hero,save,still,low,fx,ending,gallery=false}){
     if(closed)return;
     clear();view="";scene.hidden=true;room.inert=false;
     if(!g.run.fight){
+      score("ruins","transition");
       stop=Depths.roam(room,g,{save:persist,render,toast:notify,still,fx,lesson});
       return;
     }
+    score(D.enemy(g.run).kind===2?"aurel":"ruins","corruption");
     room.innerHTML=Depths.battle(g,"",combatLesson(g));
     const canvas=q(".arena3 canvas");
     function tick(time){
@@ -168,20 +171,22 @@ export function shrine({hero,save,still,low,fx,ending,gallery=false}){
     if(closed)return;
     persist();
     if(g.run.rescued){
+      accent("elowen");
       panel("rescue","Elowen","Careful! I would rather not spend another thousand years waiting for someone to answer. Defend when you see Heavy strike.",button("return","Try again")+button("exit","Leave training"));
     }else if(g.run.checkpoint==="restored"){
       form=3;
+      score("ruins","purify");
       panel("freed","Aurel · Purified","The pale threads fall away. Sunlight reaches the shrine again.",button("return","Find the golden stairs"));
     }else render();
   }
   function pause(){
     if(busy||gallery)return;
     panel("pause","The First Light","Practice only. Your inventory, energy and normal expedition stay untouched.",
-      button("return","Resume")+button("restart","Restart floor")+button("exit","Exit training"));
+      button("return","Resume")+button("restart","Restart floor")+(record?button("skip","Skip tutorial"):"")+button("exit","Exit training"));
   }
   function error(err){
     console.error(err);
-    panel("error","Training interrupted","Your normal expedition is safe.",button("retry","Retry checkpoint")+button("restart","Restart floor")+button("exit","Exit training"));
+    panel("error","Training interrupted","Your normal expedition is safe.",button("retry","Retry checkpoint")+button("restart","Restart floor")+(record?button("skip","Skip tutorial"):"")+button("exit","Exit training"));
   }
   dialog.onkeydown=e=>{if(e.key==="Escape"||!scene.hidden||g.run.fight)e.stopPropagation()};
   dialog.oncancel=e=>{
@@ -196,6 +201,13 @@ export function shrine({hero,save,still,low,fx,ending,gallery=false}){
     const [a,n]=value.split(" ");
     try{
       if(a==="exit")return exit();
+      if(a==="skip"&&record){
+        const prior=hero.awakening;
+        hero.awakening={...prior,status:"skipped",checkpoint:"firstSteps"};
+        delete hero.awakening.lightStage;
+        try{save()}catch(err){hero.awakening=prior;throw err}
+        return exit();
+      }
       if(a==="form"){form=+n;return studio()}
       if(a==="back")return pause();
       if(a==="return")return render();
@@ -213,5 +225,5 @@ export function shrine({hero,save,still,low,fx,ending,gallery=false}){
   };
   document.body.append(dialog);dialog.showModal();
   window.addEventListener("conflict",exit);
-  try{if(gallery)studio();else render()}catch(err){error(err)}
+  try{if(gallery)studio();else if(resume)pause();else render()}catch(err){error(err)}
 }

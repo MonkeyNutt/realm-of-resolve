@@ -1,3 +1,4 @@
+import {score,prefs as sound} from "./audio.js";
 import * as R from "./rules.js";
 import {spirit} from "./elowen.mjs";
 
@@ -38,7 +39,7 @@ export function firstSteps({g,mode,go,startShrine,save,questFields,esc,checkDate
   dialog.setAttribute("aria-label","The Awakening · First Steps");
   let prefs={};
   try{prefs=JSON.parse(localStorage.getItem("realm.awakening.access"))||{}}catch{}
-  const quiet=!!prefs.quiet||matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const quiet=sound.still||!!prefs.quiet||matchMedia("(prefers-reduced-motion: reduce)").matches;
   if(quiet)dialog.classList.add("quiet");
   const q=s=>dialog.querySelector(s);
   const btn=(action,label,cls="")=>`<button type="button" data-step="${action}" class="${cls}">${label}</button>`;
@@ -46,16 +47,18 @@ export function firstSteps({g,mode,go,startShrine,save,questFields,esc,checkDate
   const chosen=()=>interests[focusGoal];
   const known=()=>Number.isInteger(state.questId)&&!replay;
   function store(changes){
+    if(!replay){
+      const previous=g.awakening;
+      g.awakening=structuredClone({...state,...changes});
+      try{save()}catch(error){g.awakening=previous;throw error}
+    }
     Object.assign(state,changes);
-    if(replay)return;
-    g.awakening=structuredClone(state);
-    save();
   }
   function leave(){
     if(closed)return;
     closed=true;cancelAnimationFrame(frame);
     window.removeEventListener("conflict",leave);
-    dialog.close();dialog.remove();
+    score();dialog.close();dialog.remove();
     if(!manage)go("hub");
   }
   function advance(next,changes={}){
@@ -105,7 +108,7 @@ export function firstSteps({g,mode,go,startShrine,save,questFields,esc,checkDate
       case "departure":return ["The road ahead","Beyond the valley lies The First Light. Until then, explore at your own pace.",
         `<details><summary>Where can I go?</summary><p>Visit Ever-Eve for shops and Guild contracts. In the Companion Sanctuary you can incubate rare eggs found at dungeon bosses or in hidden walls. Divine eggs come from real-life achievements.</p></details>
         <details><summary>How can I protect my hero?</summary><p>Guests save only in this browser. In Settings → Save & sync, create a cloud save and bring your guest hero into it. Keep the private sync key in a password manager. It is needed on a new device and cannot be reset. Never share it.</p></details>`+(replay?main("finish","Finish replay"):main("enter","Enter The First Light")+btn("finish","Explore later"))];
-      default:return ["Let’s try again","This lesson could not continue.",main("continue","Retry")+btn("restart","Restart First Steps")+btn("later","Exit to hub")];
+      default:return ["Let’s try again","This lesson could not continue.",main("continue","Retry")+btn("restart","Restart First Steps")+(manage||replay?"":btn("skip","Skip tutorial"))+btn("later","Exit to hub")];
     }
   }
   function show(next){
@@ -194,11 +197,15 @@ export function firstSteps({g,mode,go,startShrine,save,questFields,esc,checkDate
         stat=draft.stat;
         if(replay)return advance("practice");
         if(checkDate())return show("review");
-        const id=g.templates.length;
+        const id=g.templates.length,boardLength=g.board.length;
         g.templates.push({...draft,id,days:"",once:g.day,custom:true,on:true});
         R.fill(g);
         // Persist the template and its checkpoint in the same character write.
-        advance("practice",{questId:id,practiceStat:stat});
+        try{advance("practice",{questId:id,practiceStat:stat})}
+        catch(error){
+          if(state.questId!==id){g.templates.length=id;g.board.length=boardLength}
+          throw error;
+        }
         go("board",true);
         return;
       }
@@ -238,7 +245,7 @@ export function firstSteps({g,mode,go,startShrine,save,questFields,esc,checkDate
       targetFor[step]?"Point":step==="results"?"Celebrate":"Hover",quiet,quiet||prefs.few,true);
   }
   document.body.append(dialog);
-  dialog.showModal();
+  dialog.showModal();if(!manage)score("awakening","transition");
   window.addEventListener("conflict",leave);
   try{
     if(mode==="start"&&state.status!=="active")store({status:"active",checkpoint:"firstSteps"});

@@ -1,3 +1,4 @@
+import {score,accent,letter} from "./audio.js";
 import {spirit} from "./elowen.mjs";
 import {drawSpirit,rays} from "./guardian.mjs";
 import {panorama} from "./first-light.mjs";
@@ -114,7 +115,7 @@ export function ending({g,save,hub,mode,still=false,few=false,speed="Normal"}){
   function close(){
     closed=true;cancelAnimationFrame(frame);
     window.removeEventListener("conflict",close);
-    dialog.close();dialog.remove();
+    score();dialog.close();dialog.remove();
   }
   function set(next,html){
     page=next;start=performance.now();shown=0;
@@ -128,6 +129,7 @@ export function ending({g,save,hub,mode,still=false,few=false,speed="Normal"}){
     const text=bye?farewell[i]:lines[i];
     const talk=`<button class="talk" data-end="next" aria-label="${elowen?"Elowen":"Aurel"}. ${text} Continue">
       <canvas width="96" height="96" aria-hidden="true"></canvas><span><b>${elowen?"Elowen":"Aurel"}</b><span class="spoken"></span><small>Continue ▸</small></span></button>`;
+    if(!bye&&i===8)accent("tower");
     set(bye?"farewell":"film",(bye?'<canvas width="48" height="48" class="drift"></canvas>':'<canvas class="pan" aria-hidden="true"></canvas>')+
       btn("skip",bye?"Skip farewell":"Skip scene")+talk);
     const portrait=q(".talk canvas"),c=portrait.getContext("2d");
@@ -148,8 +150,18 @@ export function ending({g,save,hub,mode,still=false,few=false,speed="Normal"}){
   function rewards(){
     if(replay)return close();
     if(!owned(g)){
-      if(!restore(g))return close();
-      save();hub();
+      const previous={gold:g.gold,story:g.story,awakening:g.awakening};
+      g.awakening={...g.awakening};
+      if(!restore(g)){Object.assign(g,previous);return close()}
+      try{save()}catch{
+        Object.assign(g,previous);
+        set("prize",`<section class="slab" role="alert"><h2>Save interrupted</h2>
+          <p>Free some device storage and retry. Your reward is still waiting.</p>
+          ${btn("skip","Retry save")}${btn("close","Exit tutorial")}</section>`);
+        page="failed";
+        return;
+      }
+      hub();
     }
     role=g.awakening.claim.role;
     set("prize",`<section class="slab">
@@ -213,6 +225,7 @@ export function ending({g,save,hub,mode,still=false,few=false,speed="Normal"}){
     }else if(page==="film"||page==="farewell"){
       const text=page==="film"?lines[i]:farewell[i];
       shown=Math.min(text.length,Math.max(shown,speed==="Instant"?text.length:Math.floor(elapsed/({Fast:16,Slow:72}[speed]||36))));
+      if(shown<text.length&&shown>q(".spoken").textContent.length)letter();
       q(".spoken").textContent=text.slice(0,shown);
       q(".talk small").textContent=shown<text.length?"Reveal ▸":"Continue ▸";
       if(page==="film")animateScene(q(".pan"),g,i,t,still?2300:elapsed,still,few,actor,guide);
@@ -252,7 +265,7 @@ export function ending({g,save,hub,mode,still=false,few=false,speed="Normal"}){
     if(mode==="gallery")gallery();
     else if(mode==="objectives")objectives();
     else if(mode==="rewards")rewards();
-    else line();
+    else {score("finale","transition");line()}
     draw(performance.now());
   }catch(err){close();throw err}
 }

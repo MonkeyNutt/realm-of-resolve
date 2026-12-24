@@ -41,10 +41,62 @@ export function unlock() {
   if (!ctx) {
     try {ctx = new AudioContext()} catch {return}
     channel = ctx.createGain();
-    channel.connect(ctx.destination);
+    channel.connect(ctx.destination);channel.gain.value=theme?0:1;
   }
   if (ctx.state === "suspended") ctx.resume().catch(() => {});
 }
+// Story samples load only after a gesture. Ignore late decodes from an old scene.
+let theme="", waitingCue, loop, generation=0, lastTick=0, alternate=false;
+const samples=new Map(), effects=new Set();
+async function sample(name,music=false){
+  const volume=music?prefs.music:prefs.fx;
+  if(!ctx||!volume||document.hidden||!theme)return;
+  const id=generation;
+  try{
+    if(!samples.has(name))samples.set(name,fetch("./story-"+name+".wav")
+      .then(r=>{if(!r.ok)throw Error();return r.arrayBuffer()})
+      .then(data=>ctx.decodeAudioData(data)));
+    const buffer=await samples.get(name);
+    if(!buffer||id!==generation||document.hidden||(music&&loop))return;
+    const source=ctx.createBufferSource(),gain=ctx.createGain();
+    source.buffer=buffer;source.loop=music;
+    gain.gain.value=volume/100*(name.startsWith("text")?.14:name==="aurel"?.48:.85);
+    source.connect(gain).connect(ctx.destination);
+    source.onended=()=>{effects.delete(source);source.disconnect();gain.disconnect()};
+    if(music)loop=source;else effects.add(source);
+    source.start();
+  }catch{if(id===generation)samples.set(name,null)}
+}
+export function score(next="",cue){
+  if(next===theme)return;
+  generation++;
+  loop?.stop();loop=null;
+  for(const effect of effects)effect.stop();
+  effects.clear();
+  if(theme)samples.delete(theme);
+  theme=next;waitingCue=ctx?null:cue;
+  if(channel)channel.gain.value=theme?0:1;
+  if(!theme){samples.clear();return}
+  sample(theme,true);
+  if(cue)sample(cue);
+}
+export function accent(name){sample(name)}
+export function letter(){
+  const now=performance.now();
+  if(prefs.muteText||now-lastTick<225)return;
+  lastTick=now;alternate=!alternate;
+  sample(alternate?"text1":"text2");
+}
+function resumeStory(){
+  if(theme&&!document.hidden&&!loop){
+    unlock();
+    sample(theme,true);
+    if(ctx&&waitingCue){sample(waitingCue);waitingCue=null}
+  }
+}
+for(const event of ["pointerdown","keydown","visibilitychange"])
+  document.addEventListener(event,resumeStory,true);
+
 export function music(screen, g) {
   let n =
     ["map", "battle"].includes(screen) && g.run
@@ -72,7 +124,7 @@ export function music(screen, g) {
   }
 }
 setInterval(() => {
-  if (!ctx || document.hidden || !prefs.music) return;
+  if (theme || !ctx || document.hidden || !prefs.music) return;
   let rate = track >= 12 ? 0.132 : track === 5 ? 0.18 : 0.245;
   if (ctx.currentTime < last + rate) return;
   last = ctx.currentTime;

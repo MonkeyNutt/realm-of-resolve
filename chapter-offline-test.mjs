@@ -34,8 +34,16 @@ const server=http.createServer((req,res)=>{
    if(!sessionStorage.test){
      await click("book read 0");await click("book continue");await click("book choose 0");
      await navigator.serviceWorker.ready;
+     sessionStorage.test="warm";location.reload();
+   }else if(sessionStorage.test==="warm"){
+     const clip=await fetch("./story-awakening.wav");
+     if(!clip.ok)throw Error("cold audio");
+     sessionStorage.bytes=(await clip.arrayBuffer()).byteLength;
      sessionStorage.test="yes";await fetch("./disconnect");location.reload();
    }else{
+     const clip=await fetch("./story-awakening.wav");
+     if((await clip.arrayBuffer()).byteLength!==Number(sessionStorage.bytes))throw Error("offline audio");
+     await Promise.all([import("./awakening.mjs"),import("./shrine-ui.mjs"),import("./restoration.mjs"),import("./guide.mjs")]);
      await click("go chronicle");
      if(!navigator.serviceWorker.controller||!document.body.innerText.includes("Patch the roof"))throw Error("missing errand");
      await fetch("./result?PASS");
