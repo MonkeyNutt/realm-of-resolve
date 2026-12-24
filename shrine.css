@@ -1,0 +1,18 @@
+#shrine{position:fixed;inset:0;margin:0;padding:0;border:0;width:100%;height:100%;max-width:none;max-height:none;color:#fff3cd;background:#101127;overflow:hidden}
+#shrine .room{position:absolute;inset:0}
+#shrine #exit3{width:max-content;max-width:min(90%,480px);text-align:center;border:1px solid #a9885c;line-height:1.15}
+#shrine .scene:not([hidden]){position:absolute;inset:0;display:grid;place-items:center;padding:14px;background:#090b20db;overflow:auto}
+#shrine .scene section{display:grid;gap:12px;text-align:center;background:linear-gradient(#2b2851,#15172e);border:2px solid #e5b762;box-shadow:0 0 0 3px #110e29,0 0 0 5px #765438;padding:16px;width:min(100%,440px)}
+#shrine .scene canvas{width:min(100%,36vh,280px);margin:auto;background:radial-gradient(#49646b,#10112a)}
+#shrine canvas[hidden]{display:none}
+#shrine .scene section div{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+#shrine .scene button:first-child,#shrine .benchGrid button:first-child{background:#205259;border-color:#75e1d3}
+#shrine .danger{display:inline-block;color:#ffb28e;border-left:4px solid #ff7956;padding:4px 8px;background:#481c35}
+#shrine .shrine-note:not(:empty){position:absolute;top:24%;left:50%;transform:translateX(-50%);width:max-content;max-width:90%;text-align:center;background:#121b30f2;border:2px solid #73eacb;padding:8px;pointer-events:none}
+#shrine .benchGrid button:only-child{grid-column:1/-1}
+#shrine .arena3{background:linear-gradient(#14142b,#234049)}
+@media(max-height:500px) and (orientation:landscape){
+ #shrine #exit3{max-width:44%;font-size:16px;top:64px;bottom:auto}
+ #shrine .scene section{gap:5px;padding:8px}
+ #shrine .scene canvas{width:26vh}
+}

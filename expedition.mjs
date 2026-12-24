@@ -205,6 +205,7 @@ export function step(g,d){
  return msg.trim();
 }
 export function intent(e){
+ if(e.lessonCounter)return "Twin blades";
  if(e.kind===2){
    if(e.species===35&&e.turn%3===1&&e.pillars)return "Bone surge";
    if(e.species===47&&e.turn%3===1)return "Hammer fall";
@@ -254,7 +255,7 @@ function reward(g,e){
  }else if(D.rand(r)<.035)r.items.push(D.gear(r,R.derived(g).luck));
  return msg;
 }
-export function act(g,id,turn){
+export function act(g,id,turn,lesson){
  const r=g.run,e=D.enemy(r);
  if(!e)return;
  const p=R.derived(g),j=journal(g),ult=ultimates[j.ultimate];
@@ -307,7 +308,7 @@ export function act(g,id,turn){
    }
    turn?.hits.push({pos:target.pos,damage:before-target.hp,hp:target.hp,critical,strong,phase:target.phase,shield:target.shield});
    hit+=before-target.hp;
-   if(!target.hp)messages.push(reward(g,target));
+   if(!target.hp)messages.push(lesson?lesson.victory(r,target):reward(g,target));
  }
  if(id===5)heal=Math.ceil(hit/2);
  r.hp=Math.min(p.hp,r.hp+heal);
@@ -317,7 +318,7 @@ export function act(g,id,turn){
    const multiplier=({"Hammer fall":3,"Bone surge":1+foe.pillars,"Twin blades":2.2,"Heavy strike":1.8,Skyfire:1.6,Frenzy:1.35})[move]||1;
    if(foe.heads.length&&foe.turn%2===1)foe.hp=Math.min(foe.max,foe.hp+foe.heads.filter(Boolean).length*2);
    const blocked=defend ? .18 :counter?(move==="Twin blades"?0:.65):id===-5?1.28:1;
-   const dodge=D.rand(r)<p.dodge;
+   const dodge=!lesson&&D.rand(r)<p.dodge;
    const damage=dodge?0:Math.ceil(Math.max(1,(4+foe.lv*.7)*multiplier-p.armor*.6)*blocked);
    hurt+=damage;
    turn?.replies.push({pos:foe.pos,move,damage,dodge,block:!dodge&&blocked<1,regen:foe.hp-before,hp:Math.max(0,r.hp-hurt)});
@@ -325,6 +326,7 @@ export function act(g,id,turn){
  }
  r.charge=Math.min(100,r.charge+(hit?12:0)+(weak?18:0)+((defend||counter)&&r.fight?18:0));
  r.hp-=hurt;
+ if(r.hp<=0&&lesson)lesson.rescue(r);
  if(r.hp<=0)return {msg:D.finish(g,"death"),hurt,hit};
  if(!r.fight){r.safe=2;r.cool={}}
  const msg=[weak?"Weakness!":"",...messages].filter(Boolean).join(" · ");

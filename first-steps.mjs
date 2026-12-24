@@ -26,7 +26,7 @@ function example(stat){
   return {xp:x,gold:hero.gold,level:hero.stats[stat].lv};
 }
 
-export function firstSteps({g,mode,go,save,questFields,esc,checkDate}){
+export function firstSteps({g,mode,go,startShrine,save,questFields,esc,checkDate}){
   const replay=mode==="replay",manage=mode==="goals";
   const state=structuredClone(g.awakening||{version:1,status:"bypassed"});
   let goals=[...new Set((state.goals||[]).filter(id=>Number.isInteger(id)&&interests[id]))].slice(0,3);
@@ -104,7 +104,7 @@ export function firstSteps({g,mode,go,save,questFields,esc,checkDate}){
       case "honor":return ["A word from Elowen","The realm will believe whatever you tell it, traveler. But the strength you carry beyond this place must be earned.",main("departure","I understand")];
       case "departure":return ["The road ahead","Beyond the valley lies The First Light. Until then, explore at your own pace.",
         `<details><summary>Where can I go?</summary><p>Visit Ever-Eve for shops and Guild contracts. In the Companion Sanctuary you can incubate rare eggs found at dungeon bosses or in hidden walls. Divine eggs come from real-life achievements.</p></details>
-        <details><summary>How can I protect my hero?</summary><p>Guests save only in this browser. In Settings → Save & sync, create a cloud save and bring your guest hero into it. Keep the private sync key in a password manager. It is needed on a new device and cannot be reset. Never share it.</p></details>`+main("finish",replay?"Finish replay":"Return to Riverside Valley")];
+        <details><summary>How can I protect my hero?</summary><p>Guests save only in this browser. In Settings → Save & sync, create a cloud save and bring your guest hero into it. Keep the private sync key in a password manager. It is needed on a new device and cannot be reset. Never share it.</p></details>`+(replay?main("finish","Finish replay"):main("enter","Enter The First Light")+btn("finish","Explore later"))];
       default:return ["Let’s try again","This lesson could not continue.",main("continue","Retry")+btn("restart","Restart First Steps")+btn("later","Exit to hub")];
     }
   }
@@ -206,6 +206,8 @@ export function firstSteps({g,mode,go,save,questFields,esc,checkDate}){
       case "complete":return advance("results");
       case "honor":return advance("honor");
       case "departure":return advance("departure");
+      case "enter":
+        store({checkpoint:"firstLight",status:"active"});leave();return startShrine();
       case "finish":
         store({checkpoint:"firstLight",status:"active"});return leave();
     }

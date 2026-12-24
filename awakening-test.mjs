@@ -65,6 +65,47 @@ async function fits(){
 try{
   const {targetId}=await send("Target.createTarget",{url:"about:blank"});
   sessionId=(await send("Target.attachToTarget",{targetId,flatten:true})).sessionId;
+  if(process.argv.includes("--shrine")){
+    const move=async(key,count)=>{
+      for(let i=0;i<count;i++){
+        for(const type of ["keyDown","keyUp"])await send("Input.dispatchKeyEvent",{type,key});
+        await wait(208);
+      }
+    };
+    const act=async id=>{await click('#duel [data-a="act '+id+'"]');await wait(1770)};
+    const compare=async()=>await js(`(()=>{const {awakening,sanctuary,...other}=JSON.parse(localStorage.getItem(demoSlot)).game;delete sanctuary.lastSeen;return JSON.stringify({...other,sanctuary})})()`);
+    await size(390,844);await visit("?light=floor");await ready("#pad3");
+    const initial=await compare();
+    await wait(450);await shot("gate");
+    await send("Emulation.setTouchEmulationEnabled",{enabled:true});
+    const touches=async (type,x,y)=>send("Input.dispatchTouchEvent",{type,touchPoints:type==="touchStart"?[{x,y}]:[]});
+    const point=await js("(()=>{const b=document.querySelector('#pad3').getBoundingClientRect();return [b.left+b.width/2,b.top+8]})()");
+    assert(point[0]>195);
+    await touches("touchStart",...point);await ready("#duel");await touches("touchEnd");
+    await wait(200);await shot("wisp");
+    await act(-1);await act(1);await ready("#pad3");
+    await visit("?light=floor");await ready("#pad3");await wait(200);
+    await touches("touchStart",355,414);await touches("touchEnd");await wait(1200);
+    await click("#supplies");
+    await click('#shrine [data-a="drink"]');
+    await size(320,568);await wait(150);
+    await move("ArrowLeft",7);
+    assert.match(await js("document.querySelector('.shrine-note').textContent"),/hidden/i);
+    await size(390,844);await move("ArrowRight",3);await move("ArrowUp",6);
+    await wait(600);await shot("statue");await move("ArrowUp",1);
+    await ready("#duel");await shot("knight");
+    await act(-5);await shot("enraged");
+    await act(-1);await ready('#shrine [data-a="return"]');await shot("rescue");
+    await click('#shrine [data-a="return"]');await act(-6);await act(-7);
+    await ready('#shrine [data-a="return"]');await shot("purified");
+    await click('#shrine [data-a="return"]');await move("ArrowUp",3);
+    await click('#shrine [data-a="depart"]');await click('#shrine [data-a="exit"]');
+    assert.equal(await compare(),initial);
+    assert.equal(await js("JSON.parse(localStorage.getItem(demoSlot)).game.awakening.checkpoint"),"restoration");
+    await size(1000,660);await visit("?light=gallery");await ready('#shrine [data-a="form 2"]');
+    await click('#shrine [data-a="form 2"]');await shot("gallery");
+    console.log("PASS shrine, rescue, counter, extraction, isolation, gallery");
+  }else{
   await size(390,844);await visit("?awakening=new");await ready(".speak");
   await wait(2300);await shot("phone");await fits();
   await send("Emulation.setTouchEmulationEnabled",{enabled:true});
@@ -147,4 +188,5 @@ try{
     assert(!await js("!!document.querySelector('#awakening')"));
   }
   console.log("PASS studio, both skip paths and cloud entry");
+  }
 }finally{chrome.kill();server.closeAllConnections();server.close()}

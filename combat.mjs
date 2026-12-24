@@ -24,7 +24,7 @@ export function stages(turn,foes){
  for(const [i,reply] of turn.replies.entries()){
    const foe=foes.find(e=>e.pos===reply.pos);
    if(i)steps.push({...steps.at(-1),impact:false,hold:true,ms:140,label:""});
-   const enemy={foe,reply,type:style(foe,reply.move),label:names[foe.species]+" · "+moveLabel(foe,reply.move)};
+   const enemy={foe,reply,type:style(foe,reply.move),label:(foe.lessonName||names[foe.species])+" · "+moveLabel(foe,reply.move)};
    steps.push({...enemy,ms:300},{...enemy,ms:250,impact:true});
    if(!reply.hp)break;
  }

@@ -48,7 +48,7 @@ function terrain(r){
  }
  return el;
 }
-function drawMap(c,r,layer,actor,pet,pos,trail,t){
+function drawMap(c,r,layer,actor,pet,pos,trail,t,lesson){
  const {width:w,height:h}=c.canvas;
  const dx=Math.round(w/2-pos.x*20-10),dy=Math.round(h*.49-pos.y*20-10);
  c.fillStyle="#090918";c.fillRect(0,0,w,h);
@@ -85,22 +85,24 @@ function drawMap(c,r,layer,actor,pet,pos,trail,t){
  for(const e of r.foes){
    if(X.distance(e.pos,r.pos)>7||!r.seen[e.pos])continue;
    const [x,y]=at(e.pos);
-   monster(c,e.species,x+10,y+17,t);
+   if(lesson)lesson.foe(c,e,x+10,y+17,t);
+   else monster(c,e.species,x+10,y+17,t);
    if(X.required(e))rect(x+5,y-5,10,2,"#ff7251");
  }
  const light=c.createRadialGradient(pos.x*20+10,pos.y*20+10,20,pos.x*20+10,pos.y*20+10,104+Math.sin(t/240)*3);
  light.addColorStop(0,"#ffe69b0c");light.addColorStop(1,"#0404195c");
  rect(0,0,layer.width,layer.height,light);
+ lesson?.light(c,r,t);
  if(pet)c.drawImage(pet,Math.round(trail.x*20),Math.round(trail.y*20),20,20);
  c.drawImage(actor,Math.round(pos.x*20-3),Math.round(pos.y*20-8),26,26);
  c.restore();
  return {dx,dy};
 }
-export function roam(root,g,{save,render,toast,still,fx}){
+export function roam(root,g,{save,render,toast,still,fx,lesson}){
  const r=g.run,[name]=D.worlds[r.world],abort=new AbortController();
  const on=(el,event,fn)=>el.addEventListener(event,fn,{signal:abort.signal});
  root.innerHTML=`<section id="depth"><canvas aria-label="Dungeon floor"></canvas>
- <header><b>${name} · ${r.floor}/5</b>${btn("back","Pause")}</header>
+ <header><b>${lesson?"The First Light":name+" · "+r.floor+"/5"}</b>${btn("back","Pause")}</header>
  <aside></aside><canvas id="radar" width="81" height="69" aria-label="Explored paths"></canvas><div id="pad3"><i></i></div><footer><button id="sneak"></button><button id="waitTurn">Wait</button><button id="supplies">Bag</button></footer>
  <div id="exit3"></div><div id="pack" hidden></div></section>`;
  const q=s=>root.querySelector(s),el=q("canvas"),c=el.getContext("2d"),actor=canvas(),pet=canvas();
@@ -118,6 +120,7 @@ export function roam(root,g,{save,render,toast,still,fx}){
    map.fillStyle="#7fffc0";map.fillRect(r.pos%27*3-1,Math.floor(r.pos/27)*3-1,5,5);
    q("aside").textContent=r.hp+" HP · "+r.mp+" MP · "+r.gold+" gold";
    q("#sneak").textContent=r.sneak?"Sneaking":"Sneak";
+   if(lesson)return lesson.status(q);
    const lock=r.foes.find(X.required);
    q("#exit3").innerHTML=D.ready(r)?btn("bank",r.floor===5?"Claim victory":"Extract")+(r.floor<5?btn("next","Descend"):""):
      lock?"Defeat "+X.names[lock.species]+" · "+bearing(r.pos,lock.pos):"Golden stairs · "+bearing(r.pos,r.exit);
@@ -136,7 +139,7 @@ export function roam(root,g,{save,render,toast,still,fx}){
  on(window,"keyup",e=>keys.delete(e.key.toLowerCase()));
  function walk(d,time){
    const old=r.pos,changes=["?","$"].includes(r.tiles[old+d]);
-   const msg=X.step(g,d);
+   const msg=lesson?lesson.walk(d):X.step(g,d);
    if(g.run&&r.pos!==old){
      const a=X.xy(old),b=X.xy(r.pos);
      trail=from;from=a;start=time;up=b.y<a.y;side=Math.sign(b.x-a.x);
@@ -147,13 +150,14 @@ export function roam(root,g,{save,render,toast,still,fx}){
    save();
    if(!g.run||r.fight){render();return}
    if(old===r.pos||r.pos===r.exit)path=[];
+   if(lesson&&msg)stop();
    status();
  }
  q("#waitTurn").onclick=()=>{stop();walk(0,performance.now())};
  q("#sneak").onclick=()=>{r.sneak=!r.sneak;save();status()};
  q("#supplies").onclick=()=>{
    stop();pack.hidden=false;
-   pack.innerHTML=`${Guild.tracker(g,true)}<h3>Field pack · ${W.count(r.cargo)} materials</h3>
+   pack.innerHTML=lesson?lesson.pack():`${Guild.tracker(g,true)}<h3>Field pack · ${W.count(r.cargo)} materials</h3>
     <p>${r.items.length} gear · ${r.xp} XP · ${r.gold} gold</p>
     ${btn("drink","Heal 30 · "+g.potions,!g.potions||r.hp>=R.derived(g).hp)}
     ${r.finds.map(e=>btn("protect "+e.uid,R.rarity[e.tier]+(r.safeEgg===e.uid?" · Protected":" · Protect"))).join("")}
@@ -184,7 +188,7 @@ export function roam(root,g,{save,render,toast,still,fx}){
  on(pad,"lostpointercapture",stop);
  function tick(time){
    frame=requestAnimationFrame(tick);
-   if(!pack.hidden)return;
+   if(!pack.hidden||lesson?.paused())return;
    if(time-last>=170){
      const k=(a,b)=>Number(keys.has(a)||keys.has("arrow"+b)||tapKey===a||tapKey==="arrow"+b);
      const dx=axis[0]||k("d","right")-k("a","left"),dy=axis[1]||k("s","down")-k("w","up");
@@ -199,7 +203,7 @@ export function roam(root,g,{save,render,toast,still,fx}){
    const lerp=(a,b)=>({x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f});
    A.hero(actor,g,t,up,side,f<1&&!g.aura?Math.round(Math.sin(t/75)*4):0);
    if(g.sanctuary.equipped)drawPet(pet,g.sanctuary.equipped,t,{quiet:true});
-   origin=drawMap(c,r,layer,actor,g.sanctuary.equipped?pet:null,lerp(from,dest),start<0?X.xy(r.trail??r.pos+1):lerp(trail,from),t);
+   origin=drawMap(c,r,layer,actor,g.sanctuary.equipped?pet:null,lerp(from,dest),start<0?X.xy(r.trail??r.pos+1):lerp(trail,from),t,lesson);
  }
  status();frame=requestAnimationFrame(tick);
  return ()=>{abort.abort();cancelAnimationFrame(frame)};
@@ -214,7 +218,7 @@ const advice=[
  "Counter Twin blades to avoid both hits.",
  "Airborne weaknesses shift every turn."
 ];
-export function battle(g,menu){
+export function battle(g,menu,lesson){
  const r=g.run,e=D.enemy(r),p=R.derived(g),j=X.journal(g),ult=X.ultimates[j.ultimate],boss=e.kind===2;
  const group=X.group(r),rec=j.book[e.species];
  const weakness=rec.tests.includes(X.weakness(e))||rec.wins>=X.threshold(e.species)[2]?
@@ -231,19 +235,19 @@ export function battle(g,menu){
    e.pillars?btn("part 0","Lord",!r.part)+btn("part 1","Pillars · "+e.pillars,!!r.part):
    e.heads.map((v,i)=>btn("part "+i,v?"Head "+(i+1):"Severed",!v||r.part===i)).join("");
  return `<section id="duel" class="${r.intro?boss?"regal":e.mini?"elite":"arrive":""}">
- <header><div class="grow"><b>${X.names[e.species]}</b> · ${X.rank(e)} ${boss?'<span class="duelPhase">· '+e.phase+'/2</span>':""}
+ <header><div class="grow"><b>${lesson?e.lessonName:X.names[e.species]}</b> · ${lesson?"Training":X.rank(e)} ${boss?'<span class="duelPhase">· '+e.phase+'/2</span>':""}
  ${gauge(e.hp,e.max,"#ec6460")}<span class="enemyHP">${e.hp}/${e.max} HP</span>${weakness}</div>${btn("back","Pause")}</header>
  <div class="arena3"><canvas width="224" height="156"></canvas>
  <output></output></div>
  <article>
- ${r.intro&&boss?"<b>“"+X.lines[r.world]+"”</b><br>":""}
- <strong>Incoming · ${group.map(a=>moveLabel(a,X.intent(a))).join(" / ")}</strong> ${boss?" · "+advice[r.world]:""}
+ ${lesson?lesson.hint:r.intro&&boss?"<b>“"+X.lines[r.world]+"”</b><br>":""}
+ <strong>Incoming · ${group.map(a=>moveLabel(a,X.intent(a))).join(" / ")}</strong> ${boss&&!lesson?" · "+advice[r.world]:""}
  <div class="benchRow">${targets}</div>
  <div class="vitals"><div>HP <span class="playerHP">${r.hp}/${p.hp}</span>${gauge(r.hp,p.hp,"#6cd19b")}</div><div>MP <span class="playerMP">${r.mp}/${p.mp}</span>${gauge(r.mp,p.mp,"#60b7ed")}</div></div>
- <div class="benchGrid">${choices}${menu?btn("cast","Back"):""}</div>
+ <div class="benchGrid">${lesson?lesson.choices:choices}${menu?btn("cast","Back"):""}</div>
  </article></section>`;
 }
-export function paintBattle(el,g,t,step){
+export function paintBattle(el,g,t,step,lesson){
  const r=g.run;
  if(!r?.fight)return;
  A.arena(el,g,t);
@@ -270,6 +274,7 @@ export function paintBattle(el,g,t,step){
      c.fillStyle="#ffe695";c.fillRect(x+3,y+9,4,6+Math.round(Math.sin(t/80)));
    }
  }
+ lesson?.arena(c,t);
  group.forEach((e,i)=>{
    if(!e.hp&&!(step?.impact&&step.targets?.some(h=>h.pos===e.pos)))return;
    const loc=point(i,group.length),offset=pose(step,e.pos,loc,{x:51,y:112});
@@ -277,7 +282,8 @@ export function paintBattle(el,g,t,step){
    if(offset.flash)c.filter="brightness(6) grayscale(1)";
    if(!e.hp)c.globalAlpha=1-step.u;
    if(group.length===3)c.scale(.8,.8);
-   monster(c,e.species,0,0,t,true,e.phase,e.shield);
+   if(lesson)lesson.foe(c,e,0,0,t,true);
+   else monster(c,e.species,0,0,t,true,e.phase,e.shield);
    if(group.length>1&&e.pos===r.fight){c.fillStyle="#ffda80";c.fillRect(-12,5,24,2)}
    c.restore();
  });

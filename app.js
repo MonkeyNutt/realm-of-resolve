@@ -167,13 +167,25 @@ async function startOpening(replay=false,gallery=false){
     toast("Opening unavailable. You can continue or retry from Settings.");
   }
 }
-const pendingSteps=()=>g.awakening?.status==="active"&&g.awakening.checkpoint!=="firstLight";
+const pastSteps=()=>["firstLight","restoration"].includes(g.awakening?.checkpoint);
+const pendingSteps=()=>g.awakening?.status==="active"&&!pastSteps();
+async function startShrine(gallery=false){
+  const origin=screen;
+  try{
+    const {shrine}=await import("./shrine-ui.mjs");
+    if(screen!==origin||$("#shrine")||question||S.conflict)return;
+    const access=JSON.parse(localStorage.getItem("realm.awakening.access")||"{}");
+    shrine({hero:g,save:()=>S.store(g),gallery,fx,
+      still:access.quiet||prefs.still||matchMedia("(prefers-reduced-motion: reduce)").matches,
+      low:access.few||prefs.low});
+  }catch(err){console.error(err);toast("Try The First Light again from Settings.")}
+}
 async function startSteps(mode){
   const origin=screen;
   try{
     const {firstSteps}=await import("./first-steps.mjs");
     if(screen!==origin||$("#steps")||question||S.conflict)return;
-    firstSteps({g,mode,go,save:()=>S.store(g),questFields,esc,checkDate});
+    firstSteps({g,mode,go,startShrine,save:()=>S.store(g),questFields,esc,checkDate});
   }catch(error){
     console.error(error);
     toast("First Steps unavailable. Try again from Settings.");
@@ -385,7 +397,8 @@ function hall() {
 function settings() {
   return `<p>${S.status} · ${esc(g.zone)}</p>${nav("account", "Save & sync", "good")}
 ${btn("awakening","The Awakening · Replay opening")}
-${btn("steps",pendingSteps()?"First Steps · Resume":g.awakening?.checkpoint==="firstLight"?"First Steps · Practice replay":"First Steps · Start tutorial")}
+${btn("steps",pendingSteps()?"First Steps · Resume":pastSteps()?"First Steps · Practice replay":"First Steps · Start tutorial")}
+${btn("shrine",g.awakening?.checkpoint==="firstLight"?"The First Light · Continue":"The First Light · Practice")}
 ${btn("goals","Personal goals")}
 ${["music", "fx"].map((k, i) => `<label>${i ? "Effects" : "Music"}<input type="range" min="0" max="100" id="${k}" value="${prefs[k]}"></label>`).join("")}
 ${btn("low","Low effects · "+(prefs.low?"On":"Off"))}
@@ -874,8 +887,9 @@ async function handle(action) {
       }
       break;
     }
+    case "shrine":go("hub");return startShrine();
     case "goals":return startSteps("goals");
-    case "steps":return startSteps(pendingSteps()?"resume":g.awakening?.checkpoint==="firstLight"?"replay":"start");
+    case "steps":return startSteps(pendingSteps()?"resume":pastSteps()?"replay":"start");
     case "awakening":
       return startOpening(true);
     case "go":
@@ -1292,7 +1306,8 @@ if (g.day && R.rollover(g)) {
   save();
 }
 render();
-if(globalThis.elowenStudio)startOpening(true,true);
+if(globalThis.shrinePreview)startShrine(globalThis.shrinePreview==="gallery");
+else if(globalThis.elowenStudio)startOpening(true,true);
 else if(screen==="create"&&!S.owner&&!S.game)startOpening();
 else if(screen==="hub"&&pendingSteps()&&!sessionStorage.getItem("resolve.new"))startSteps("resume");
 setInterval(() => {
