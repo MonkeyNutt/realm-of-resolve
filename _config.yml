@@ -9,6 +9,7 @@ exclude:
   - phase5.html
   - phase6.html
   - combat.html
+  - riverside.html
   - estate-review.sql
   - "*-test.mjs"
   - sanctuary/test.mjs

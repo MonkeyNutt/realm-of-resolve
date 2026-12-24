@@ -1,3 +1,8 @@
+const valley=new URLSearchParams(location.search).get("valley");
+const samples={dawn:[0,1,"Blossom"],day:[1,2,"Clear"],night:[3,2,"Fireflies"],dusk:[2,3,"Leaves"],snow:[3,0,"Snow"],rain:[1,2,"Rain"]};
+if(Object.hasOwn(samples,valley)){
+ const [phase,season,sky]=samples[valley];globalThis.riversideDemo={phase,season,sky};
+}
 import {item,patterns} from "./workshop.mjs";
 const duel=/^#duel-(solo|party|finish|boss|loss)$/.exec(location.hash)?.[1];
 import * as Chapter from "./chapter.mjs";
@@ -11,12 +16,17 @@ import * as D from "./dungeon.js";
 import * as X from "./expedition.mjs";
 import * as S from "./sanctuary/model.mjs";
 const boss=/^#boss([0-5])$/.exec(location.hash);
-const slot=globalThis.demoSlot=duel?"duel."+duel:demo?"chapter."+story:guild?"guild."+guest:globalThis.localHouse?"house."+localHouse.id:boss?"phase3.boss."+boss[1]:"realm.guest";
+const slot=globalThis.demoSlot=valley?"river.guest":duel?"duel."+duel:demo?"chapter."+story:guild?"guild."+guest:globalThis.localHouse?"house."+localHouse.id:boss?"phase3.boss."+boss[1]:"realm.guest";
 export function seed(game){
  const existing=JSON.parse(localStorage.getItem(slot)||"null");
  if(!duel&&existing&&(!boss||existing.game.run?.fight))return;
  if(globalThis.localHouse){
    game=residenceFixture(game,localHouse.id);
+ }
+ if(valley){
+   game=S.upgrade(game);
+   game.sanctuary.owned["0/0"]={count:1,discovered:Date.now()};
+   game.sanctuary.equipped="0/0";
  }
  if(duel){
    game=S.upgrade(game);

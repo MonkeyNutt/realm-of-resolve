@@ -108,6 +108,10 @@ export function sky(c,w,h,ox,oy,t,climate,lamps){
      for(const dx of [-31,31])rect(a.x*16-ox+dx-5,y-20,10,15,"#ffc64480");
    }
  }
+ precipitation(c,w,h,t,sky);
+}
+export function precipitation(c,w,h,t,sky){
+ const {rect}=paint(c);
  if(sky==="Mist"){
    for(let i=0;i<12;i++)rect((t*.008+100*i)%(w+130)-130,(i*51)%h,130,27,"#dedff422");
  }else if(sky!=="Clear"){

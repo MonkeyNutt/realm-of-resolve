@@ -438,7 +438,7 @@ export function creature(el, id, t = 0, monster = false, hat = false) {
 }
 export const phase = (h = new Date().getHours()) =>
   h < 6 || h >= 20 ? 3 : h < 11 ? 0 : h < 17 ? 1 : 2;
-function landscape(mode) {
+function landscape() {
   let p = phase(),
     rng = random(36),
     pal = [
@@ -633,111 +633,8 @@ function landscape(mode) {
     }
   }
 }
-function arch(x, y, r, purple) {
-  let col = purple ? "#b048ff" : "#29bdff",
-    bright = purple ? "#ffbaff" : "#a2ffff",
-    dark = purple ? "#461197" : "#074ab9";
-  glow(x, y - r, 2.7 * r, col + "a0");
-  oval(x, y, r + 9, 4, ink);
-  for (let i = 0; i < 3; i++)
-    shade(x - r - 8 + i * 3, y - i * 3, r * 2 + 17 - i * 6, 5, "#6c6781");
-  y -= 6;
-  box(x - r, y - r, r * 2, r, ink);
-  oval(x, y - r, r, r, ink);
-  for (let i = 0; i < 5; i++)
-    oval(
-      x,
-      y - r,
-      r - i * 2,
-      r - i * 2,
-      [bright, col, dark, "#261058", "#141431"][i],
-    );
-  for (let j = 0; j < 95; j++) {
-    let k = j / 95,
-      a = 14 * k + T / 470;
-    box(
-      x + Math.cos(a) * r * k,
-      y - r + Math.sin(a) * r * k,
-      2,
-      1,
-      j % 4 ? col : bright,
-    );
-  }
-  for (let s of [-1, 1]) {
-    for (let i = 0; i < 4; i++)
-      shade(
-        x + s * (r + 2) - 4,
-        y - i * (r / 4) - r / 4,
-        9,
-        Math.ceil(r / 4) + 2,
-        "#77718d",
-      );
-    box(x + s * r, y - r, 1, r, col);
-  }
-  for (let i = 0; i <= 12; i++) {
-    let a = (i * Math.PI) / 12,
-      X = x + Math.cos(a) * (r + 2),
-      Y = y - r - Math.sin(a) * (r + 2);
-    shade(X - 4, Y - 4, 10, 10, i % 2 ? "#716986" : "#8b89a3");
-    if (i % 3 === 0) gem(X, Y, 2, col);
-  }
-  gem(x, y - 2 * r - 4, 6, ink);
-  gem(x, y - 2 * r - 4, 5, col);
-  gem(x, y - 2 * r - 5, 2, bright);
-  for (let j = 0; j < 12; j++)
-    spark(
-      x + Math.sin(j * 72) * r,
-      y - ((T / 55 + j * 14) % (r * 2)),
-      bright,
-      j % 2,
-    );
-}
-function board(x, y, right) {
-  if (right) {
-    oval(x,y,25,4,"#11112888");
-    shade(x-19,y-24,38,26,"#af865b");
-    for (let j=0;j<15;j++) {
-      const width=5+j*1.25;
-      box(x-width-1,y-38+j,width*2+2,3,ink);
-      box(x-width,y-38+j,width*2,1,j%4?"#7749aa":"#be81db");
-    }
-    shade(x-24,y-24,48,4,"#e1ad62");
-    shade(x-10,y-20,20,22,"#5a345d");
-    oval(x,y-13,9,7,ink);
-    box(x-8,y-13,17,14,"#241930");
-    for(const side of [-1,1]){
-      const xx=x+side*14;
-      shade(xx-3,y-17,7,9,"#ffd978");
-      box(xx,y-16,1,7,"#985635");
-      oval(x+side*19,y-2,5,4,"#316349");
-      spark(x+side*19,y-5,shine);
-    }
-    oval(x,y-30,4,5,gold);spark(x,y-31,shine);
-    return;
-  }
-  oval(x, y, 22, 3, "#10102480");
-  for (let a of [-16, 12]) shade(x + a, y - 27, 5, 29, "#91502d");
-  shade(x - 21, y - 28, 43, 23, "#98552c");
-  for (let j = 0; j < 4; j++) box(x - 19, y - 24 + j * 5, 39, 1, "#703724");
-  shade(x - 24, y - 31, 49, 6, "#ac6036");
-  shade(x - 19, y - 34, 39, 5, "#cf8444");
-  for (let s of [-1, 1]) box(x + s * 18, y - 29, 2, 2, gold);
-  if (!right)
-    for (let a of [-14, -4, 6]) {
-      let Y = y - 22 + Math.round(a / 5);
-      shade(x + a, Y, 10, 14, "#ffe4a1");
-      box(x + a + 4, Y, 2, 2, "#bb392d");
-      for (let i = 0; i < 3; i++)
-        box(x + a + 2, Y + 4 + 2 * i, 5 - i, 1, "#a36a45");
-    }
-  else {
-    box(x - 15, y - 24, 31, 17, "#3a2331");
-    spark(x - 11, y - 15, gold);
-    spark(x + 11, y - 18, gold);
-  }
-}
 let cache, key;
-export function forest(el, t, mode) {
+export function forest(el, t) {
   init(el, t);
   let k = [w, h, phase()].join();
   if (k !== key) {
@@ -746,29 +643,10 @@ export function forest(el, t, mode) {
     cache.width = w;
     cache.height = h;
     init(cache, t);
-    landscape(mode);
+    landscape();
     init(el, t);
   }
   c.drawImage(cache, 0, 0);
-  if (mode === "hub") {
-    let r = Math.max(
-      14,
-      Math.min(26, Math.round(Math.min(w * 0.083, h * 0.13))),
-    );
-    for (let s of [-1, 1]) {
-      let x = w * (0.5 + 0.265 * s);
-      arch(x, h * 0.43, r, s < 0);
-      board(x, h * 0.815, s === 1);
-      let tx = x + s * (r + 12),
-        ty = h * 0.51;
-      shade(tx - 2, ty - 12, 5, 14, "#764234");
-      shade(tx - 4, ty - 14, 9, 5, "#75627b");
-      glow(tx, ty - 15, 15, "#ff9145cc");
-      gem(tx, ty - 16, 4, "#ff692f");
-      gem(tx, ty - 15, 2, shine);
-      box(tx + Math.sin(t / 120), ty - 20 - ((t / 155) % 4), 1, 3, gold);
-    }
-  }
   for (let i = 0; i < 50; i++) {
     let x = ((i * 137) % w) + Math.sin(i + t / 950) * 4,
       y = ((i * 71) % h) + Math.cos(i + t / 1200) * 4;

@@ -1,3 +1,4 @@
+import {river} from "./valley.mjs";
 import * as Combat from "./combat.mjs";
 import * as C from "./chapter.mjs";
 import * as Book from "./chronicle.mjs";
@@ -152,12 +153,12 @@ function hub() {
   let hot = (s, name, cls, sign = "", extra = "") =>
     nav(s, `<span class="sign ${sign}">${name}</span>${extra}`, "hot " + cls);
   return `<div class="hud">${list([r ? r.hp : p.hp, g.energy, g.gold, g.streak], (n, i) => `<span aria-label="${["HP", "Energy", "Gold", "Streak"][i]} ${n}">${icon(i)}${n}${i < 2 ? `<small>/${i ? 100 : p.hp}</small>` : ""}</span>`)}</div>
+<div class="valley"><canvas id="river" aria-hidden="true"></canvas>
 ${hot("dungeons", r ? "Resume" : "Dungeons", "left", "violet")}
 ${hot("town", "Town", "right", "blue")}
 ${hot("board", "Quest Board", "low left", "", `<sup>${Math.min(3, g.done.length)}/3${g.curse ? " · Curse" : ""}</sup>`)}
 ${hot("pets", UI.ready(g.sanctuary) ? "Hatch!" : "Sanctuary", "low right")}
-${sprite("pet", 0, "petBoard")}
-${nav("character", sprite() + `<span class="name">${esc(g.name)} · Lv.${g.lv}</span>` + (g.sanctuary.equipped ? sprite("pet", 0, "petHere") : ""), "hot centerHero")}
+${nav("character", sprite() + `<span class="name">${esc(g.name)} · Lv.${g.lv}</span>` + (g.sanctuary.equipped ? sprite("pet", 0, "petHere") : ""), "hot centerHero")}</div>
 <nav class="tabs">${list(["character", "inventory", "skills", "friends", "journal", "settings"], (s, i) => nav(s, icon(4 + i) + (s === "skills" ? "Skills" : titles[s])))}</nav>`;
 }
 function quests() {
@@ -592,7 +593,9 @@ function paint(time) {
     bg.height = height;
     document.documentElement.style.setProperty("--px", scale + "px");
   }
-  A.forest(bg, t, screen === "hub" && !question ? "hub" : "");
+  const valley=$("#river");
+  if(valley)river(valley,g,t,prefs.low||t===1200);
+  else A.forest(bg,t);
   document.querySelectorAll("[data-type]").forEach((el) => {
     let type = el.getAttribute("data-type"),
       id = el.getAttribute("data-id"),

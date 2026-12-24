@@ -530,14 +530,7 @@ input[type="checkbox"] {
   left: 76%;
   width: min(52%, 11vh);
 }
-.petBoard {
-  position: absolute;
-  left: 76.5%;
-  top: calc(81.5% - var(--px) * 8);
-  transform: translate(-50%, -100%);
-  width: calc(var(--px) * 22);
-  pointer-events: none;
-}
+
 #notice {
   position: absolute;
   z-index: 20;
@@ -989,3 +982,55 @@ button:focus-visible {outline:3px solid #ffe396;outline-offset:-4px}
 .chart{position:relative;line-height:0}
 .chart .mapPoint{position:absolute;transform:translate(-50%,-50%);background:transparent;box-shadow:none;border:0;width:11%;min-height:0;height:19%;padding:0}
 .chart .mapPoint:hover{border:2px solid #ffffb7}
+
+/* Riverside landmarks follow the scenery plate between the HUD and tabs. */
+#app:has(.valley){background:#111429}
+#app:has(.valley) .hud,#app:has(.valley) .tabs{width:100%}
+#app:has(.valley) .tabs button{max-width:155px}
+#app:has(.valley) .tabs{justify-content:center}
+.valley{position:relative;flex:1;min-height:0;container-type:size;overflow:hidden}
+#river{width:100%;height:100%}
+.valley .hot{top:calc(53% + 3px);width:34%;height:23%;transform:translateX(-50%);min-height:0;align-items:center;justify-content:center;overflow:visible}
+.valley .hot:not(.centerHero){margin-top:-23cqh}
+.valley .hot:active{transform:translate(-50%,2px)}
+.valley .hot:not(.low,.centerHero){z-index:1}
+.valley .left{left:19%}
+.valley .right{left:72%;width:45%}
+.valley .hot.low{top:calc(76% + 4px);height:16%;margin-top:-16cqh}
+.valley .low.left{left:17.5%}
+.valley .low.right{left:82%;width:35%}
+.valley .sign{position:absolute;top:100%;padding:8px 7px 10px;line-height:1.1;font-size:clamp(8px,2.26cqw,14px);background:#42241b;color:#fff0c6;border-color:#e7ad62;box-shadow:0 0 0 2px #261325,inset 0 -4px #281621}
+.valley .hot:hover .sign,.valley .hot:focus-visible .sign{color:white;border-color:#fff9b3}
+.valley .hot sup{bottom:1%;padding:4px;white-space:nowrap;font-size:clamp(8px,2.5cqw,13px)}
+.valley .centerHero{top:57%;left:49.5%;height:23%;width:29%;justify-content:end}
+.valley .centerHero .sprite{width:min(24cqw,18cqh);margin-right:3cqw}
+.valley .centerHero .petHere{width:min(12cqw,9cqh);left:70%;bottom:clamp(24px,4cqh,35px);margin:0}
+.valley .name{font-size:clamp(14px,4.2cqw,21px);padding:3px 5px;line-height:1}
+@container (min-aspect-ratio:1/1){
+ .valley .hot:not(.centerHero){top:56%;height:30%;margin-top:-30cqh;width:26%}
+ .valley .hot.low{top:86%;height:25%;margin-top:-25cqh}
+ .valley .left,.valley .low.left{left:22%}
+ .valley .right{left:69%}
+ .valley .low.right{left:76%}
+ .valley .centerHero{top:57%;height:33%;width:23%}
+ .valley .centerHero .sprite{width:min(16cqw,26cqh)}
+ .valley .centerHero .petHere{width:min(8cqw,13cqh);left:66%;bottom:clamp(19px,5cqh,36px)}
+ .valley .sign{font-size:clamp(8px,1.85cqh,14px);padding:clamp(4px,1cqh,10px) 10px}
+ .valley .hot sup{font-size:clamp(8px,1.65cqh,12px);padding:2px}
+ .valley .name{font-size:clamp(13px,3cqh,21px)}
+}
+@container (max-height:360px){
+ .valley .sign{padding:3px 6px;line-height:1}
+ .valley .hot.low{top:83%}
+}
+
+.valley .hot:focus-visible{outline-offset:-4px}
+@container (max-width:355px) and (aspect-ratio < 1/1){
+ .valley .sign{padding:7px 4px 8px}
+ .valley .low.left{left:18%}
+ .valley .name{font-size:13px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ #app:has(.valley) .hud{padding-block:4px}
+ #app:has(.valley) .tabs button{padding-block:2px;gap:1px}
+}
