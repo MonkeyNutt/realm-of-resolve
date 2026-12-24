@@ -46,6 +46,12 @@ const check=async()=>{
    window.dispatchEvent(new KeyboardEvent("keyup",{key:"ArrowRight"}));
    if(save().run.pos!==p+1)throw Error("arrow");
    q("#sneak").click();q("#supplies").click();q("#close3").click();
+   for(const width of [320,390,430,1000]){
+     window.frameElement.width=width;
+     const pad=q("#pad3").getBoundingClientRect(),actions=q("#depth footer").getBoundingClientRect();
+     if(width<=600 ? pad.left<actions.right : pad.right>actions.left)throw Error("control layout "+width);
+   }
+   window.frameElement.width=320;
    await click("back");await click("go dungeons");await click("resume");
    if(!q("#depth")||save().energy!==90||!save().run.sneak)throw Error("resume");
  }else{

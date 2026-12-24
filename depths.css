@@ -33,6 +33,10 @@
  #depth aside {left:4px;transform:none}
  #exit3 {top:65px;bottom:auto;left:auto;right:4px;transform:none}
 }
+@media(max-width:600px),(pointer:coarse){
+  #pad3 {left:auto;right:max(12px,env(safe-area-inset-right))}
+  #depth footer {right:auto;left:max(10px,env(safe-area-inset-left))}
+}
 @media(max-width:370px){#depth button,#duel button{font-size:16px;padding-inline:6px}}
 @media(prefers-reduced-motion:reduce){#duel canvas{animation:none}}
 
