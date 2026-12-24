@@ -1048,3 +1048,15 @@ button:focus-visible {outline:3px solid #ffe396;outline-offset:-4px}
  #app:has(.valley) .hud{padding-block:4px}
  #app:has(.valley) .tabs button{padding-block:2px;gap:1px}
 }
+
+.dresser .stack,.dresser label,.dresser select{min-width:0}
+.lookPreview{display:grid;grid-template-columns:36% 1fr;align-items:center;gap:12px;position:sticky;top:0;z-index:1;background:#191932;padding:8px;border:2px solid #525172}
+.lookPreview small{display:block;margin:5px 0}
+.lookPreview button{width:100%;padding:8px}
+.lookPreview .sprite{width:min(100%,150px)}
+.lookOptions{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:6px}
+.lookOptions button{font:17px body;padding:3px 1px 8px}
+.lookOptions .sprite{width:68px}
+.lookOptions [aria-pressed=true]{color:#ffdf92;border-color:#ffce6a;background:#543b37}
+@media(max-width:450px){.lookOptions{grid-template-columns:repeat(3,minmax(0,1fr))}.lookOptions button{font-size:15px}.lookPreview{font-size:16px}}
+@media(max-height:510px){.lookPreview{position:static}}

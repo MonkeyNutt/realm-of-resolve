@@ -1,3 +1,4 @@
+const styling=new URLSearchParams(location.search).get("style");
 const valley=new URLSearchParams(location.search).get("valley");
 const samples={dawn:[0,1,"Blossom"],day:[1,2,"Clear"],night:[3,2,"Fireflies"],dusk:[2,3,"Leaves"],snow:[3,0,"Snow"],rain:[1,2,"Rain"]};
 if(Object.hasOwn(samples,valley)){
@@ -16,8 +17,10 @@ import * as D from "./dungeon.js";
 import * as X from "./expedition.mjs";
 import * as S from "./sanctuary/model.mjs";
 const boss=/^#boss([0-5])$/.exec(location.hash);
-const slot=globalThis.demoSlot=valley?"river.guest":duel?"duel."+duel:demo?"chapter."+story:guild?"guild."+guest:globalThis.localHouse?"house."+localHouse.id:boss?"phase3.boss."+boss[1]:"realm.guest";
+const slot=globalThis.demoSlot=styling==="new"?"look.new":styling==="edit"?"look.edit":valley?"river.guest":duel?"duel."+duel:demo?"chapter."+story:guild?"guild."+guest:globalThis.localHouse?"house."+localHouse.id:boss?"phase3.boss."+boss[1]:"realm.guest";
 export function seed(game){
+ if(styling==="new")return;
+ if(styling==="edit")delete game.expression;
  const existing=JSON.parse(localStorage.getItem(slot)||"null");
  if(!duel&&existing&&(!boss||existing.game.run?.fight))return;
  if(globalThis.localHouse){
@@ -97,6 +100,12 @@ export function seed(game){
  localStorage.setItem(slot,JSON.stringify({game,rev:1}));
 }
 export async function enter(){
+ if(styling==="edit"){
+   document.querySelector('[data-a="go character"]').click();
+   await new Promise(resolve=>setTimeout(resolve,50));
+   document.querySelector('[data-a="go appearance"]').click();
+   return;
+ }
  if(demo&&location.hash!=="#town"){
    const click=a=>document.querySelector('[data-a="'+a+'"]')?.click();
    click("go journal");

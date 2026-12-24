@@ -71,6 +71,72 @@ function shade(x, y, a, b, col) {
   box(x + 1, y + 1, a - 3, b - 3, col);
   box(x + 2, y + 1, a - 4, 1, tone(col, 55));
 }
+export const hairStyles=["Windswept","Spiked","Long","Headband","Twin Buns","Curls","Mohawk"];
+export const expressions=["Neutral","Joyful","Fierce","Wink","Surprised"];
+
+function expression(id,face,side,t){
+  if(!id)return;
+  const blink=t%3800<160;
+  const mouth=side?15:24;
+  for(const x of side?[15]:[18,28]){
+    const left=x<24;
+    box(x-1,17,5,5,face);
+    if(id===1||id===3&&!left){
+      box(x-1,19,5,1,ink);
+      box(x,18,3,1,ink);
+      box(x-1,20,5,1,tone(face,-28));
+      box(x-1,21,4,1,"#e57768");
+    }else{
+      const round=id===4&&!blink;
+      box(x,17,round?4:3,blink?1:4,ink);
+      if(!blink)box(x,17,round?2:1,round?2:1,shine);
+      if(id===2){
+        box(x-1,left?16:17,3,2,ink);
+        box(x+2,left?17:16,2,2,ink);
+      }
+    }
+  }
+  if(id===1||id===3){
+    box(mouth-2,22,5,1,ink);
+    box(mouth+2,21,1,1,ink);
+    if(id===1)box(mouth-3,21,1,1,ink);
+  }else if(id===2)box(mouth-2,22,5,1,ink);
+  else if(id===4)box(mouth-1,21,3,2,ink);
+}
+
+function styledHair(id,mane,side,back,band){
+  const light=tone(mane,54),deep=tone(mane,-42);
+  function curl(x,y,r){
+    oval(x,y,r,r,ink);
+    oval(x,y,r-1,r-1,deep);
+    oval(x,y-1,r-1,r-2,mane);
+    box(x-2,y-r+2,3,1,light);
+    box(x-2,y-r+3,1,1,light);
+  }
+  if(id===4){
+    oval(24,10,11,6,ink);oval(24,10,10,5,mane);
+    for(const x of side?[32]:[13,35]){
+      curl(x,7,6);
+      box(x-3,10,7,2,band);box(x-1,10,3,2,gold);
+      shade(x-2,12,5,8,mane);
+    }
+    for(const x of [17,22,27])shade(x,8,6,x===22?5:7,mane);
+  }else if(id===5){
+    for(const [x,y] of [[13,14],[35,14],[14,9],[33,9],[19,6],[28,6],[24,5],[19,11],[29,11],[24,10]])
+      curl(x,y,5);
+    if(back)for(const x of [14,21,28,34])curl(x,17,5);
+  }else if(id===6){
+    oval(24,10,11,5,ink);oval(24,10,10,4,deep);
+    for(const x of [15,18,29,32])box(x,9,1,3,mane);
+    for(const x of side?[32,27,22,17,12]:[18,25,21]){
+      const y=side?Math.round(Math.abs(22-x)*.45)+1:x===21?1:4;
+      shade(x,y,6,15-y,mane);
+      box(x+1,y+2,2,5,light);
+    }
+    if(back)shade(21,11,7,12,mane);
+  }
+}
+
 export function hero(el, g, t = 0, back = false, side = 0, stride = 0, swing = null) {
   init(el, t);
   let gear = g.worn || {},
@@ -190,6 +256,7 @@ export function hero(el, g, t = 0, back = false, side = 0, stride = 0, swing = n
       }
     }
   }
+  if(!back||side)expression(g.expression,face,side,t);
   if(gear[10]?.tier>=3){
     for(const x of side?[36]:[12,35])spark(x,38,shine);
     if(back)gem(24,33,4,shine);
@@ -214,18 +281,21 @@ export function hero(el, g, t = 0, back = false, side = 0, stride = 0, swing = n
       }
     }
   } else {
-    oval(24, 11, 11, 6, ink);
-    oval(24, 11, 10, 5, mane);
-    for (let i = 0; i < 5; i++) {
-      let x = 13 + i * 4,
-        y = [8, 6, 5, 7, 9][i],
-        l = [16, 13, 15, 12, 16][i];
-      if (g.hair === 1) y -= 3;
-      if (g.hair === 3) l = 12;
-      box(x, y, 5, l - y + 1, ink);
-      box(x + 1, y + 1, 4, l - y - 1, mane);
-      box(x + 1, y + 2, 3, 2, tone(mane, 49));
-      box(x + 1, l - 1, 2, 2, tone(mane, -34));
+    if(g.hair>=4)styledHair(g.hair,mane,side,back,coat);
+    else {
+      oval(24, 11, 11, 6, ink);
+      oval(24, 11, 10, 5, mane);
+      for (let i = 0; i < 5; i++) {
+        let x = 13 + i * 4,
+          y = [8, 6, 5, 7, 9][i],
+          l = [16, 13, 15, 12, 16][i];
+        if (g.hair === 1) y -= 3;
+        if (g.hair === 3) l = 12;
+        box(x, y, 5, l - y + 1, ink);
+        box(x + 1, y + 1, 4, l - y - 1, mane);
+        box(x + 1, y + 2, 3, 2, tone(mane, 49));
+        box(x + 1, l - 1, 2, 2, tone(mane, -34));
+      }
     }
     if (g.hair === 3 || role === 10) box(13, 12, 23, 3, coat);
     if ([2, 3, 5, 9, 11].includes(role)) {

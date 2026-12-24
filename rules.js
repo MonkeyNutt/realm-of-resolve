@@ -82,6 +82,7 @@ export function fresh() {
     gender: 0,
     skin: 1,
     hair: 0,
+    expression: 0,
     dye: 0,
     outfit: 0,
     role: 0,

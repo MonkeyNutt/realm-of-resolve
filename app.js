@@ -79,7 +79,7 @@ const locations = ["shop", "alchemy", "guild", "petShop", "house", "hall"];
 const titles = {
   chronicle:"Chronicle",story:"Chapter One",atlas:"World map",projects:"Town works",road:"The high roads",festival:"Festival",well:"The fountain",
   contracts:"Contracts", tracking:"Guild journal", directory:"Town life",conversation:"Conversation",council:"Map Room",
-  forge:"Blacksmith",wood:"Carpenter",brew:"Apothecary",studio:"Workshop",wardrobe:"Wardrobe",stores:"Materials",divine:"Divine",
+  forge:"Blacksmith",wood:"Carpenter",brew:"Apothecary",studio:"Workshop",wardrobe:"Wardrobe",appearance:"Appearance",stores:"Materials",divine:"Divine",
   library: "Quest library",
   edit: "Edit activity",
   board: "Quest Board",
@@ -110,6 +110,7 @@ function save() {
   if (g.name && g.day) {C.record(g);S.store(g)}
 }
 function go(next, replace = false) {
+  if(next==="appearance")look={hair:g.hair,dye:g.dye,expression:g.expression??0};
   if(next==="well")notes=[];
   if (!replace && screen !== next) history.push(screen);
   if (next === "hub") history = [];
@@ -132,8 +133,23 @@ function confirmBox(title, desc, fn, yes = "Confirm") {
   question = { title, desc, fn, yes };
   render(true);
 }
-function swatches(name, cols) {
-  return `<div class="swatches">${list(cols, (col, i) => `<button type="button" aria-label="${name} ${i + 1}" data-a="${name} ${i}" class="${g[name] === i ? "selected" : ""}" style="background:${col}"></button>`)}</div>`;
+function swatches(name, cols, selected=g[name]) {
+  return `<div class="swatches">${list(cols, (col, i) => `<button type="button" aria-label="${name} ${i + 1}" data-a="${name} ${i}" class="${selected === i ? "selected" : ""}" style="background:${col}"></button>`)}</div>`;
+}
+let look;
+function faceControls(value){
+  return `<label>Hair style${select("hair", A.hairStyles, value.hair)}</label>
+<label>Expression${select("expression", A.expressions, value.expression??0)}</label>`;
+}
+function appearance(){
+  const options=(key,names)=>names.map((name,id)=>
+    `<button data-a="pickLook ${key} ${id}" aria-pressed="${look[key]===id}">${sprite(key+"Option",id)}${name}</button>`).join("");
+  return `<div class="lookPreview"><div class="preview">${sprite("look")}</div>
+  <div><b>${A.hairStyles[look.hair]} · ${A.expressions[look.expression]}</b>
+  <small>Headgear hidden for preview</small>${btn("applyLook","Save changes","good")}</div></div>
+  <h3>Hair style</h3><div class="lookOptions">${options("hair",A.hairStyles)}</div>
+  <h3>Expression</h3><div class="lookOptions">${options("expression",A.expressions)}</div>
+  <label>Hair color${swatches("hairTint",A.hair,look.dye)}</label>`;
 }
 function create() {
   return `<div class="entry"><h1 class="logo">REALM <span>of</span><br>RESOLVE</h1><div class="panel create"><div class="head"><h2>Choose your hero</h2>${nav("account", S.owner ? "Account" : "Cloud saves")}</div><div class="inside stack">
@@ -141,7 +157,7 @@ ${S.owner && localStorage.getItem("realm.guest") ? btn("import", "Bring my guest
 <div class="dresser"><div class="preview">${sprite()}<h3>Adventurer</h3></div><div class="stack">
 <label>Hero name<input id="heroName" autocomplete="off" maxlength="20" placeholder="Enter a name" value="${esc(g.name)}"></label>
 <label>Gender${select("gender", ["Unspecified", "Woman", "Man", "Nonbinary"], g.gender)}</label>
-<label>Hair style${select("hair", ["Windswept", "Spiked", "Long", "Headband"], g.hair)}</label>
+${faceControls(g)}
 </div></div>
 <div class="two"><label>Skin tone${swatches("skin", A.skin)}</label><label>Hair color${swatches("dye", A.hair)}</label></div>
 <label>Outfit${swatches("outfit", A.cloth)}</label>
@@ -495,7 +511,8 @@ function view() {
     case "settings":
       return settings();
     case "character":
-      return nav("wardrobe","Wardrobe")+statCard();
+      return row(nav("wardrobe","Wardrobe")+nav("appearance","Appearance"))+statCard();
+    case "appearance": return appearance();
     case "journal":
       return Book.links(g)+nav("tracking","Guild quests") + (
         btn(
@@ -601,7 +618,20 @@ function paint(time) {
       id = el.getAttribute("data-id"),
       i = Number(id),
       other = selected || social?.self;
-    if(type==="vista"){if(!el.dataset.drawn){illustrate(el,g,i);el.dataset.drawn="1"}}
+    if(type==="look"||type==="hairOption"||type==="expressionOption"){
+      if(type!=="look"&&el.dataset.drawn)return;
+      const model={...g,...look,role:0,worn:{},aura:false};
+      if(type==="look")A.hero(el,model,t);
+      else{
+        model[type==="hairOption"?"hair":"expression"]=i;
+        const face=document.createElement("canvas");
+        face.width=face.height=48;
+        A.hero(face,model,1200);
+        el.getContext("2d").drawImage(face,6,0,36,30,0,4,48,40);
+        el.dataset.drawn="1";
+      }
+    }
+    else if(type==="vista"){if(!el.dataset.drawn){illustrate(el,g,i);el.dataset.drawn="1"}}
     else if(type==="resident")portrait(el,i,t,Life.bond(g,i)>=1);
     else if(type==="codex"){
       const c=el.getContext("2d");
@@ -815,6 +845,15 @@ async function handle(action) {
       if (b === "pets" || b === "petShop") UI.reset();
       go(b);
       return;
+    case "pickLook":
+      if(screen!=="appearance"||!["hair","expression"].includes(b))return;
+      look[b]=Number(action.split(" ")[2]);
+      return render(true);
+    case "hairTint":
+      look.dye=n;
+      return render(true);
+    case "applyLook":
+      Object.assign(g,look);save();toast("Appearance saved");return back();
     case "skin":
     case "dye":
     case "outfit":
@@ -1161,7 +1200,7 @@ app.addEventListener("input", (e) => {
   let el = e.target;
   if (el.id === "heroName") g.name = el.value;
   if (el.id === "activity" && /\brun/i.test(el.value)) $("#stat").value = "2";
-  if (["hair", "gender"].includes(el.id)) g[el.id] = +el.value;
+  if (["hair", "gender", "expression"].includes(el.id)) g[el.id] = +el.value;
   if (["music", "fx"].includes(el.id)) {
     prefs[el.id] = +el.value;
     localStorage.setItem("sound", JSON.stringify(prefs));
