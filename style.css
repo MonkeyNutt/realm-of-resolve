@@ -988,7 +988,21 @@ button:focus-visible {outline:3px solid #ffe396;outline-offset:-4px}
 #app:has(.valley) .hud,#app:has(.valley) .tabs{width:100%}
 #app:has(.valley) .tabs button{max-width:155px}
 #app:has(.valley) .tabs{justify-content:center}
-.valley{position:relative;flex:1;min-height:0;container-type:size;overflow:hidden}
+.valleyFrame{
+  flex:1;min-height:0;container-type:size;overflow:hidden;
+  display:grid;grid-template:100% / 100%;place-items:center;
+  background:radial-gradient(ellipse at center,#36355b,#111429 80%);
+}
+.valley{position:relative;width:100%;height:100%;container-type:size;overflow:hidden}
+/* Size the landscape and its hit targets together inside the space left by
+   the HUD and tabs. Narrow windows can trim a little decorative foliage. */
+@container (min-aspect-ratio:1/1){
+  .valley{
+    width:min(125cqw,calc(100cqh * 1672 / 941));
+    height:auto;aspect-ratio:1672/941;
+    box-shadow:0 0 0 2px #1a1227,0 0 0 4px #a57949,0 0 40px #080916;
+  }
+}
 #river{width:100%;height:100%}
 .valley .hot{top:calc(53% + 3px);width:34%;height:23%;transform:translateX(-50%);min-height:0;align-items:center;justify-content:center;overflow:visible}
 .valley .hot:not(.centerHero){margin-top:-23cqh}
