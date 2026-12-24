@@ -1,3 +1,4 @@
+import {equipped,trail as legacyTrail} from "./heirlooms.mjs";
 import {pose,point,overlay,moveLabel} from "./combat.mjs";
 import * as Guild from "./guild-ui.mjs";
 import * as X from "./expedition.mjs";
@@ -163,6 +164,7 @@ export function roam(root,g,{save,render,toast,still,fx,lesson}){
     ${r.finds.map(e=>btn("protect "+e.uid,R.rarity[e.tier]+(r.safeEgg===e.uid?" · Protected":" · Protect"))).join("")}
     <small>Tap a visible tile or use arrows / WASD. Sneak to pass patrols. Touch foes to fight. Red spikes strike on the next step. Search sparkling walls. Light I before II.</small>
     <button id="close3">Continue</button>${btn("retreat","Retreat")}`;
+   lesson?.inspect(pack);
    q("#close3").onclick=()=>pack.hidden=true;
  };
  on(el,"pointerdown",e=>{
@@ -299,6 +301,7 @@ export function paintBattle(el,g,t,step,lesson){
    c.drawImage(pet,85,110,35,35);
  }
  overlay(c,step,group);
+ if(step?.type&&!step.foe&&!step.still&&!step.low&&!step.hold&&!step.impact&&step.turn.power)legacyTrail(c,equipped(g),step.u,target.x,target.y);
 }
 export function training(g,selected){
  const j=X.journal(g),disabled=!!g.run;

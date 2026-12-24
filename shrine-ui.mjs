@@ -1,3 +1,4 @@
+import {weapon} from "./heirlooms.mjs";
 import * as Depths from "./depths.mjs";
 import * as Combat from "./combat.mjs";
 import * as X from "./expedition.mjs";
@@ -34,7 +35,7 @@ function combatLesson(g){
   return {hint:hint+"<br>",choices:L.allowed(g).map(id=>button("act "+id,labels[id])).join("")};
 }
 
-export function shrine({hero,save,still,low,fx,gallery=false}){
+export function shrine({hero,save,still,low,fx,ending,gallery=false}){
   const dialog=document.createElement("dialog");
   dialog.id="shrine";
   dialog.setAttribute("aria-label","The First Light · Training");
@@ -63,10 +64,15 @@ export function shrine({hero,save,still,low,fx,gallery=false}){
   }
   const lesson={
     walk:d=>L.walk(g,d),paused:()=>!scene.hidden,
-    pack:()=>`<h3>Training pack</h3><b>${g.run.opened?"Gatekeeper’s practice blade · Equipped":"Empty weapon slot"}</b>
+    pack:()=>`<h3>Training pack</h3>${g.run.opened?`<div class="practiceItem"><canvas width="32" height="32" aria-label="Practice blade"></canvas><div><b>${g.worn[5].name}</b><br><em>Equipped · Training only</em></div></div>`:"Empty weapon slot"}
       <p>Temporary gear and potions stay in these ruins. Heal between encounters.</p>
       ${g.run.opened&&g.potions?button("drink","Drink potion · Heal 30"):""}
       <button id="close3">Continue</button>`,
+    inspect(pack){
+      q(".shrine-note").textContent="";
+      const blade=pack.querySelector("canvas");
+      if(blade)weapon(blade.getContext("2d"),-1);
+    },
     status(find){
       const r=g.run;
       const {x,y}=X.xy(r.pos);
@@ -193,7 +199,7 @@ export function shrine({hero,save,still,low,fx,gallery=false}){
       if(a==="drink"){L.drink(g);persist();render();notify("Healed · Follow the northern path.");return}
       if(a==="act")return await attack(+n);
       if(a==="depart"&&g.run.checkpoint==="restored"&&g.run.pos===g.run.exit){
-        if(record){hero.awakening.checkpoint="restoration";save()}
+        if(record){hero.awakening.checkpoint="restoration";save();exit();return ending()}
         form=3;
         panel("end","Training complete","You extracted safely. The training items stay behind.",button("exit","Return to Riverside Valley"));
       }

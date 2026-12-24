@@ -252,6 +252,8 @@ function styledHair(id,mane,side,back,band,face){
   }
 }
 
+import {weapon,equipped} from "./heirlooms.mjs";
+const heirlooms=new Map();
 export function hero(el, g, t = 0, back = false, side = 0, stride = 0, swing = null) {
   init(el, t);
   let gear = g.worn || {},
@@ -409,6 +411,19 @@ export function hero(el, g, t = 0, back = false, side = 0, stride = 0, swing = n
   if(swing!=null){
     c.translate(10+Math.sin(swing)*4,30);c.rotate(swing);c.translate(-10,-30);
   }
+  const legacy=equipped(g);
+  if(legacy!=null||g.worn?.[5]?.name==="Gatekeeper’s practice blade"){
+    c.save();c.translate(9,30);c.rotate(-.24);c.scale(.75,.75);c.translate(-16,-24);
+    const id=legacy??-1;
+    if(!heirlooms.has(id)){
+      const tile=document.createElement("canvas");
+      tile.width=tile.height=32;weapon(tile.getContext("2d"),id);
+      heirlooms.set(id,tile);
+    }
+    c.imageSmoothingEnabled=false;c.drawImage(heirlooms.get(id),0,0);
+    if(legacy!=null)for(let j=0;j<3;j++)box(5+j*8,27-(j*9+Math.floor(t/100))%24,2,2,j?"#ffdd88":"#5affef");
+    c.restore();
+  }else{
   const effect=g.workshop?.placed?.effect;
   const blade = effect!=null?hues[Math.floor(effect/patterns.length)]:equip(5,metal);
   const rank=gear[5]?.tier||0;
@@ -444,6 +459,7 @@ export function hero(el, g, t = 0, back = false, side = 0, stride = 0, swing = n
       line(5,30,3,25,blade,2);line(14,29,15,23,blade,2);
       if(rank===4)gem(6,14,4,gold);
     }
+  }
   }
   c.restore();
   if (gear[6] || [1, 4, 6].includes(role)) {

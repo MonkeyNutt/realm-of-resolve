@@ -1,4 +1,8 @@
 #shrine{position:fixed;inset:0;margin:0;padding:0;border:0;width:100%;height:100%;max-width:none;max-height:none;color:#fff3cd;background:#101127;overflow:hidden}
+#shrine .practiceItem{display:flex;gap:12px;align-items:center;flex:none}
+#shrine #pack .practiceItem canvas{position:static;width:84px;height:84px;flex:none;background:#111127;border:2px solid #c79854}
+#shrine #pack{inset:8% max(6%,calc(50% - 220px));height:fit-content;max-height:84%;margin:auto;z-index:3}
+#shrine #pack>*{flex-shrink:0}
 #shrine .room{position:absolute;inset:0}
 #shrine #exit3{width:max-content;max-width:min(90%,480px);text-align:center;border:1px solid #a9885c;line-height:1.15}
 #shrine .scene:not([hidden]){position:absolute;inset:0;display:grid;place-items:center;padding:14px;background:#090b20db;overflow:auto}

@@ -9,7 +9,7 @@ function box(color,x,y,w=1,h=1){
 function diamond(col,x,y,r){
   for(let i=-r;i<=r;i++)box(col,x-r+Math.abs(i),y+i,2*(r-Math.abs(i))+1);
 }
-export function drawSpirit(c,x,y,t,form,large=false){
+export function drawSpirit(c,x,y,t,form,large=false,pose=null){
   pen.clearRect(0,0,48,48);
   const stone=form===0,rage=form===2,clean=form===3,wisp=form===-1;
   const dark="#101329",base=stone?"#454b56":"#343057",rim=stone?"#969c92":"#faf2da";
@@ -84,9 +84,20 @@ export function drawSpirit(c,x,y,t,form,large=false){
     box(dark,18,33,12,7);box(gold,19,33,10,2);box(base,21,35,6,6);
     box(sun,23,34,2,6);
     // Long silver sword, held point down.
+    if(!pose?.disarmed){
     box(dark,5,26,5,19);box(gold,6,26,3,7);box(dark,1,31,13,4);
     box(sun,2,32,11,1);box(gold,3,33,9,1);diamond(spark,7,32,1);
     box(rim,6,35,2,10);box(steel,8,35,1,9);box(rim,7,45);
+    }
+    if(pose?.offering){
+      box(dark,1,22,10,6);box(steel,2,23,8,4);box(sun,2,23,8,1);
+      box(gold,6,23,2,4);box(rim,1,21,2,4);
+    }
+    if(pose?.bow){box(steel,17,10,14,3);box(gold,18,13,12,1);box(spark,19,14,4,1);box(spark,25,14,4,1)}
+    if(pose?.kneel){
+      pen.clearRect(0,38,48,10);
+      both(dark,11,36,12,4);both(steel,12,36,10,2);box(rim,12,36,7,1);
+    }
     if(!stone&&!clean)for(let k=0;k<(rage?4:2);k++){
       for(let j=0;j<19;j++){
         const a=32+(k%3)*5+Math.round(3*Math.sin(j*.48+k+t/460))-Math.floor(j/4);
@@ -107,6 +118,9 @@ export function drawSpirit(c,x,y,t,form,large=false){
     }
   }
   const size=large?(wisp?57:88):(wisp?21:32);
+  if(pose?.dissolve)for(let j=0;j<48;j++)for(let i=0;i<48;i++){
+    if(((i*73+j*53+i*j)%101)/101<pose.dissolve)pen.clearRect(i,j,1,1);
+  }
   c.imageSmoothingEnabled=false;
   c.drawImage(plate,Math.round(x-size/2),Math.round(y-size+(wisp?sway:0)),size,size);
 }

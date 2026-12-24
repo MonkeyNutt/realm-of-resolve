@@ -128,6 +128,14 @@ export function river(el,g,time,quiet){
    if(bright>.94){pixel(c,x-2,y,6,1,"#f8fbffaf");pixel(c,x,y-2,1,6,"#f8fbffaf")}
  }
  for(const [x,y] of water)if(Math.sin(t/510+y*17+x)>.65)pixel(c,x+3*Math.sin(t/810+y),y,5,1,"#daffffa6");
+ if(phase===3&&g.story?.awakening?.tower){
+   const [wx,wy]=layout.windows[1],x=wx/2,y=wy/2;
+   light(c,x,y,26,"#ffda67ce");pixel(c,x-1,y-2,3,6,"#fffad8");
+   if(!quiet)for(let i=0;i<13;i++){
+     const a=i*83%w,b=h-(t/72+i*37)%h;
+     pixel(c,a+Math.sin(t/1200+i)*7,b,2,2,"#ffe5a1");
+   }
+ }
  for(const [x,y,width,len] of layout.falls)for(let j=0;j<9;j++){
    const offset=(t/24+j*11)%(len/2);
    pixel(c,(x-width/2+j*17%width)/2,y/2+offset,1,4,"#cbffff83");

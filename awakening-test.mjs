@@ -65,7 +65,35 @@ async function fits(){
 try{
   const {targetId}=await send("Target.createTarget",{url:"about:blank"});
   sessionId=(await send("Target.attachToTarget",{targetId,flatten:true})).sessionId;
-  if(process.argv.includes("--shrine")){
+  if(process.argv.includes("--restoration")){
+    const end=id=>click('[data-end="'+id+'"]');
+    const saved=()=>js("JSON.parse(localStorage.getItem(demoSlot)).game");
+    await size(390,844);await visit("?restoration=ending");await ready(".talk");
+    const start=await saved();
+    await wait(850);await shot("ending");
+    for(let i=0;i<15;i++){
+      if(i===7){await size(1060,680);await wait(400);await shot("promise")}
+      if(i===11){await size(390,844);await wait(1900);await shot("shadow")}
+      if(await js("document.querySelector('.talk small').innerText.includes('Reveal')"))await end("next");
+      await end("next");await wait(80);
+    }
+    await ready(".finalTitle");await end("skip");await ready(".prize");await shot("reward");
+    const claimed=await saved();assert.equal(claimed.gold,start.gold+100);
+    for(const key of ["title","stats","gear","worn","energy","total","x","potions"])assert.deepEqual(claimed[key],start[key]);
+    await end("weapon");await size(320,568);await visit("?restoration=ending");await ready(".prize");
+    assert.equal((await saved()).gold,claimed.gold);assert((await saved()).awakening.showLegacy);
+    await end("title");await end("continue");
+    await end("skip");await ready(".goals");await end("close");
+    await size(1100,710);await wait(450);await shot("night");
+    assert.equal((await saved()).title,"Keeper of the First Light");
+    await game("go inventory");await ready("[data-heirloom]");await game("legacy");await game("back");
+    await game("go settings");await game("ending");await end("skip");
+    assert.equal((await saved()).gold,claimed.gold);
+    await size(390,844);await visit("?restoration=gallery");await ready(".collection");
+    for(let role=1;role<12;role++)await end("role "+role);
+    await wait(220);await shot("heirlooms");
+    console.log("PASS cinematic, one-time gold, equip, reload, objectives, replay and gallery");
+  }else if(process.argv.includes("--shrine")){
     const move=async(key,count)=>{
       for(let i=0;i<count;i++){
         for(const type of ["keyDown","keyUp"])await send("Input.dispatchKeyEvent",{type,key});
@@ -87,6 +115,8 @@ try{
     await visit("?light=floor");await ready("#pad3");await wait(200);
     await touches("touchStart",355,414);await touches("touchEnd");await wait(1200);
     await click("#supplies");
+    await ready(".practiceItem canvas");await shot("training-bag");
+    assert(await js("document.querySelector('.practiceItem canvas').getBoundingClientRect().width===84"));
     await click('#shrine [data-a="drink"]');
     await size(320,568);await wait(150);
     await move("ArrowLeft",7);
@@ -99,7 +129,7 @@ try{
     await click('#shrine [data-a="return"]');await act(-6);await act(-7);
     await ready('#shrine [data-a="return"]');await shot("purified");
     await click('#shrine [data-a="return"]');await move("ArrowUp",3);
-    await click('#shrine [data-a="depart"]');await click('#shrine [data-a="exit"]');
+    await click('#shrine [data-a="depart"]');await ready(".talk");
     assert.equal(await compare(),initial);
     assert.equal(await js("JSON.parse(localStorage.getItem(demoSlot)).game.awakening.checkpoint"),"restoration");
     await size(1000,660);await visit("?light=gallery");await ready('#shrine [data-a="form 2"]');

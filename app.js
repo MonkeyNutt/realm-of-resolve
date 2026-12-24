@@ -1,3 +1,4 @@
+import * as Legacy from "./heirlooms.mjs";
 import {river} from "./valley.mjs";
 import * as Combat from "./combat.mjs";
 import * as C from "./chapter.mjs";
@@ -110,6 +111,10 @@ function save() {
   if (g.name && g.day) {C.record(g);S.store(g)}
 }
 function go(next, replace = false) {
+  if(Legacy.owned(g)&&["map","town","guild","pets"].includes(next)){
+    const done=g.awakening.objectives??={};
+    if(!done[next]&&(next!=="map"||g.run?.world===0)){done[next]=true;S.store(g)}
+  }
   if(next==="appearance")look={hair:g.hair,dye:g.dye,expression:g.expression??0};
   if(next==="well")notes=[];
   if (!replace && screen !== next) history.push(screen);
@@ -167,7 +172,17 @@ async function startOpening(replay=false,gallery=false){
     toast("Opening unavailable. You can continue or retry from Settings.");
   }
 }
-const pastSteps=()=>["firstLight","restoration"].includes(g.awakening?.checkpoint);
+async function startEnding(mode){
+  try{
+    const {ending}=await import("./restoration.mjs");
+    if($("#restoration")||S.conflict)return;
+    const access=JSON.parse(localStorage.getItem("realm.awakening.access")||"{}");
+    ending({g,save:()=>S.store(g),hub:()=>go("hub"),mode,
+      still:access.quiet||prefs.still||matchMedia("(prefers-reduced-motion: reduce)").matches,
+      few:access.few||prefs.low,speed:access.speed});
+  }catch(err){console.error(err);toast("Return to Settings to retry Restoration.")}
+}
+const pastSteps=()=>Legacy.owned(g)||["firstLight","restoration"].includes(g.awakening?.checkpoint);
 const pendingSteps=()=>g.awakening?.status==="active"&&!pastSteps();
 async function startShrine(gallery=false){
   const origin=screen;
@@ -175,7 +190,7 @@ async function startShrine(gallery=false){
     const {shrine}=await import("./shrine-ui.mjs");
     if(screen!==origin||$("#shrine")||question||S.conflict)return;
     const access=JSON.parse(localStorage.getItem("realm.awakening.access")||"{}");
-    shrine({hero:g,save:()=>S.store(g),gallery,fx,
+    shrine({hero:g,ending:()=>startEnding("film"),save:()=>S.store(g),gallery,fx,
       still:access.quiet||prefs.still||matchMedia("(prefers-reduced-motion: reduce)").matches,
       low:access.few||prefs.low});
   }catch(err){console.error(err);toast("Try The First Light again from Settings.")}
@@ -369,14 +384,16 @@ ${
   shop
     ? `<small>Charisma discount ${Math.round(R.derived(g).discount * 100)}% · Town supplies</small>${row(btn("buy 0", "Potion · " + R.price(g, 10)) + btn("buy 1", "Ether · " + R.price(g, 15)) + btn("buy 2", "Herb · " + R.price(g, 5)))}${btn("gift", "Daily greeting · " + (1 + Math.floor(g.stats[6].lv / 3)) + " herbs", "good", g.gift === g.day)}`
     : `<div class="line">${sprite("hero", 0, "big")}<div class="grow">Gear changes your appearance. Real-life progress powers your attacks.</div></div>
+${Legacy.owned(g)?`<div class="relic"><canvas data-heirloom width="32" height="32"></canvas><div><b>${Legacy.names[g.awakening.claim.role]}</b><br><em>Legacy · Appearance only</em><br>${btn("legacy",g.awakening.showLegacy?"Remove appearance":"Equip appearance")}</div></div>`:""}
 <details><summary>Equipment · ${Object.keys(g.worn).length}/11</summary>${list(R.slots, (s, i) => card(`<b>${s}</b> · ${itemInfo(g.worn[i])}${g.worn[i] ? row(btn("removeGear " + i, "Unequip", "", !!g.run?.fight)) : ""}`))}</details>`
 }
 ${bag(shop)}`;
 }
 function hall() {
   return `<p>Best streak ${g.best} · Deepest floor ${g.depth} · Campaign ${g.won}/6</p>
+${Legacy.owned(g)?card("<h3>Story achievements</h3><b>A Light in the Darkness</b><p>Awaken to the realm and free Aurel from The Pale Hunger.</p>"):""}
 <h3>Titles earned</h3>${row(
-    [...R.achievements(g),...(g.expeditions?.titles||[]),...(g.guildLife?.titles||[])]
+    [...(Legacy.owned(g)?[Legacy.title]:[]),...R.achievements(g),...(g.expeditions?.titles||[]),...(g.guildLife?.titles||[])]
       .map((t) => btn("title " + t, t, t === g.title ? "primary" : ""))
       .join(""),
   )}
@@ -399,6 +416,7 @@ function settings() {
 ${btn("awakening","The Awakening · Replay opening")}
 ${btn("steps",pendingSteps()?"First Steps · Resume":pastSteps()?"First Steps · Practice replay":"First Steps · Start tutorial")}
 ${btn("shrine",g.awakening?.checkpoint==="firstLight"?"The First Light · Continue":"The First Light · Practice")}
+${Legacy.owned(g)?btn("ending","Replay the ending")+btn("objectives","First-day objectives"):g.awakening?.checkpoint==="restoration"?btn("ending","Continue Restoration"):""}
 ${btn("goals","Personal goals")}
 ${["music", "fx"].map((k, i) => `<label>${i ? "Effects" : "Music"}<input type="range" min="0" max="100" id="${k}" value="${prefs[k]}"></label>`).join("")}
 ${btn("low","Low effects · "+(prefs.low?"On":"Off"))}
@@ -657,6 +675,8 @@ function paint(time) {
     bg.height = height;
     document.documentElement.style.setProperty("--px", scale + "px");
   }
+  const relic=$("[data-heirloom]");
+  if(relic){const ctx=relic.getContext("2d");ctx.clearRect(0,0,32,32);Legacy.weapon(ctx,g.awakening.claim.role,t)}
   const valley=$("#river");
   if(valley)river(valley,g,t,prefs.low||t===1200);
   else A.forest(bg,t);
@@ -887,6 +907,13 @@ async function handle(action) {
       }
       break;
     }
+    case "legacy":
+      if(!Legacy.owned(g))return;
+      g.awakening.showLegacy=!g.awakening.showLegacy;
+      if(g.awakening.showLegacy)(g.awakening.objectives??={}).weapon=true;
+      break;
+    case "objectives":return startEnding("objectives");
+    case "ending":return startEnding(Legacy.owned(g)?"replay":"film");
     case "shrine":go("hub");return startShrine();
     case "goals":return startSteps("goals");
     case "steps":return startSteps(pendingSteps()?"resume":pastSteps()?"replay":"start");
@@ -1078,6 +1105,7 @@ async function handle(action) {
       g.gear.splice(n, 1);
       if (g.worn[it.slot]) g.gear.push(g.worn[it.slot]);
       g.worn[it.slot] = it;
+      if(it.slot===5&&Legacy.owned(g))(g.awakening.objectives??={}).weapon=true;
       fx("equip");
       break;
     }
@@ -1306,7 +1334,10 @@ if (g.day && R.rollover(g)) {
   save();
 }
 render();
-if(globalThis.shrinePreview)startShrine(globalThis.shrinePreview==="gallery");
+if(globalThis.legacyGallery)startEnding("gallery");
+else if(screen==="hub"&&g.awakening?.checkpoint==="rewards"&&Legacy.owned(g))startEnding("rewards");
+else if(screen==="hub"&&g.awakening?.checkpoint==="restoration")startEnding("film");
+else if(globalThis.shrinePreview)startShrine(globalThis.shrinePreview==="gallery");
 else if(globalThis.elowenStudio)startOpening(true,true);
 else if(screen==="create"&&!S.owner&&!S.game)startOpening();
 else if(screen==="hub"&&pendingSteps()&&!sessionStorage.getItem("resolve.new"))startSteps("resume");
