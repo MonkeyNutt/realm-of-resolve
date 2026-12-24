@@ -151,6 +151,22 @@ function appearance(){
   <h3>Expression</h3><div class="lookOptions">${options("expression",A.expressions)}</div>
   <label>Hair color${swatches("hairTint",A.hair,look.dye)}</label>`;
 }
+let introResult="skip";
+async function startOpening(replay=false,gallery=false){
+  const origin=screen;
+  try{
+    const {opening}=await import("./awakening.mjs");
+    if(screen!==origin||$("#awakening"))return;
+    opening({replay,gallery,finish(result){
+      if(replay||gallery)return;
+      if(result==="cloud")go("account");
+      else introResult=result;
+    }});
+  }catch(error){
+    console.error(error);
+    toast("Opening unavailable. You can continue or retry from Settings.");
+  }
+}
 function create() {
   return `<div class="entry"><h1 class="logo">REALM <span>of</span><br>RESOLVE</h1><div class="panel create"><div class="head"><h2>Choose your hero</h2>${nav("account", S.owner ? "Account" : "Cloud saves")}</div><div class="inside stack">
 ${S.owner && localStorage.getItem("realm.guest") ? btn("import", "Bring my guest hero into this account", "good") : ""}
@@ -353,6 +369,7 @@ function hall() {
 }
 function settings() {
   return `<p>${S.status} · ${esc(g.zone)}</p>${nav("account", "Save & sync", "good")}
+${btn("awakening","The Awakening · Replay opening")}
 ${["music", "fx"].map((k, i) => `<label>${i ? "Effects" : "Music"}<input type="range" min="0" max="100" id="${k}" value="${prefs[k]}"></label>`).join("")}
 ${btn("low","Low effects · "+(prefs.low?"On":"Off"))}
 ${btn("motion", "Reduced motion · " + (prefs.still ? "On" : "Off"))}
@@ -840,6 +857,8 @@ async function handle(action) {
       }
       break;
     }
+    case "awakening":
+      return startOpening(true);
     case "go":
       if (["town", "dungeons"].includes(b)) fx("portal");
       if (b === "pets" || b === "petShop") UI.reset();
@@ -865,6 +884,10 @@ async function handle(action) {
       go("library");
       return;
     case "launch":
+      if(!g.day&&!g.awakening)g.awakening={
+        version:1,status:introResult==="skip"?"skipped":"active",
+        checkpoint:"firstSteps",openingSeen:introResult==="watched"
+      };
       R.rollover(g);
       save();
       fx("portal");
@@ -1249,6 +1272,8 @@ if (g.day && R.rollover(g)) {
   save();
 }
 render();
+if(globalThis.elowenStudio)startOpening(true,true);
+else if(screen==="create"&&!S.owner&&!S.game)startOpening();
 setInterval(() => {
   if (!document.hidden) paint(performance.now());
 }, 100);

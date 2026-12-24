@@ -1,0 +1,111 @@
+// Run with Node and Chrome. Only connects to the local fixture server.
+import {start} from "./preview.mjs";
+import {spawn} from "node:child_process";
+import {once} from "node:events";
+import {writeFileSync,mkdtempSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {setTimeout as wait} from "node:timers/promises";
+import assert from "node:assert/strict";
+const server=start(0);
+await once(server,"listening");
+const chrome=spawn(process.env.CHROME||"C:/Program Files/Google/Chrome/Application/chrome.exe",[
+  "--no-first-run","--headless","--disable-gpu","--remote-debugging-pipe",
+  "--user-data-dir="+mkdtempSync(join(tmpdir(),"awakening-")),"about:blank"
+],{stdio:["ignore","ignore","ignore","pipe","pipe"],windowsHide:true});
+let count=0,sessionId,partial="";
+const pending=new Map();
+chrome.stdio[4].setEncoding("utf8").on("data",data=>{
+  const messages=(partial+data).split("\0");
+  partial=messages.pop();
+  for(const msg of messages){
+    const {id,result,error}=JSON.parse(msg);
+    if(id)pending.get(id)?.(result,error);
+  }
+});
+function send(method,params={}){
+  const id=++count;
+  return new Promise((resolve,reject)=>{
+    const timeout=setTimeout(()=>reject(Error(method)),6000);
+    pending.set(id,(result,error)=>{
+      clearTimeout(timeout);pending.delete(id);
+      if(error)reject(Error(error.message));else resolve(result);
+    });
+    chrome.stdio[3].write(JSON.stringify({id,method,params,sessionId})+"\0");
+  });
+}
+async function js(expression){
+  const r=await send("Runtime.evaluate",{expression,returnByValue:true});
+  if(r.exceptionDetails)throw Error(r.exceptionDetails.exception.description);
+  return r.result.value;
+}
+const size=(width,height)=>send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:width<600});
+const ready=async selector=>{
+  for(let j=0;j<50;j++){
+    if(await js("!!document.querySelector('"+selector+"')"))return;
+    await wait(60);
+  }
+  throw Error("Missing "+selector);
+};
+async function visit(query){
+  await send("Page.navigate",{url:"http://127.0.0.1:"+server.address().port+"/realm-of-resolve/"+query});
+  await wait(250);
+}
+const click=async selector=>{
+  await ready(selector);await js("document.querySelector('"+selector+"').click()");await wait(60);
+};
+const aw=id=>click('[data-aw="'+id+'"]');
+const game=id=>click('[data-a="'+id+'"]');
+async function shot(name){
+  if(process.argv.includes("--shots"))writeFileSync("../awakening-"+name+".png",Buffer.from((await send("Page.captureScreenshot")).data,"base64"));
+}
+async function fits(){
+  assert(await js("document.querySelector('#awakening').scrollWidth<=innerWidth && document.querySelector('#awakening').scrollHeight<=innerHeight"),"overflow "+await js("[innerWidth,innerHeight,document.querySelector('#awakening').scrollWidth,document.querySelector('#awakening').scrollHeight]"));
+}
+try{
+  const {targetId}=await send("Target.createTarget",{url:"about:blank"});
+  sessionId=(await send("Target.attachToTarget",{targetId,flatten:true})).sessionId;
+  await size(390,844);await visit("?awakening=new");await ready(".speak");
+  await wait(2300);await shot("phone");await fits();
+  await send("Emulation.setTouchEmulationEnabled",{enabled:true});
+  for(const type of ["touchStart","touchEnd"])
+    await send("Input.dispatchTouchEvent",{type,touchPoints:type==="touchStart"?[{x:180,y:740}]:[]});
+  await wait(160);
+  assert.match(await js("document.querySelector('.speak').getAttribute('aria-label')"),/Can you hear/);
+  await size(1024,640);await wait(240);await shot("wide");
+  await size(320,568);await aw("access");await fits();
+  await js("document.querySelector('#pace').value='Instant';document.querySelector('#pace').dispatchEvent(new Event('change',{bubbles:true}))");
+  await click("#still");await click("#few");
+  await aw("return");
+  for(const key of ["Enter"," "]){
+    for(const type of ["keyDown","keyUp"])await send("Input.dispatchKeyEvent",{type,key});
+  }
+  assert.match(await js("document.querySelector('.words').textContent"),/filled with life/);
+  await visit("?awakening=new");await aw("resume");
+  assert.match(await js("document.querySelector('.words').textContent"),/filled with life/);
+  for(let i=3;i<11;i++){
+    await fits();
+    if(i===8){
+      await size(740,360);await wait(120);await fits();await size(320,568);
+    }
+    await aw("next");
+  }
+  assert(!await js("!!document.querySelector('#awakening')"));
+  await js("const n=document.querySelector('#heroName');n.value='Test';n.dispatchEvent(new Event('input',{bubbles:true}))");
+  await game("begin");await game("launch");
+  assert(await js("JSON.parse(localStorage.getItem(demoSlot)).game.awakening.openingSeen"));
+  console.log("PASS opening, keyboard, resume, creation and viewport checks");
+  await visit("");await ready('[data-a="go settings"]');
+  assert(!await js("!!document.querySelector('#awakening')"));
+  const before=await js("localStorage.getItem(demoSlot)");
+  await game("go settings");await game("awakening");await aw("leave");
+  assert.equal(await js("localStorage.getItem(demoSlot)=== "+JSON.stringify(before)),true);
+  console.log("PASS veteran bypass and read-only replay");
+  await size(390,844);await visit("?studio=1#elowen");await ready("#face");await wait(300);await shot("studio");
+  await js("localStorage.removeItem('awakening.preview')");
+  for(const action of ["skip","scene","cloud"]){
+    await visit("?awakening=new");await ready(".speak");await aw(action);await ready(action==="cloud"?"#syncKey":"#heroName");
+    assert(!await js("!!document.querySelector('#awakening')"));
+  }
+  console.log("PASS studio, both skip paths and cloud entry");
+}finally{chrome.kill();server.closeAllConnections();server.close()}

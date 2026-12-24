@@ -1,3 +1,4 @@
+const awakening=new URLSearchParams(location.search).get("awakening")==="new";
 const styling=new URLSearchParams(location.search).get("style");
 const valley=new URLSearchParams(location.search).get("valley");
 const samples={dawn:[0,1,"Blossom"],day:[1,2,"Clear"],night:[3,2,"Fireflies"],dusk:[2,3,"Leaves"],snow:[3,0,"Snow"],rain:[1,2,"Rain"]};
@@ -17,9 +18,9 @@ import * as D from "./dungeon.js";
 import * as X from "./expedition.mjs";
 import * as S from "./sanctuary/model.mjs";
 const boss=/^#boss([0-5])$/.exec(location.hash);
-const slot=globalThis.demoSlot=styling==="new"?"look.new":styling==="edit"?"look.edit":valley?"river.guest":duel?"duel."+duel:demo?"chapter."+story:guild?"guild."+guest:globalThis.localHouse?"house."+localHouse.id:boss?"phase3.boss."+boss[1]:"realm.guest";
+const slot=globalThis.demoSlot=awakening?"awakening.preview":styling==="new"?"look.new":styling==="edit"?"look.edit":valley?"river.guest":duel?"duel."+duel:demo?"chapter."+story:guild?"guild."+guest:globalThis.localHouse?"house."+localHouse.id:boss?"phase3.boss."+boss[1]:"realm.guest";
 export function seed(game){
- if(styling==="new")return;
+ if(awakening||styling==="new")return;
  if(styling==="edit")delete game.expression;
  const existing=JSON.parse(localStorage.getItem(slot)||"null");
  if(!duel&&existing&&(!boss||existing.game.run?.fight))return;

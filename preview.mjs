@@ -30,6 +30,7 @@ return http.createServer((req,res)=>{
   if(f==="save.js")return res.end(fs.readFileSync(f,"utf8").replace('const slot = "realm." + (owner || "guest");','const slot = globalThis.demoSlot || "realm.guest";'));
   if(f==="index.html")return res.end(fs.readFileSync(f,"utf8").replace('src="app.js"></script>',`>
     ${local?"globalThis.localHouse="+JSON.stringify({id:local.code,token:local.token})+";":""}
+    globalThis.elowenStudio=location.hash==="#elowen";
     const {seed,enter}=await import("./demo.mjs");seed(${JSON.stringify(game)});
     ${script}
     if(!globalThis.testFlow)await enter();
