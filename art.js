@@ -104,7 +104,7 @@ function expression(id,face,side,t){
   else if(id===4)box(mouth-1,21,3,2,ink);
 }
 
-function styledHair(id,mane,side,back,band){
+function styledHair(id,mane,side,back,band,face){
   const light=tone(mane,54),deep=tone(mane,-42);
   function curl(x,y,r){
     oval(x,y,r,r,ink);
@@ -113,7 +113,122 @@ function styledHair(id,mane,side,back,band){
     box(x-2,y-r+2,3,1,light);
     box(x-2,y-r+3,1,1,light);
   }
-  if(id===4){
+  if(id<4){
+    const palette={X:ink,d:deep,m:mane,h:light,b:band,l:tone(band,65),g:gold};
+    function pixels(x,y,rows){
+      rows.forEach((row,j)=>{
+        for(let i=0;i<row.length;i++)if(palette[row[i]])box(x+i,y+j,1,1,palette[row[i]]);
+      });
+    }
+    if(id===0){
+      // A long diagonal fringe and a swept-back cowlick.
+      pixels(10,2,[
+        "                XXXXX",
+        "           XXXXXXmmX",
+        "        XXXXmmhhmmmXXXXXXX",
+        "      XXXmmhhmmmmmmmmmmmX",
+        "    XXXmmhhmmmmmmddmmmdX",
+        "   XXmmhhmmmmmmddmmmmmmXXX",
+        "  XXmhmmmmmmmdmmmmhhmmmmmXX",
+        " XXmmmmmmmdmmmmmhhmmmmddmmX",
+        "XXmmdmmddmmmmmhhmmmmddddmX",
+        "XXXdmmdmmmmmhmmmmdddXddmmX",
+        "  XXdmmmmmmmmmdddXX  XdmmX",
+        "  XXmmmmmmmdddXXX    XdmmX",
+        "  XmmmmmdddXXX       XdmdX",
+        " XXmmdXXX             XddX",
+        " XddXX                XdX",
+        " XXX                   XX"
+      ]);
+    }else if(id===1){
+      pixels(7,1,[
+        "                XX",
+        "         XX    XmhX      XX",
+        "         XhX  XXmmX    XXhX",
+        "    XX   XmhXXmmmmmX XXmhmX",
+        "    XhXXXXmmhmmmdmmXXmmhmdX  XXX",
+        "    XmmhhmmmdmmmddmmmmmmmdXXXhmX",
+        " XX  XmmmhmmddmmddmmmddmmmmmhmX",
+        " XhXXXXmmmmmddmmmmmmmddmmmhmmX",
+        "  XmmhhmmmmmmmmhhhhmmmmmmmmmX",
+        "   XmmmmddmmhhmmmmmmmmdddmmmXXX",
+        "    XmmmmmdmmmmdmmmdmmmmmmddX",
+        "  XXmmdmmddmmdddmmddmdmmdmmX",
+        " XXddXXXdXXmdXXdmmdXddXXddmXX",
+        " XXX   XX XdX  XddX XX  XXddX",
+        "          XX    XX        XXX"
+      ]);
+    }else if(id===2){
+      // Parted hair with shoulder-length locks framing the face.
+      if(back){
+        shade(11,8,27,21,mane);
+        for(const x of [13,19,25,31]){
+          shade(x,14,5,15+(x%4),mane);
+          box(x+1,16,1,8,light);
+        }
+      }
+      for(const dir of side?[1]:[-1,1]){
+        c.save();c.translate(24,0);c.scale(dir,1);
+        pixels(0,4,[
+          "XXXXXXX",
+          "XmmmmmmXXX",
+          "XdmmhhhhmmXX",
+          "XdmmmmmmhmmmX",
+          "XddmmmmmmhhmmX",
+          " XddmmmmmmmmhX",
+          "  XXddmmmmmmmX",
+          "    XXddmmmhmmX",
+          "      XXddmmhmX",
+          "        XdmmhmX",
+          "         XdmhmX",
+          "         XdmhmX"
+        ]);
+        shade(10,15,6,14,mane);
+        box(12,15,2,10,light);box(11,16,1,11,deep);
+        box(10,26,3,4,ink);box(11,26,2,3,mane);
+        c.restore();
+      }
+      if(side){
+        pixels(11,4,[
+          "        XXXXXXXXX",
+          "     XXXmmmmmmmmmXX",
+          "   XXmmhhhhhhmmmmmmX",
+          "  XmmhhmmmmmmmmddddX",
+          " XmmhmmmmmddmmmmmmdX",
+          " XmmmmmddXddmmmhmmmX",
+          "XmmmmddXX XddmmmhmmmX",
+          "XmmddXX    XdmmmhmmmX",
+          "XddXX       XdmmmhmmX",
+          "XXX          XdmmhmmdX",
+          "              XdmmmmdX",
+          "               XdmmmdX"
+        ]);
+        shade(28,15,6,15,mane);box(30,16,1,10,light);
+      }else if(!back){
+        box(20,12,9,3,face);
+        box(22,11,5,1,face);
+        box(24,10,1,1,face);
+      }
+    }else{
+      // Close crop under a knotted, coat-colored band.
+      oval(24,11,11,5,ink);oval(24,11,10,4,mane);
+      box(18,8,9,1,light);
+      pixels(33,10,[
+        "  XX      XXX",
+        " XbbXXXXXXblX",
+        "XbllbbbbllbX",
+        "XbbgXXXXXXX",
+        " XXbbXX",
+        "   XbbbXX",
+        "    XlbblXX",
+        "     XXbbbX",
+        "       XXXX"
+      ]);
+      shade(11,11,26,6,band);
+      box(13,13,22,2,band);
+      gem(side?16:24,13,2,gold);
+    }
+  }else if(id===4){
     oval(24,10,11,6,ink);oval(24,10,10,5,mane);
     for(const x of side?[32]:[13,35]){
       curl(x,7,6);
@@ -281,23 +396,8 @@ export function hero(el, g, t = 0, back = false, side = 0, stride = 0, swing = n
       }
     }
   } else {
-    if(g.hair>=4)styledHair(g.hair,mane,side,back,coat);
-    else {
-      oval(24, 11, 11, 6, ink);
-      oval(24, 11, 10, 5, mane);
-      for (let i = 0; i < 5; i++) {
-        let x = 13 + i * 4,
-          y = [8, 6, 5, 7, 9][i],
-          l = [16, 13, 15, 12, 16][i];
-        if (g.hair === 1) y -= 3;
-        if (g.hair === 3) l = 12;
-        box(x, y, 5, l - y + 1, ink);
-        box(x + 1, y + 1, 4, l - y - 1, mane);
-        box(x + 1, y + 2, 3, 2, tone(mane, 49));
-        box(x + 1, l - 1, 2, 2, tone(mane, -34));
-      }
-    }
-    if (g.hair === 3 || role === 10) box(13, 12, 23, 3, coat);
+    styledHair(g.hair??0,mane,side,back,coat,face);
+    if (role === 10 && g.hair!==3) box(13, 12, 23, 3, coat);
     if ([2, 3, 5, 9, 11].includes(role)) {
       for (let i = 0; i < 9; i++)
         box(24 - i * 1.4, 2 + i, 4 + i * 2.8, 1, i === 0 ? ink : coat);
