@@ -1,6 +1,6 @@
 const prefix = "resolve-" + self.registration.scope + "::";
-const version = prefix + "awakening-6";
-const shell = ["./remote.js","./config.js",
+const version = prefix + "reset-20261226";
+const shell = ["./reset.js","./remote.js","./config.js",
   "./",
   "./index.html",
   "./guide-art.mjs","./guide-data.mjs","./guide.mjs","./echoes.mjs","./guide.css","./restoration.mjs","./restoration.css","./heirlooms.mjs","./guardian.mjs","./shrine.mjs","./shrine-ui.mjs","./shrine.css","./first-steps.mjs","./steps.css","./awakening.mjs","./awakening.css","./elowen.mjs","./first-light.mjs",
@@ -19,19 +19,22 @@ const shell = ["./remote.js","./config.js",
   "./title.woff2",
 ];
 self.addEventListener("install", (e) =>
-  e.waitUntil(caches.open(version).then((c) => c.addAll(shell))),
+  e.waitUntil(caches.open(version).then((c) => c.addAll(shell.map(path => new Request(path, {cache:"reload"})))).then(() => self.skipWaiting())),
 );
 self.addEventListener("activate", (e) =>
   e.waitUntil(
     caches
       .keys()
-      .then((names) =>
-        Promise.all(
+      .then(async (names) => {
+        const windows = await self.clients.matchAll({type:"window"});
+        await Promise.all(
           names
             .filter((n) => n.startsWith(prefix) && n !== version)
             .map((n) => caches.delete(n)),
-        ),
-      ),
+        );
+        await self.clients.claim();
+        await Promise.allSettled(windows.map(client => client.navigate(client.url)));
+      }),
   ),
 );
 self.addEventListener("fetch", (e) => {
