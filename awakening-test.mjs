@@ -96,7 +96,44 @@ try{
     }
     mark("First Steps");
   }
-  if(process.argv.includes("--daily")){
+  if(process.argv.includes("--weekly")){
+    const saved=()=>js("JSON.parse(localStorage.getItem(demoSlot)).game");
+    const input=(id,v)=>js(`(()=>{const el=document.getElementById("trial"+${JSON.stringify(id)});el.value=${JSON.stringify(String(v))};el.dispatchEvent(new Event("input",{bubbles:true}))})()`);
+    const fits=async()=>assert(await js("document.querySelector('.inside').scrollWidth<=document.querySelector('.inside').clientWidth+1"));
+    await size(390,844);await visit("?weekly=1");await ready(".trialBanner");await fits();await shot("weekly-empty");
+    const start=await saved();
+    const daily=start.board[0];
+    await game("trialNew 0");await game("trialCustom");
+    await input("Name","Daily link");await input("Activity",daily.name);await input("Stat",daily.stat);
+    await input("Kind",0);await input("Target",20);await game("trialSave");
+    await game("trialLog 0");await ready("#alsoDaily");await game("back");
+    await game("tabDaily");await game("claim "+daily.id);
+    await js("document.querySelector('#weeklyQuantity').value='2.5'");await game("yes");
+    assert.equal((await saved()).weekly.slots[0].value,2.5);
+    await game("tabWeekly");
+    await js("document.querySelector('.trial details').open=true");
+    await game("trialDrop 0");await game("yes");
+    await game("trialNew 0");await game("trialTemplate 0");await fits();await shot("weekly-edit");await click("#trialRepeat");await game("trialSave");
+    await game("trialLog 0");await game("trialSubmit");
+    await game("trialEdit 0");await input("Target",3);await game("trialSave");
+    await game("trialNew 1");await game("trialTemplate 6");await game("trialSave");
+    await game("trialNew 2");await game("trialCustom");
+    await input("Name","Play a new piece");await input("Kind",2);await input("Difficulty",3);await game("trialSave");
+    await ready('[data-a="trialLog 2"]');await fits();await shot("weekly");
+    await size(1280,840);await wait(200);await fits();await shot("weekly-wide");
+    await size(320,568);await wait(180);await fits();
+    await game("trialLog 0");await input("Amount",2);await game("trialSubmit");
+    await game("trialLog 1");await input("Amount",100);await game("trialSubmit");
+    await game("trialLog 2");await game("trialSubmit");
+    const end=await saved();assert.equal(end.gear.length,start.gear.length+4);
+    assert(end.weekly.bonus);assert.equal(end.weekly.history.length,3);
+    assert.deepEqual(start.board,end.board);assert.equal(start.streak,end.streak);
+    await visit("?weekly=1");await ready(".won");await fits();await shot("weekly-done");
+    assert.deepEqual((await saved()).gear,end.gear);
+    await game("tabDaily");await ready(".dailyPrize");await game("tabWeekly");await ready(".won");
+    await game("go inventory");assert((await js("document.body.innerText")).includes(end.weekly.bonus.name));
+    console.log("PASS weekly creation, editing, progress, four chests, reload, daily isolation and Bag");
+  }else if(process.argv.includes("--daily")){
     const saved=()=>js("JSON.parse(localStorage.getItem(demoSlot)).game");
     const fitsBoard=async()=>assert(await js("document.querySelector('.inside').scrollWidth<=document.querySelector('.inside').clientWidth+1"));
     await size(390,844);await visit("?daily=1");await ready(".dailyPrize");

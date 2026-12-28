@@ -258,6 +258,22 @@ input[type="checkbox"] {
   padding: 12px;
   overflow-wrap: anywhere;
 }
+.trialTabs {display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.trialTabs button {padding:6px;font-size:.86em;color:#bac7df}
+.trialTabs .active {background:#303957;color:#fff;border-color:#adc6ec;box-shadow:inset 0 -3px #779acd}
+.trialBanner,.card.trial,.trialTemplate,.emptyTrial {display:grid;gap:7px;overflow-wrap:anywhere;text-align:left}
+.trialBanner {background:linear-gradient(100deg,#25395a,#1b1b37);border:2px solid #8196b9;padding:14px;box-shadow:inset 0 0 0 3px #14172c}
+.trialBanner b,.trial b,.trialTemplate b,.emptyTrial b {color:#c2deff}
+.trialBanner span {color:#ffda82}
+.card.trial {border-left:4px solid #92b3dc}
+.card.trial.won {border-color:#419880}
+.trial summary {cursor:pointer;color:#b9bdd4;padding:6px 0;font-size:.85em}
+.trial details .row {margin-top:8px}
+.trial .meter i {transition:width .3s}
+.emptyTrial {padding:16px;background:#161d33;border:2px dashed #536687;box-shadow:none}
+.emptyTrial:hover,.trialTemplate:hover {border-color:#abc8ff}
+.trialTemplate {background:#222942;padding:12px}
+#trialFields [hidden]{display:none}
 .dailyPrize {
   padding: 9px 12px;
   background: linear-gradient(105deg,#3f2a35,#201b32 75%);
