@@ -1,6 +1,8 @@
 # Keep development guests, test harnesses and backend drafts out of Pages.
 exclude:
   - preview.mjs
+  - quest-preview.mjs
+  - QUEST-OVERHAUL.md
   - demo.mjs
   - home-demo.mjs
   - home-fixture.mjs

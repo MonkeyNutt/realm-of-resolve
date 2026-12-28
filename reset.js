@@ -1,4 +1,4 @@
-const reset = "resolve.reset.20261226";
+const reset = "resolve.reset.quest-overhaul-1";
 if (!localStorage.getItem(reset)) {
   localStorage.removeItem("resolve.cloud.v1");
   localStorage.removeItem("owner");
