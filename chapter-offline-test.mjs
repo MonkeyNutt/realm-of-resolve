@@ -22,7 +22,7 @@ const server=http.createServer((req,res)=>{
  res.setHeader("Cache-Control","no-store");
  if(f==="config.js")return res.end('export const endpoint="/disabled",publishable="",homeVisits=false');
  if(f!=="index.html")return res.end(fs.readFileSync(f));
- res.end(fs.readFileSync(f,"utf8").replace('src="app.js"></script>',`>
+ res.end(fs.readFileSync(f,"utf8").replace('>import "./reset.js"; import "./app.js";</script>',`>
  const check=async()=>{
    if(!sessionStorage.test)localStorage.setItem("realm.guest",JSON.stringify({game:${JSON.stringify(game)},rev:1}));
    await import("./app.js");

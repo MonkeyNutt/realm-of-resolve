@@ -1,5 +1,5 @@
 const prefix = "resolve-" + self.registration.scope + "::";
-const version = prefix + "reset-20261226";
+const version = prefix + "quests-phase-1";
 const shell = ["./reset.js","./remote.js","./config.js",
   "./",
   "./index.html",

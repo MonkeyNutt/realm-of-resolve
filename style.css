@@ -258,6 +258,14 @@ input[type="checkbox"] {
   padding: 12px;
   overflow-wrap: anywhere;
 }
+.dailyPrize {
+  padding: 9px 12px;
+  background: linear-gradient(105deg,#3f2a35,#201b32 75%);
+  border: 2px solid #946238;
+  box-shadow: inset 0 0 0 2px #171226;
+}
+.dailyPrize b {color:#ffd385}
+.dailyPrize svg {display:block}
 .card + .card {
   margin-top: 7px;
 }

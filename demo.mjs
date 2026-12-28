@@ -27,9 +27,21 @@ import * as D from "./dungeon.js";
 import * as X from "./expedition.mjs";
 import * as S from "./sanctuary/model.mjs";
 const boss=/^#boss([0-5])$/.exec(location.hash);
-const slot=globalThis.demoSlot=guideMode?"awakening.guide."+guideMode:restoration?"awakening.restore."+restoration:light?"awakening.light."+light:steps?"awakening.steps":awakening?"awakening.preview":styling==="new"?"look.new":styling==="edit"?"look.edit":valley?"river.guest":duel?"duel."+duel:demo?"chapter."+story:guild?"guild."+guest:globalThis.localHouse?"house."+localHouse.id:boss?"phase3.boss."+boss[1]:"realm.guest";
+import {fill} from "./rules.js";
+const dailyMode=new URLSearchParams(location.search).get("daily");
+const daily=dailyMode==="1"||dailyMode==="draw";
+const slot=globalThis.demoSlot=dailyMode==="draw"?"preview.sample":daily?"preview.daily":guideMode?"awakening.guide."+guideMode:restoration?"awakening.restore."+restoration:light?"awakening.light."+light:steps?"awakening.steps":awakening?"awakening.preview":styling==="new"?"look.new":styling==="edit"?"look.edit":valley?"river.guest":duel?"duel."+duel:demo?"chapter."+story:guild?"guild."+guest:globalThis.localHouse?"house."+localHouse.id:boss?"phase3.boss."+boss[1]:"realm.guest";
 export function seed(game){
  if(awakening||styling==="new")return;
+ // Disposable sample of today's pool. Never change the persistent preview hero.
+ if(dailyMode==="draw"){
+   const source=JSON.parse(localStorage.getItem("preview.daily")||"null");
+   if(source?.game)game.templates=source.game.templates;
+   game.board=[];
+   fill(game);
+   localStorage.setItem(slot,JSON.stringify({game,rev:1}));
+   return;
+ }
  if(guideMode){
    game=S.upgrade(game);
    game.awakening={version:1,status:"skipped"};
@@ -131,6 +143,7 @@ export function seed(game){
  localStorage.setItem(slot,JSON.stringify({game,rev:1}));
 }
 export async function enter(){
+ if(daily)document.querySelector('[data-a="go board"]')?.click();
  if(styling==="edit"){
    document.querySelector('[data-a="go character"]').click();
    await new Promise(resolve=>setTimeout(resolve,50));

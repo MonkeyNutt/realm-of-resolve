@@ -296,6 +296,23 @@ ${hot("pets", UI.ready(g.sanctuary) ? "Hatch!" : "Sanctuary", "low right")}
 ${nav("character", sprite() + `<span class="name">${esc(g.name)} · Lv.${g.lv}</span>` + (g.sanctuary.equipped ? sprite("pet", 0, "petHere") : ""), "hot centerHero")}</div></div>
 <nav class="tabs">${list(["character", "inventory", "skills", "friends", "journal", "settings"], (s, i) => nav(s, icon(4 + i) + (s === "skills" ? "Skills" : titles[s])))}</nav>`;
 }
+function dailyPrize(){
+  const prize=g.dailyLog?.chest;
+  const count=R.boardCount(g);
+  const chest=`<svg viewBox="0 0 22 18" width="44" height="36" shape-rendering="crispEdges" aria-hidden="true">
+    <path fill="#100e22" d="M1 4h2V2h16v2h2v13H1z"/>
+    <path fill="#86432d" d="M2 5h2V3h14v2h2v10H2z"/>
+    <path fill="#cf7441" d="M4 4h14v2H4zM3 10h16v2H3z"/>
+    <path fill="#ffbd4b" d="M3 4h2v11H3zM17 4h2v11h-2zM2 7h18v2H2zM9 7h4v5H9z"/>
+    <path fill="#fff0ab" d="M4 3h2v2H4zM16 3h2v2h-2zM9 7h4v1H9z"/>
+    <path fill="#49233a" d="M10 9h2v2h-2z"/>
+  </svg>`;
+  return `<div class="line dailyPrize"><div>${chest}</div><div class="grow">
+    <b>${prize?"Perfect Day":"Normal Chest · "+count+"/5"}</b><br>
+    ${prize?rarity(prize.tier)+" · "+esc(prize.name)+"<br><small>Added to your bag</small>":
+    "<small>Finish all five board quests for equipment and +20 energy.</small>"}
+    </div>${prize?nav("inventory","Bag"):""}</div>`;
+}
 function quests() {
   let qrow = (q) => {
     let done = g.done.includes(q.id),
@@ -308,16 +325,18 @@ ${done ? "<div><em>Completed</em> · Lv." + stat.lv + " · " + stat.x + "/" + R.
   return `<div class="bar"><b>Daily goal ${Math.min(g.done.length, 3)}/3</b><span>Board ${R.boardCount(g)}/5</span><span>${g.energy}/100 energy</span></div>
 <div>${bar(Math.min(g.done.length, 3), 3)}<small>${g.streak} day streak · +${R.bonus(g)}% XP · Grace ${g.grace === R.monday(g.day) ? "used" : "available"} · ${g.rolls} rerolls</small></div>
 ${g.curse ? '<p class="warn">Curse of Neglect · −10% combat stats. Complete three today to recover.</p>' : ""}
-<small>Three quests grant +10 energy and 5 Luck XP. All five board slots grant another +20 energy.</small>
+<small>Any three quests grant +10 energy and 5 Luck XP. Resets at 3 AM.</small>
+${dailyPrize()}
 ${row(btn("new", "+ Custom quest", "primary") + nav("library", "Quest library"))}
-${g.board.length < 5 ? "<p>Add more eligible activities to fill the board.</p>" : ""}
+${g.board.length < 5 ? `<p>Enable ${5-g.board.length} more in your Quest library for today’s board.</p>` : ""}
 <div>${list(g.board, qrow)}</div>
 ${R.extras(g).length ? "<h3>Extra quests</h3>" + list(R.extras(g), qrow) : ""}
 <small>${g.day} · ${esc(g.zone)}</small>`;
 }
 function library() {
-  return `<p>Choose the activities that fit your life. Edit targets, difficulty and days. Five are picked each day. Finish any three to keep your streak.</p>
-${!g.day ? btn("launch", "Enter the forest", "action") : "<small>Your existing board stays fixed today. New custom quests are available immediately.</small>"}
+  return `<p>Choose the activities that fit your life. Edit targets, difficulty and days. At 3 AM, five are drawn at random from your enabled activities for that day. Finish any three to keep your streak.</p>
+${g.day?`<b>Eligible today · ${g.templates.filter(q=>R.eligible(g,q)).length}</b>`:""}
+${!g.day ? btn("launch", "Enter the forest", "action") : "<small>Assigned quests stay fixed today. New activities can fill empty slots. Extra custom quests count toward your streak, but only board quests earn the chest.</small>"}
 ${btn("new", "+ Add an activity", "good")}
 <div>${list(g.templates, (q) => card(`<div class="line"><div class="grow">${esc(q.name)} · ${esc(q.target)}<br><small>${R.stats[q.stat]} · ${R.difficulty[q.diff]} · ${q.once || [..."SMTWTFS"].map((d, i) => (q.days.includes(i) ? d : "–")).join("")}</small></div>${btn("toggle " + q.id, q.on ? "On" : "Off", q.on ? "good" : "off")}${btn("edit " + q.id, "Edit")}</div>`))}</div>`;
 }
@@ -1071,11 +1090,17 @@ async function handle(action) {
         "Quest complete?",
         `<p>${esc(r.q.name)} · ${esc(r.q.target)}</p><b>+${r.x} ${R.stats[r.q.stat]} XP · +${r.e} energy · +${2+r.q.diff} gold</b>${r.over ? '<p class="warn">' + r.over + " energy over the cap will be lost.</p>" : ""}`,
         () => {
+          const hadChest=!!g.dailyLog?.chest;
           if (R.claim(g, n, day)) {
             Sanctuary.completed(g,r.q.diff,n,now());
             save();
-            fx("quest");
-            toast(R.stats[r.q.stat] + " +" + r.x + " XP · "+(2+r.q.diff)+" gold");
+            if(!hadChest&&g.dailyLog.chest){
+              fx("chest");
+              toast("PERFECT DAY · Every task fulfilled. Your resolve grows stronger. "+g.dailyLog.chest.name+" added to your bag.");
+            }else{
+              fx("quest");
+              toast(R.stats[r.q.stat] + " +" + r.x + " XP · "+(2+r.q.diff)+" gold");
+            }
             let el = document.createElement("div");
             el.className = "flight";
             el.textContent = "+" + (r.e - r.over);

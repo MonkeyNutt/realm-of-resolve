@@ -28,7 +28,7 @@ return http.createServer((req,res)=>{
   res.setHeader("Content-Type",({wav:"audio/wav",html:"text/html; charset=utf-8",js:"text/javascript",mjs:"text/javascript",css:"text/css",woff2:"font/woff2",png:"image/png"})[f.split(".").pop()]||"application/json");
   if(f==="valley.mjs")return res.end(fs.readFileSync(f,"utf8").replace("const climate=weather(g);","const climate=globalThis.riversideDemo||weather(g);"));
   if(f==="save.js")return res.end(fs.readFileSync(f,"utf8").replace('const slot = "realm." + (owner || "guest");','const slot = globalThis.demoSlot || "realm.guest";'));
-  if(f==="index.html")return res.end(fs.readFileSync(f,"utf8").replace('src="app.js"></script>',`>
+  if(f==="index.html")return res.end(fs.readFileSync(f,"utf8").replace('>import "./reset.js"; import "./app.js";</script>',`>
     ${local?"globalThis.localHouse="+JSON.stringify({id:local.code,token:local.token})+";":""}
     globalThis.elowenStudio=location.hash==="#elowen";
     const {seed,enter}=await import("./demo.mjs");seed(${JSON.stringify(game)});

@@ -1,3 +1,4 @@
+import {item,themes} from "./workshop.mjs";
 import {progress,bond} from "./guild-life.mjs";
 export const stats = [
   "Strength",
@@ -144,12 +145,14 @@ export function migrate(g) {
   return { ...fresh(), ...g, version: 2 };
 }
 export function today(g, now = new Date()) {
-  return new Intl.DateTimeFormat("sv-SE", {
-    timeZone: g.zone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(now);
+  // Use wall-clock hours so DST does not move the 3 AM boundary.
+  const parts=new Intl.DateTimeFormat("sv-SE",{
+    timeZone:g.zone,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",hourCycle:"h23"
+  }).formatToParts(now);
+  const {year,month,day,hour}=Object.fromEntries(parts.map(p=>[p.type,p.value]));
+  const date=year+"-"+month+"-"+day;
+  // A pre-update save may already have rolled at midnight. Never roll it back.
+  return +hour<3 && g.day!==date ? shift(date,-1) : date;
 }
 export const shift = (d, n) =>
   new Date(Date.parse(d) + n * 86400000).toISOString().slice(0, 10);
@@ -170,14 +173,17 @@ export function fill(g, random = Math.random) {
       !g.done.includes(q.id),
   );
   while (g.board.length < 5 && pool.length) {
-    let i = pool.findIndex((q) => q.custom);
-    if (i < 0)
-      i = !g.total && pool[0].id === 0 ? 0 : Math.floor(random() * pool.length);
+    const i = Math.floor(random() * pool.length);
     g.board.push({ ...pool.splice(i, 1)[0] });
   }
 }
 export function rollover(g, date = today(g)) {
   if (g.day >= date) return false;
+  if(g.day && g.dailyLog && g.dailyLog.day===g.day){
+    const history=g.dailyLog.history;
+    history[g.day]={completed:g.done.length,board:boardCount(g),perfect:!!g.dailyLog.chest};
+    g.dailyLog={version:1,day:date,history};
+  }
   while (g.day && g.day < date) {
     if (g.done.length < 3) {
       if (g.grace !== monday(g.day)) g.grace = monday(g.day);
@@ -190,6 +196,7 @@ export function rollover(g, date = today(g)) {
     g.done = [];
   }
   g.day = date;
+  g.dailyLog??={version:1,day:date,history:{}};
   g.done = [];
   g.board = [];
   g.skip = [];
@@ -240,10 +247,23 @@ export function reward(g, id) {
     over: Math.max(0, g.energy + e - 100),
   };
 }
-export function claim(g, id, date) {
+// Normal equipment chests open directly into the bag, separately from the daily supply chest.
+function perfectDay(g,random){
+  const log=g.dailyLog??={version:1,day:g.day,history:{}};
+  if(log.chest || boardCount(g)!==5)return;
+  const roll=random(),tier=roll<.7?0:roll<.95?1:2;
+  const slot=Math.floor(random()*slots.length);
+  const world=Math.floor(random()*Math.min(themes.length,1+(g.won||0)));
+  const gear=item(themes[world]+" "+slots[slot],slot,tier,world);
+  log.chest={name:gear.name,tier,slot};
+  g.gear.push(gear);
+}
+export function claim(g, id, date, random=Math.random) {
   let r = reward(g, id);
   if (!r || date !== g.day) return false;
+  g.dailyLog??={version:1,day:g.day,history:{}};
   g.done.push(id);
+  if(g.board.includes(r.q))perfectDay(g,random);
   g.total++;
   progress(g,"activity");
   g.gold+=2+r.q.diff;

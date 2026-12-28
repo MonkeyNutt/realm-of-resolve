@@ -96,7 +96,39 @@ try{
     }
     mark("First Steps");
   }
-  if(process.argv.includes("--polish")){
+  if(process.argv.includes("--daily")){
+    const saved=()=>js("JSON.parse(localStorage.getItem(demoSlot)).game");
+    const fitsBoard=async()=>assert(await js("document.querySelector('.inside').scrollWidth<=document.querySelector('.inside').clientWidth+1"));
+    await size(390,844);await visit("?daily=1");await ready(".dailyPrize");
+    const initial=await saved();assert.equal(initial.board.length,5);
+    await fitsBoard();await shot("daily");
+    await game("go library");await game("new");
+    await js("document.querySelector('#activity').value='Play the piano';document.querySelector('#target').value='10 min';document.querySelector('#repeat').value='0'");
+    await game("write");await game("back");await ready(".dailyPrize");
+    const custom=(await saved()).templates.at(-1);
+    assert.equal(custom.name,"Play the piano");
+    assert.deepEqual((await saved()).board,initial.board);
+    const finish=async q=>{await game("claim "+q.id);await game("yes")};
+    await finish(custom);
+    for(const q of initial.board.slice(0,4))await finish(q);
+    assert.equal((await saved()).streak,initial.streak+1);
+    assert.equal((await saved()).gear.length,initial.gear.length);
+    await finish(initial.board[4]);
+    const won=await saved();
+    assert.equal(won.gear.length,initial.gear.length+1);
+    assert.equal(won.gear.at(-1).name,won.dailyLog.chest.name);
+    await visit("?daily=1");await ready(".dailyPrize");
+    assert.deepEqual((await saved()).gear,won.gear);
+    await size(320,568);await wait(180);await fitsBoard();await shot("perfect");
+    await size(1280,800);await wait(200);await fitsBoard();await shot("daily-wide");
+    await game("go inventory");assert((await js("document.body.innerText")).includes(won.dailyLog.chest.name));
+    await visit("?daily=draw");await ready(".dailyPrize");
+    assert.equal((await saved()).templates.at(-1).name,custom.name);
+    assert.equal((await saved()).done.length,0);
+    await visit("?daily=1");await ready(".dailyPrize");
+    assert.deepEqual((await saved()).gear,won.gear);
+    console.log("PASS daily board, library, custom extra, streak, chest, reload, Bag and separate sample draw");
+  }else if(process.argv.includes("--polish")){
     await size(1440,900);await visit("");await game("go settings");
     await game("textSound");
     assert(await js("JSON.parse(localStorage.sound).muteText"));

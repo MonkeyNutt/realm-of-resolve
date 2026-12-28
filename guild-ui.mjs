@@ -31,7 +31,7 @@ function card(a,here,contact=-1){
 export function board(g,tab,here){
  const boards=L.boards(g),b=boards[tab],limit=tab==="daily"||tab==="weekly",n=b.rows.filter(a=>a.status!=="open").length;
  return badge(g)+grid(list(Object.keys(boards),k=>op("tab "+k,({daily:"Daily",weekly:"Weekly",permanent:"Permanent",event:L.festivals[L.weather(g).season]+" fair"})[k],k===tab)))+
-   (limit?"<b>"+n+"/3 chosen · "+(b.rerolled?"Reroll used":"1 free reroll")+"</b><small>Collect before "+(tab==="daily"?"midnight":"Monday")+" in your game time zone. Dungeon objectives count on extraction.</small>":tab==="event"?"<small>Help a resident prepare the fair through conversation. Collect before the season changes.</small>":"<small>These challenges never expire.</small>")+
+   (limit?"<b>"+n+"/3 chosen · "+(b.rerolled?"Reroll used":"1 free reroll")+"</b><small>Collect before "+(tab==="daily"?"3 AM":"Monday at 3 AM")+" in your game time zone. Dungeon objectives count on extraction.</small>":tab==="event"?"<small>Help a resident prepare the fair through conversation. Collect before the season changes.</small>":"<small>These challenges never expire.</small>")+
    (here?"":"<small>Visit the Guild counter to accept a posting.</small>")+
    list(b.rows,a=>card(a,here)+(a.status!=="open"||!here?"":grid(op("accept "+a.id,"Accept",limit&&n>=3)+(limit?op("reroll "+a.id,"Reroll",b.rerolled||n>=3):"")))+"</article>");
 }
