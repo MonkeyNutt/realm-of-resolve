@@ -1,3 +1,4 @@
+import {acknowledged,missingRecords} from "./quest-sync.mjs";
 import {now,resumeClock} from "./sanctuary/time.mjs";
 import {remote,copySyncKey} from "./remote.js";export {copySyncKey};
 import { upgrade, showcase } from "./sanctuary/model.mjs";
@@ -40,12 +41,13 @@ export async function api(action, body = {}) {
   return remote(action,{owner,...body});
 }
 export function store(g) {
-  if (read()?.stamp && read().stamp !== stamp) {
+  if ((read()?.stamp||"") !== stamp) {
     location.reload();
     throw Error("Save changed in another tab.");
   }
   g.sanctuary.lastSeen=now();
   g.companion=showcase(g);
+  if(owner&&(g.chronicle||g.weekly||g.monthly))g.questWrite=crypto.randomUUID();
   persist(g,!!owner);
   game = g;
   serial++;
@@ -80,7 +82,7 @@ export function guestHero(){
   return guest;
 }
 function olderSchema(current,incoming){
-  return differentGeneration(current,incoming) || (current && incoming?.name && owned(current) && !owned(incoming)) ||
+  return missingRecords(current,incoming) || differentGeneration(current,incoming) || (current && incoming?.name && owned(current) && !owned(incoming)) ||
     current?.awakening?.version > (incoming?.awakening?.version??0) && incoming?.name && current.awakening.status!=="bypassed" ||
     current?.version===3 && incoming?.version!==3 ||
     current?.chapter?.version && !(incoming?.chapter?.version>=current.chapter.version);
@@ -92,14 +94,16 @@ export async function sync() {
     s = stamp;
   try {
     if (dirty) {
-      let data = await api("save", { game, rev });
-      if (read()?.stamp !== stamp) return;
-      persist(game,id!==serial,data.rev);
+      const pending=read();
+      if((pending?.stamp||"")!==stamp)return location.reload();
+      let data = await api("save", { game:pending.game, rev });
+      if ((read()?.stamp||"") !== stamp) return;
+      persist(id===serial?pending.game:read().game,id!==serial,data.rev);
       rev=data.rev;
       dirty=id!==serial;
     } else {
       let data = await api("load", { rev });
-      if (data.rev !== rev && s === stamp && read()?.stamp === stamp) {
+      if (data.rev !== rev && s === stamp && (read()?.stamp||"") === stamp) {
         if(olderSchema(game,data.game)){
           conflict=data;
           status="Conflict";
@@ -124,7 +128,17 @@ export async function sync() {
           : "Offline · pending";
     if (e.status === 409) {
       try {
-        conflict = await api("load");
+        const latest=await api("load");
+        if((read()?.stamp||"")!==stamp)return;
+        // A response can be lost after a successful revision-checked write.
+        // Only acknowledge the exact pending snapshot, never a sibling edit.
+        const pending=read()?.game;
+        if(acknowledged(pending,latest,rev)){
+          persist(pending,false,latest.rev);
+          rev=latest.rev;dirty=false;status="Synced";
+          return;
+        }
+        conflict = latest;
         window.dispatchEvent(new Event("conflict"));
       } catch {
         status = "Offline · pending";
@@ -149,8 +163,12 @@ export async function switchUser(action, user, password) {
 }
 export function resolve(local) {
   if(choiceBlocked(local))return;
+  if((read()?.stamp||"")!==stamp)return location.reload();
   let selected=game;
-  if (!local) {
+  if(local){
+    localStorage.setItem(slot+".cloud-before-conflict."+stamp,JSON.stringify(conflict));
+    if(selected.chronicle||selected.weekly||selected.monthly)selected.questWrite=crypto.randomUUID();
+  }else{
     localStorage.setItem(slot+".before-conflict."+stamp,JSON.stringify(read()));
     selected = prepare(slot,conflict).game;
   }

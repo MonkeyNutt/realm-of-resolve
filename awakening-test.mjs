@@ -96,7 +96,24 @@ try{
     }
     mark("First Steps");
   }
-  if(process.argv.includes("--activity")){
+  if(process.argv.includes("--quest-sync")){
+    const saved=()=>js("JSON.parse(localStorage.getItem(demoSlot))");
+    await size(390,844);await visit("?activity=run&device=A");await ready("#toggleNetwork");
+    await wait(650);await shot("sync");await click("#toggleNetwork");await game("claim 0");
+    await js("document.querySelector('#weeklyQuantity').value='25'");await game("yes");
+    await wait(600);assert((await saved()).dirty);
+    await click("#switchDevice");await ready("#toggleNetwork");assert(!(await saved()).game.done.includes(0));
+    await click("#switchDevice");await ready("#toggleNetwork");assert((await saved()).dirty);
+    await click("#toggleNetwork");await wait(500);assert(!(await saved()).dirty);
+    const first=(await saved()).game;
+    await size(320,568);await click("#switchDevice");await wait(900);await ready("#toggleNetwork");
+    const second=(await saved()).game;
+    assert.deepEqual(second.gear,first.gear);assert.equal(second.monthly.slots[0].claims,3);
+    assert.equal(second.weekly.slots[0].value,1);assert.deepEqual(second.chronicle,first.chronicle);
+    await game("tabMonthly");await wait(600);await shot("sync-monthly");
+    assert(await js("document.querySelector('.inside').scrollWidth<=document.querySelector('.inside').clientWidth+1"));
+    console.log("PASS offline reload, reconnect, device switch, checkpoint, inventory and history");
+  }else if(process.argv.includes("--activity")){
     const saved=()=>js("JSON.parse(localStorage.getItem(demoSlot)).game");
     const fits=async()=>assert(await js("document.querySelector('.inside').scrollWidth<=document.querySelector('.inside').clientWidth+1"));
     await size(390,844);await visit("?activity=run");await ready(".dailyPrize");

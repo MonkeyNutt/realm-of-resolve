@@ -1,6 +1,6 @@
 const prefix = "resolve-" + self.registration.scope + "::";
-const version = prefix + "quests-phase-4";
-const shell = ["./activity.mjs","./monthly.mjs","./weekly.mjs","./weekly-ui.mjs","./reset.js","./remote.js","./config.js",
+const version = prefix + "quests-phase-5";
+const shell = ["./quest-sync.mjs","./activity.mjs","./monthly.mjs","./weekly.mjs","./weekly-ui.mjs","./reset.js","./remote.js","./config.js",
   "./",
   "./index.html",
   "./guide-art.mjs","./guide-data.mjs","./guide.mjs","./echoes.mjs","./guide.css","./restoration.mjs","./restoration.css","./heirlooms.mjs","./guardian.mjs","./shrine.mjs","./shrine-ui.mjs","./shrine.css","./first-steps.mjs","./steps.css","./awakening.mjs","./awakening.css","./elowen.mjs","./first-light.mjs",

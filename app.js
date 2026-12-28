@@ -27,6 +27,7 @@ import {drawPet,valid} from "./sanctuary/display.mjs";
 import {now} from "./sanctuary/time.mjs";
 import * as R from "./rules.js";
 import * as Monthly from "./monthly.mjs";
+import {describe} from "./quest-sync.mjs";
 import * as Activity from "./activity.mjs";
 import * as Weekly from "./weekly.mjs";
 import {weeklyUI} from "./weekly-ui.mjs";
@@ -527,7 +528,7 @@ ${S.owner ? `<p>Friend code · ${esc(S.owner)}</p>
 <strong>Private sync key</strong>
 <p>Keep your key in a password manager. Anyone with it can read or change this save. Never share it with friends.</p>
 ${btn("copyKey","Copy private sync key","good")}
-${S.conflict ? `<p class="warn">Two saves changed. Choose which hero to keep. This replaces the other save.</p>${list([g,S.conflict.game],(v,i)=>S.choiceBlocked(i===0)?"<small>Unavailable to protect a reset or permanent story reward.</small>":btn("resolve "+i,`Keep ${i?"cloud":"device"} · ${esc(v?.name)} · ${v?.total} quests · ${v?.run?"Floor "+v.run.floor:"Home"}`))}` : ""}
+${S.conflict ? `<p class="warn">Two saves changed. Choose one to continue. The other is backed up on this device. Rewards are never combined.</p>${list([g,S.conflict.game],(v,i)=>S.choiceBlocked(i===0)?"<small>Unavailable to protect a reset or permanent story reward.</small>":btn("resolve "+i,`Keep ${i?"cloud":"device"} · ${esc(v?.name)} · ${describe(v)} · ${v?.run?"Floor "+v.run.floor:"Home"}`))}` : ""}
 ${btn("sync","Sync now")}${btn("logout","Sign out") }` :
 `<p>Play on phone and desktop with a free cloud save. You can copy your guest hero into a new account after creating it.</p>
 ${btn("newCloud","Create cloud save","primary")}
@@ -637,7 +638,7 @@ function view() {
         profile(social?.self)
       );
     case "board":
-      return trials.tabs(g,activeGoals===trials,R.boardCount(g),activeGoals===endeavors)+(activeGoals?activeGoals.view(g):quests());
+      return (S.owner?`<small id="questSync" aria-live="polite">Save · ${esc(S.status)}</small>`:"")+trials.tabs(g,activeGoals===trials,R.boardCount(g),activeGoals===endeavors)+(activeGoals?activeGoals.view(g):quests());
     case "library":
       return library();
     case "edit":
@@ -1340,7 +1341,8 @@ case "unusedLogout":
       await S.logout();
       return;
     case "resolve":
-      S.resolve(n === 0);
+      if(S.conflict)confirmBox("Keep "+(n===0?"device":"cloud")+" save?",
+        "Only the selected hero will continue. The other copy will remain in this browser as a backup.",()=>S.resolve(n===0),"Keep selected save");
       return;
     case "sync":
       await S.sync();
@@ -1487,7 +1489,11 @@ setInterval(() => {
     music(screen, g);
   }
 }, 10000);
-setInterval(guideTick,1000);
+setInterval(()=>{
+  const label=$("#questSync");
+  if(label&&label.textContent!=="Save · "+S.status)label.textContent="Save · "+S.status;
+  guideTick();
+},1000);
 if(sessionStorage.getItem('resolve.new')){sessionStorage.removeItem('resolve.new');go('account')}
 if ("serviceWorker" in navigator)
   navigator.serviceWorker.register("./sw.js").catch(() => {});
