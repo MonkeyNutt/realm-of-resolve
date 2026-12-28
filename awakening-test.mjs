@@ -96,7 +96,27 @@ try{
     }
     mark("First Steps");
   }
-  if(process.argv.includes("--monthly")){
+  if(process.argv.includes("--activity")){
+    const saved=()=>js("JSON.parse(localStorage.getItem(demoSlot)).game");
+    const fits=async()=>assert(await js("document.querySelector('.inside').scrollWidth<=document.querySelector('.inside').clientWidth+1"));
+    await size(390,844);await visit("?activity=run");await ready(".dailyPrize");
+    await game("claim 0");await ready("#weeklyQuantity");await fits();await shot("shared");
+    await js("document.querySelector('#weeklyQuantity').value='3'");
+    await game("yes");await wait(300);await shot("receipt");
+    assert((await js("document.querySelector('#notice').textContent")).includes("Monthly"));
+    await visit("?activity=run");await ready(".dailyPrize");
+    let hero=await saved();
+    assert.equal(hero.monthly.slots[0].value,3);assert.equal(hero.weekly.slots[0].value,1);
+    assert.equal(Object.keys(hero.chronicle.events).length,1);
+    await size(320,568);await game("tabWeekly");await game("trialLog 0");await fits();
+    await game("trialSubmit");hero=await saved();
+    assert.equal(hero.monthly.slots[0].value,3);assert.equal(hero.weekly.slots[0].value,2);
+    await size(1280,840);await visit("?activity=strength");await ready(".dailyPrize");
+    await game("tabMonthly");await game("trialLog 0");await fits();await click("#alsoDaily");await game("trialSubmit");
+    hero=await saved();assert(hero.done.includes(4));assert.equal(hero.monthly.slots[0].value,10);
+    assert.equal(hero.weekly.slots[0].value,3);assert.equal(hero.dailyLog.history[hero.day].quests.length,1);
+    console.log("PASS shared activity, daily and monthly entry, optional quantities, receipt, reload and widths");
+  }else if(process.argv.includes("--monthly")){
     const saved=()=>js("JSON.parse(localStorage.getItem(demoSlot)).game");
     const input=(id,v)=>js(`(()=>{const el=document.getElementById("trial"+${JSON.stringify(id)});el.value=${JSON.stringify(String(v))};el.dispatchEvent(new Event("input",{bubbles:true}))})()`);
     const fits=async()=>assert(await js("document.querySelector('.inside').scrollWidth<=document.querySelector('.inside').clientWidth+1"));

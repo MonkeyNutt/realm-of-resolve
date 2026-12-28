@@ -27,6 +27,7 @@ import {drawPet,valid} from "./sanctuary/display.mjs";
 import {now} from "./sanctuary/time.mjs";
 import * as R from "./rules.js";
 import * as Monthly from "./monthly.mjs";
+import * as Activity from "./activity.mjs";
 import * as Weekly from "./weekly.mjs";
 import {weeklyUI} from "./weekly-ui.mjs";
 import * as D from "./dungeon.js";
@@ -110,7 +111,7 @@ const titles = {
 function toast(text) {
   clearTimeout(noticeTimer);
   $("#notice").textContent = text;
-  noticeTimer = setTimeout(() => ($("#notice").textContent = ""), 3000);
+  noticeTimer = setTimeout(() => ($("#notice").textContent = ""), String(text).includes("\n")?5200:3000);
 }
 const helpFor={board:"quests",edit:"quests",library:"quests",character:"stats",skills:"combat",inventory:"gear",wardrobe:"gear",stores:"craft",dungeons:"dungeon",shop:"gear",wood:"home",alchemy:"craft",brew:"craft",forge:"craft",guild:"guild",contracts:"guild",pets:"eggs",petShop:"eggs",house:"home",friends:"friends",account:"cloud",hall:"titles",journal:"titles"};
 let baseline=Guide.snapshot(g),observedHero=g;
@@ -319,9 +320,8 @@ function dailyPrize(){
     </div>${prize?nav("inventory","Bag"):""}</div>`;
 }
 const goalTools={btn,bar,icon,select,esc,render,save,toast,fx,confirmBox,now,
-  finishDaily(hero,id){
-    const info=R.reward(hero,id);
-    if(info&&R.claim(hero,id,hero.day))Sanctuary.completed(hero,info.q.diff,id,now());
+  finishDaily(hero,quest){
+    Sanctuary.completed(hero,quest.diff,quest.id,now());
   }
 };
 const trials=weeklyUI(goalTools),endeavors=weeklyUI(goalTools,true);
@@ -1112,34 +1112,21 @@ async function handle(action) {
       let r = R.reward(g, n),
         day = g.day;
       if (!r) return;
-      const measured=[...g.weekly?.slots||[],...g.monthly?.slots||[]].find(t=>t?.kind===0&&Weekly.matchesDaily(t,r.q));
+      const source=Activity.dailySource(r.q);
       confirmBox(
         "Quest complete?",
-        `<p>${esc(r.q.name)} · ${esc(r.q.target)}</p><b>+${r.x} ${R.stats[r.q.stat]} XP · +${r.e} energy · +${2+r.q.diff} gold</b>${r.over ? '<p class="warn">' + r.over + " energy over the cap will be lost.</p>" : ""}${measured?`<label>${esc(measured.name)} · ${esc(measured.unit)} (optional)<input id="weeklyQuantity" type="number" inputmode="decimal" step="any"></label>`:""}`,
+        `<p>${esc(r.q.name)} · ${esc(r.q.target)}</p><b>+${r.x} ${R.stats[r.q.stat]} XP · +${r.e} energy · +${2+r.q.diff} gold</b>${r.over ? '<p class="warn">' + r.over + " energy over the cap will be lost.</p>" : ""}${Activity.fields(g,source,esc)}`,
         () => {
-          const input=$("#weeklyQuantity");
-          if(input&&(input.validity.badInput||input.value&&!(input.valueAsNumber>0&&input.valueAsNumber<=1e10))){
-            render();return toast("Enter a positive amount or leave the field blank.");
-          }
-          const measurement=input?.value?{kind:0,unit:measured.unit,amount:input.valueAsNumber}:null;
-          const hadChest=!!g.dailyLog?.chest;
-          if (R.claim(g, n, day)) {
-            const shared=Monthly.daily(g,r.q,now(),measurement);
+          if(day!==g.day||!R.reward(g,n))return render();
+          let measures;
+          try{measures=Activity.measurements()}catch(error){render();return toast(error.message)}
+          const result=Activity.submit(g,source,day+"/"+n,1,measures,now(),n);
+          if(result){
             Sanctuary.completed(g,r.q.diff,n,now());
             save();
-            if(!hadChest&&g.dailyLog.chest){
-              fx("chest");
-              toast("PERFECT DAY · Every task fulfilled. Your resolve grows stronger. "+g.dailyLog.chest.name+" added to your bag.");
-            }else{
-              fx("quest");
-              toast(R.stats[r.q.stat] + " +" + r.x + " XP · "+(2+r.q.diff)+" gold");
-            }
-            if(shared.length){
-              const summary=shared.map(t=>t.completed?"Completed · "+t.name:t.name+" "+t.value+"/"+t.target);
-              if(shared.some(t=>t.completed)&&g.weekly?.bonus)summary.push("Weekly Trials conquered");
-              toast($("#notice").textContent+" · "+summary.join(" · "));
-            }
-            if(shared.length)return render();
+            fx(result.chest?"chest":"quest");
+            toast(result.message);
+            if(result.changed.length)return render();
             let el = document.createElement("div");
             el.className = "flight";
             el.textContent = "+" + (r.e - r.over);

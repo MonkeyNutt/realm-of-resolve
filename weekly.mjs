@@ -21,8 +21,8 @@ export const templates=[
   ["Gather the Party",6,"Host a gathering",2,1,12,"Organize a get-together."]
 ].map(([name,stat,activity,kind,target,u,description])=>({name,stat,activity,kind,target,unit:kind===2?"steps":units[u],description,start:0,renew:false,checks:0}));
 const scales={minutes:1,hours:60,miles:1.609344,kilometers:1,pounds:.45359237,kilograms:1};
-const family=u=>({minutes:"time",hours:"time",miles:"distance",kilometers:"distance",pounds:"mass",kilograms:"mass"}[u]||u);
-const convert=(v,a,b)=>v*(scales[a]||1)/(scales[b]||1);
+export const family=u=>({minutes:"time",hours:"time",miles:"distance",kilometers:"distance",pounds:"mass",kilograms:"mass"}[u]||u);
+export const convert=(v,a,b)=>v*(scales[a]||1)/(scales[b]||1);
 const round=n=>Math.round(n*1e6)/1e6;
 export const key=q=>q.stat+"|"+q.activity.trim().toLowerCase().replace(/\s+/g," ");
 export function recommend(q){
@@ -62,7 +62,7 @@ export function syncWeek(g){
 }
 function create(config,accepted){
   const {name,description,stat,activity,kind,unit,target,start,diff,renew,checks}=config;
-  return {name,description,stat,activity,kind,unit,target,start,diff,renew,checks,
+  return {original:{name,description,stat,activity,kind,unit,target,start,diff,checks},name,description,stat,activity,kind,unit,target,start,diff,renew,checks,
     id:crypto.randomUUID(),accepted,value:start,award:reward(diff)};
 }
 export const fraction=q=>Math.max(0,Math.min(1,(q.value-q.start)/(q.target-q.start)));
@@ -84,7 +84,7 @@ function chest(g,diff,random){
 function settle(g,q,time,random){
   if(q.completed||fraction(q)<1)return;
   const w=g.weekly;
-  q.completed=time;
+  q.completed=time;q.duration=time-q.accepted;
   gain(g.stats[q.stat],q.award.xp);
   g.gold+=q.award.gold;
   q.loot=chest(g,q.diff,random);
@@ -111,6 +111,7 @@ export function prepare(prev,c,time,confirm){
   const q=create(c,time);
   if(prev){
     if(prev.stat!==q.stat||time<prev.accepted||time-prev.accepted>=86400000&&q.diff!==prev.diff)throw Error("Stat or difficulty locked");
+    q.original=prev.original||create(prev,prev.accepted).original;
     q.accepted=prev.accepted;q.id=prev.id;
     if(prev.diff===q.diff)q.award=prev.award;
     if(key(q)===key(prev)&&q.kind===prev.kind&&family(q.unit)===family(prev.unit)){
@@ -130,11 +131,14 @@ export function record(g,entry,time,random=Math.random){
   return changed;
 }
 export function apply(slots,entry,time,pay,changed=[]){
-  const {activity,kind,unit,amount}=entry;
-  if(!Number.isFinite(amount)||Math.abs(amount)>1e10||(kind!==3&&amount<=0)||
-    (kind===1&&!Number.isInteger(amount)))throw Error("Enter a valid amount.");
+  const {activity}=entry;
+  for(const {kind,amount} of [entry,...(entry.measures||[])]){
+    if(!Number.isFinite(amount)||Math.abs(amount)>1e10||(kind!==3&&amount<=0)||
+      (kind===1&&!Number.isInteger(amount)))throw Error("Enter a valid amount.");
+  }
   for(const q of slots){
     if(!q||q.completed||time<q.accepted||key(q)!==activity)continue;
+    const {kind,unit,amount}=q.kind===0&&entry.measures?.find(m=>family(m.unit)===family(q.unit))||entry;
     if(q.kind===1&&kind===1)q.value+=amount;
     else if(q.kind===1&&kind===0)q.value++;
     else if(q.kind!==kind||family(q.unit)!==family(unit))continue;

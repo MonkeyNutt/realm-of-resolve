@@ -91,7 +91,7 @@ function settle(g,q,time){
     if(bit===4){q.extraGold=q.award.gold/10;g.gold+=q.extraGold}
   }
   if(progress<1)return;
-  q.completed=time;q.paid=payout(q);q.eligible=!q.overdue;
+  q.completed=time;q.duration=time-q.accepted;q.paid=payout(q);q.eligible=!q.overdue;
   gain(g.stats[q.stat],q.paid.xp);g.gold+=q.paid.gold;
   m.history.push(structuredClone(q));
   if(time>=q.deadline)release(m,i,q,time);

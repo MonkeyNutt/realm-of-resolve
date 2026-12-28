@@ -564,7 +564,12 @@ input[type="checkbox"] {
   width: min(52%, 11vh);
 }
 
+.activityLinks {display:grid;gap:8px;padding:12px;background:#19243c;border-left:3px solid #88cdb5;overflow-wrap:anywhere}
+.activityLinks b {color:#96e7c7}
 #notice {
+  white-space:pre-line;
+  overflow-wrap:anywhere;
+  line-height:1.42;
   position: absolute;
   z-index: 20;
   top: 12%;

@@ -181,7 +181,7 @@ export function rollover(g, date = today(g)) {
   if (g.day >= date) return false;
   if(g.day && g.dailyLog && g.dailyLog.day===g.day){
     const history=g.dailyLog.history;
-    history[g.day]={completed:g.done.length,board:boardCount(g),perfect:!!g.dailyLog.chest};
+    history[g.day]={...history[g.day],completed:g.done.length,board:boardCount(g),perfect:!!g.dailyLog.chest};
     g.dailyLog={version:1,day:date,history};
   }
   while (g.day && g.day < date) {
@@ -261,12 +261,16 @@ export function normalChest(g,random=Math.random){
   g.gear.push(gear);
   return {name:gear.name,tier,slot};
 }
-export function claim(g, id, date, random=Math.random) {
+export function claim(g, id, date, random=Math.random, time=Date.now(), activityId=null) {
   let r = reward(g, id);
   if (!r || date !== g.day) return false;
   g.dailyLog??={version:1,day:g.day,history:{}};
   g.done.push(id);
   if(g.board.includes(r.q))perfectDay(g,random);
+  const summary=g.dailyLog.history[date]??={quests:[]};
+  (summary.quests??=[]).push({objective:structuredClone(r.q),completed:time,activityId,
+    xp:r.x,gold:2+r.q.diff,energy:r.e-r.over,streakLuck:g.done.length===3?5:0});
+  Object.assign(summary,{completed:g.done.length,board:boardCount(g),perfect:!!g.dailyLog.chest,chest:g.dailyLog.chest});
   g.total++;
   progress(g,"activity");
   g.gold+=2+r.q.diff;

@@ -29,11 +29,13 @@ import * as S from "./sanctuary/model.mjs";
 const boss=/^#boss([0-5])$/.exec(location.hash);
 import {fill} from "./rules.js";
 import * as M from "./monthly.mjs";
+import * as W from "./weekly.mjs";
+const activity=new URLSearchParams(location.search).get("activity");
 const monthly=new URLSearchParams(location.search).get("monthly");
 const weekly=new URLSearchParams(location.search).get("weekly")==="1";
 const dailyMode=new URLSearchParams(location.search).get("daily");
 const daily=dailyMode==="1"||dailyMode==="draw";
-const slot=globalThis.demoSlot=monthly?"preview.monthly."+monthly:weekly?"preview.weekly":dailyMode==="draw"?"preview.sample":daily?"preview.daily":guideMode?"awakening.guide."+guideMode:restoration?"awakening.restore."+restoration:light?"awakening.light."+light:steps?"awakening.steps":awakening?"awakening.preview":styling==="new"?"look.new":styling==="edit"?"look.edit":valley?"river.guest":duel?"duel."+duel:demo?"chapter."+story:guild?"guild."+guest:globalThis.localHouse?"house."+localHouse.id:boss?"phase3.boss."+boss[1]:"realm.guest";
+const slot=globalThis.demoSlot=activity?"preview.activity."+activity:monthly?"preview.monthly."+monthly:weekly?"preview.weekly":dailyMode==="draw"?"preview.sample":daily?"preview.daily":guideMode?"awakening.guide."+guideMode:restoration?"awakening.restore."+restoration:light?"awakening.light."+light:steps?"awakening.steps":awakening?"awakening.preview":styling==="new"?"look.new":styling==="edit"?"look.edit":valley?"river.guest":duel?"duel."+duel:demo?"chapter."+story:guild?"guild."+guest:globalThis.localHouse?"house."+localHouse.id:boss?"phase3.boss."+boss[1]:"realm.guest";
 export function seed(game){
  if(awakening||styling==="new")return;
  // Disposable sample of today's pool. Never change the persistent preview hero.
@@ -69,6 +71,15 @@ export function seed(game){
  if(styling==="edit")delete game.expression;
  const existing=JSON.parse(localStorage.getItem(slot)||"null");
  if(!duel&&existing&&(!boss||existing.game.run?.fight))return;
+ if(activity){
+   const t=Date.now(),strength=activity==="strength";
+   game.board=[4,0,1,3,8].map(i=>({...game.templates[i]}));
+   const session={activity:"0|strength training",kind:1,unit:"sessions"};
+   M.configure(game,0,{...M.templates[strength?0:4],diff:1},t-14*M.day);
+   if(strength)M.record(game,{...session,id:"prior",amount:7},t-8*M.day);
+   W.configure(game,0,{...W.templates[strength?0:4],kind:1,target:4,unit:"sessions",diff:1},t);
+   if(strength)M.record(game,{...session,id:"recent",amount:2},t);
+ }
  if(monthly==="late"||monthly==="1"){
    const t=Date.now()-(monthly==="late"?34:7)*M.day;
    M.configure(game,0,{...M.templates[0],diff:1},t);
@@ -156,7 +167,7 @@ export async function enter(){
    await new Promise(resolve=>setTimeout(resolve,60));
    document.querySelector(monthly?'[data-a="tabMonthly"]':'[data-a="tabWeekly"]')?.click();
  }
- if(daily)document.querySelector('[data-a="go board"]')?.click();
+ if(activity||daily)document.querySelector('[data-a="go board"]')?.click();
  if(styling==="edit"){
    document.querySelector('[data-a="go character"]').click();
    await new Promise(resolve=>setTimeout(resolve,50));

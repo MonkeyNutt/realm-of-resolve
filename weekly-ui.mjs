@@ -1,4 +1,5 @@
 import * as M from "./monthly.mjs";
+import * as Activity from "./activity.mjs";
 import * as W from "./weekly.mjs";
 import {stats,rarity,extras} from "./rules.js";
 
@@ -116,6 +117,7 @@ export function weeklyUI({btn,bar,icon,select,esc,render,save,toast,fx,confirmBo
       dailyMatch=!step&&[...g.board,...extras(g)].find(d=>!g.done.includes(d.id)&&W.matchesDaily(q,d));
       return `<h3>${esc(q.name)}</h3>${time}<b>${esc(q.activity)}</b><small>${objective(q)}</small>
         ${q.kind===2?"":field("trialAmount",q.kind===3?"Current value ("+esc(q.unit)+")":"Add "+esc(q.unit),q.kind===1?1:"",true)}
+        ${Activity.fields(g,q,esc)}
         ${dailyMatch?`<label class="line"><input type="checkbox" id="alsoDaily">I also finished today’s ${esc(dailyMatch.name)} · ${esc(dailyMatch.target)}</label>`:""}
         ${btn("trialSubmit",step?"Finish step "+(q.value+1):q.kind===2?"Confirm accomplishment":"Record progress","action")}`;
     }
@@ -161,6 +163,7 @@ export function weeklyUI({btn,bar,icon,select,esc,render,save,toast,fx,confirmBo
     }
     const q=w.slots[i];
     if(weekStart!==w.start||(q?.id??null)!==expected)return back();
+    let receipt;
     const commit=fn=>{
       if((monthly?g.monthly!==w:g.weekly!==w||now()>=w.end)||(w.slots[i]?.id??null)!==expected)return;
       const before=structuredClone(g);
@@ -173,7 +176,8 @@ export function weeklyUI({btn,bar,icon,select,esc,render,save,toast,fx,confirmBo
         Object.assign(g,before);if(!$(".trialTabs"))render();toast(error.message);return;
       }
       reset();render();
-      if(w.history.length>completed){
+      if(receipt){fx(receipt.chest?"chest":"quest");toast(receipt.message)}
+      else if(w.history.length>completed){
         fx("chest");toast(monthly?"You have fulfilled your oath. · Rewards added":w.bonus?"WEEKLY TRIALS CONQUERED · Bonus Legendary Chest opened":"Weekly Trial completed · Rewards added");
       }
     };
@@ -192,9 +196,9 @@ export function weeklyUI({btn,bar,icon,select,esc,render,save,toast,fx,confirmBo
         if(page!=="log"||!q||q.completed)return;
         const amount=q.kind===2?1:$("#trialAmount").valueAsNumber;
         return commit(()=>{
-          const changed=M.record(g,{id:entryId,trial:q.id,activity:W.key(q),amount,kind:q.kind,unit:q.unit},now());
-          if(changed.length&&dailyMatch&&$("#alsoDaily")?.checked)finishDaily(g,dailyMatch.id);
-          if(changed.length>1)toast(changed.length+" goals progressed");
+          const dailyId=dailyMatch&&$("#alsoDaily")?.checked?dailyMatch.id:null;
+          receipt=Activity.submit(g,q,entryId,amount,Activity.measurements(),now(),dailyId);
+          if(receipt?.daily)finishDaily(g,receipt.daily.q);
         });
       }
       case "trialRenew":return commit(()=>{q.renew=!q.renew});
