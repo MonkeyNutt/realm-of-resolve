@@ -38,7 +38,7 @@ const server=http.createServer((req,res)=>{
  if(!/^(sanctuary\/)?[A-Za-z0-9.-]+$/.test(file)||!fs.existsSync(file)||!fs.statSync(file).isFile())return res.writeHead(404).end();
  const ext=file.split(".").pop();
  res.setHeader("Content-Type",({html:"text/html",mjs:"text/javascript",js:"text/javascript",css:"text/css",woff2:"font/woff2",png:"image/png"})[ext]||"application/json");
- if(file==="index.html")return res.end(fs.readFileSync(file,"utf8").replace('src="app.js">','>'+js));
+ if(file==="index.html")return res.end(fs.readFileSync(file,"utf8").replace('import "./reset.js"; import "./app.js";',()=>js));
  res.end(fs.readFileSync(file));
 });
 server.listen(0,"127.0.0.1",async()=>{

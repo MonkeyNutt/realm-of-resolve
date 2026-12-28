@@ -1,5 +1,5 @@
 const prefix = "resolve-" + self.registration.scope + "::";
-const version = prefix + "quests-phase-5";
+const version = prefix + "quests-phase-6";
 const shell = ["./quest-sync.mjs","./activity.mjs","./monthly.mjs","./weekly.mjs","./weekly-ui.mjs","./reset.js","./remote.js","./config.js",
   "./",
   "./index.html",

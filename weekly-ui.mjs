@@ -3,7 +3,7 @@ import * as Activity from "./activity.mjs";
 import * as W from "./weekly.mjs";
 import {stats,rarity,extras} from "./rules.js";
 
-export function weeklyUI({btn,bar,icon,select,esc,render,save,toast,fx,confirmBox,now,finishDaily},monthly=false){
+export function weeklyUI({showReceipt,btn,bar,icon,select,esc,render,save,toast,fx,confirmBox,now,finishDaily},monthly=false){
   const goals=monthly?M:W;
   let dailyMatch,i,page="",draft,expected,weekStart,entryId,automatic;
   const $=s=>document.querySelector(s);
@@ -66,6 +66,7 @@ export function weeklyUI({btn,bar,icon,select,esc,render,save,toast,fx,confirmBo
         <b>${icon(q.stat+3)} ${esc(q.name)}</b>
         <small>${esc(q.activity)} · ${stats[q.stat]} · ${W.difficulty[q.diff]} · ${objective(q)}</small>
         <strong>${q.completed?"Completed · Locked for "+countdown(q.deadline):q.overdue?"Overdue day "+q.overdue+" · "+M.percent(q)+"% left · Divine eligibility lost":countdown(q.deadline)+" left"}</strong>
+        ${q.overdue?"<small>There’s still time to see it through. Each late day costs 5% of the final reward, down to 25%.</small>":""}
         <div class="goalTrack">${bar(W.fraction(q),1,q.completed?"#56c19c":q.overdue?"#cf797d":"#edbd60")}
         <div class="goalMarks">${prizes.map((p,n)=>`<span class="${(n===3?q.completed:mask&(1<<n))?"paid":""}">${25*(n+1)}%<br>${p}</span>`).join("")}</div></div>
         <small>${q.completed?"Received":"Finish"} · ${price(M.payout(q))}</small>
@@ -176,7 +177,7 @@ export function weeklyUI({btn,bar,icon,select,esc,render,save,toast,fx,confirmBo
         Object.assign(g,before);if(!$(".trialTabs"))render();toast(error.message);return;
       }
       reset();render();
-      if(receipt){fx(receipt.chest?"chest":"quest");toast(receipt.message)}
+      if(receipt){fx(receipt.chest?"chest":"quest");showReceipt(receipt)}
       else if(w.history.length>completed){
         fx("chest");toast(monthly?"You have fulfilled your oath. · Rewards added":w.bonus?"WEEKLY TRIALS CONQUERED · Bonus Legendary Chest opened":"Weekly Trial completed · Rewards added");
       }

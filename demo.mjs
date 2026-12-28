@@ -27,7 +27,7 @@ import * as D from "./dungeon.js";
 import * as X from "./expedition.mjs";
 import * as S from "./sanctuary/model.mjs";
 const boss=/^#boss([0-5])$/.exec(location.hash);
-import {fill} from "./rules.js";
+import {fill,claim} from "./rules.js";
 import * as M from "./monthly.mjs";
 import * as W from "./weekly.mjs";
 const activity=new URLSearchParams(location.search).get("activity");
@@ -72,13 +72,22 @@ export function seed(game){
  const existing=JSON.parse(localStorage.getItem(slot)||"null");
  if(!duel&&existing&&(!boss||existing.game.run?.fight))return;
  if(activity){
-   const t=Date.now(),strength=activity==="strength";
+   const t=Date.now(),finale=activity==="final",strength=activity==="strength"||finale;
    game.board=[4,0,1,3,8].map(i=>({...game.templates[i]}));
    const session={activity:"0|strength training",kind:1,unit:"sessions"};
    M.configure(game,0,{...M.templates[strength?0:4],diff:1},t-14*M.day);
-   if(strength)M.record(game,{...session,id:"prior",amount:7},t-8*M.day);
+   if(strength)M.record(game,{...session,id:"prior",amount:finale?12:7},t-8*M.day);
    W.configure(game,0,{...W.templates[strength?0:4],kind:1,target:4,unit:"sessions",diff:1},t);
    if(strength)M.record(game,{...session,id:"recent",amount:2},t);
+   if(finale){
+     for(const id of [0,1,3,8])claim(game,id,game.day);
+     for(const [i,index] of [[1,6],[2,12]]){
+       const q={...W.templates[index],diff:1};
+       W.configure(game,i,q,t);
+       W.record(game,{id:"done"+i,activity:W.key(q),amount:q.target,kind:q.kind,unit:q.unit},t);
+     }
+     M.record(game,{...session,id:"last",amount:1},t);
+   }
  }
  if(monthly==="late"||monthly==="1"){
    const t=Date.now()-(monthly==="late"?34:7)*M.day;

@@ -43,24 +43,40 @@ export function submit(g,source,id,amount,measures,time,dailyId=null){
   if(dailyId!==null&&(!daily||W.key(dailySource(daily.q))!==activity))throw Error("Daily quest unavailable.");
   const entry={id,activity,trial:source.id,kind:source.kind,unit:source.unit,amount,measures};
   const bonus=g.weekly?.bonus,chest=g.dailyLog?.chest;
+  const prior=new Map(g.monthly?.slots.filter(Boolean).map(q=>[q.id,q.claims]));
   const changed=M.record(g,entry,time);
   if(!changed.length&&!daily)return;
   const lines=[];
+  let opened=false;
   if(daily){
     claim(g,dailyId,g.day,Math.random,time,id);
-    lines.push("Daily complete · +"+daily.x+" XP · +"+(2+daily.q.diff)+" gold");
+    lines.push("Daily complete · +"+daily.x+" XP · +"+(2+daily.q.diff)+" gold · +"+(daily.e-daily.over)+" energy");
     if(!chest&&g.dailyLog.chest)lines.push("PERFECT DAY · "+g.dailyLog.chest.name);
   }
   for(const q of changed){
     const label=q.deadline?"Monthly":"Weekly";
     lines.push(label+" · "+q.name+" · "+(q.completed?"Complete":q.value+"/"+q.target+" "+q.unit));
+    if(q.deadline){
+      const earned=q.claims&~prior.get(q.id);
+      if(earned&1&&q.extraXp)lines.push("25% · +"+q.extraXp+" XP");
+      if(earned&2&&q.loot){lines.push("50% · "+q.loot.name);opened=true}
+      if(earned&4&&q.extraGold)lines.push("75% · +"+q.extraGold+" gold");
+    }
+    if(q.completed){
+      const paid=q.paid||q.award;
+      lines.push("+"+paid.xp+" XP · +"+paid.gold+" gold"+(q.deadline?"":" · "+q.loot.name));
+      if(!q.deadline)opened=true;
+    }
     if(q.eligible)lines.push("Divine eligibility earned");
   }
-  if(!bonus&&g.weekly?.bonus)lines.push("Weekly Trials conquered · Legendary Chest");
+  if(!bonus&&g.weekly?.bonus)lines.push("Legendary Chest · "+g.weekly.bonus.name);
   const c=g.chronicle??={version:1,events:{},guardianVictories:0};
   c.events[id]={time,activity,kind:entry.kind,amount,unit:entry.unit,measures};
-  return {daily,changed,message:["Activity recorded",...lines].join("\n"),
-    chest:(!chest&&g.dailyLog?.chest)||changed.some(q=>q.completed||q.loot)};
+  const title=!chest&&g.dailyLog?.chest?"The Light shines brighter":
+    changed.some(q=>q.completed&&q.deadline)?"You have fulfilled your oath":
+    changed.some(q=>q.completed)?"Consistency has forged strength within you":
+    daily?"Your resolve grows stronger":"Activity recorded";
+  return {daily,changed,title,lines,chest:!!(!chest&&g.dailyLog?.chest)||opened};
 }
 export function lifetime(g){
   const totals={daily:g.total,perfectDays:Object.values(g.dailyLog?.history||{}).filter(d=>d.perfect).length,

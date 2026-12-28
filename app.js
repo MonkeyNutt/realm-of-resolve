@@ -320,7 +320,17 @@ function dailyPrize(){
     "<small>Finish all five board quests for equipment and +20 energy.</small>"}
     </div>${prize?nav("inventory","Bag"):""}</div>`;
 }
-const goalTools={btn,bar,icon,select,esc,render,save,toast,fx,confirmBox,now,
+function showReceipt(result){
+  const tabs=$(".trialTabs");
+  if(!tabs)return;
+  tabs.insertAdjacentHTML("afterend",`<section class="questReceipt" role="status">
+    <b>${esc(result.title)}</b>
+    ${result.lines.map(line=>"<small>"+esc(line)+"</small>").join("")}
+    <div class="row">${result.chest?btn("go inventory","Open Bag","good"):""}${btn("dismissReceipt","Done")}</div>
+    </section>`);
+  tabs.closest(".inside").scrollTop=0;
+}
+const goalTools={showReceipt,btn,bar,icon,select,esc,render,save,toast,fx,confirmBox,now,
   finishDaily(hero,quest){
     Sanctuary.completed(hero,quest.diff,quest.id,now());
   }
@@ -333,14 +343,14 @@ function quests() {
     let done = g.done.includes(q.id),
       r = R.reward(g, q.id),
       stat = g.stats[q.stat];
-    return card(`<div class="bar"><b>${esc(q.name)}</b><small>${esc(q.target)}</small></div>
+    return card(`<div class="bar"><b>${icon(q.stat+3)} ${esc(q.name)}</b><small>${esc(q.target)}</small></div>
 <small>${R.difficulty[q.diff]} · ${R.stats[q.stat]}${q.custom ? " · Custom" : ""}</small>
 ${done ? "<div><em>Completed</em> · Lv." + stat.lv + " · " + stat.x + "/" + R.need(stat.lv) + " XP" + bar(stat.x, R.need(stat.lv)) + "</div>" : row(btn("claim " + q.id, `+${r.x} XP · +${r.e} energy`, "good") + (q.custom ? "" : btn("reroll " + q.id, "Reroll", "", !g.rolls)))}`);
   };
   return `<div class="bar"><b>Daily goal ${Math.min(g.done.length, 3)}/3</b><span>Board ${R.boardCount(g)}/5</span><span>${g.energy}/100 energy</span></div>
 <div>${bar(Math.min(g.done.length, 3), 3)}<small>${g.streak} day streak · +${R.bonus(g)}% XP · Grace ${g.grace === R.monday(g.day) ? "used" : "available"} · ${g.rolls} rerolls</small></div>
 ${g.curse ? '<p class="warn">Curse of Neglect · −10% combat stats. Complete three today to recover.</p>' : ""}
-<small>Any three quests grant +10 energy and 5 Luck XP. Resets at 3 AM.</small>
+<small>Any three daily quests grant +10 energy and 5 Luck XP. Resets at 3 AM.</small>
 ${dailyPrize()}
 ${row(btn("new", "+ Custom quest", "primary") + nav("library", "Quest library"))}
 ${g.board.length < 5 ? `<p>Enable ${5-g.board.length} more in your Quest library for today’s board.</p>` : ""}
@@ -753,7 +763,7 @@ function render(keep = false) {
   if(screen==="board"&&activeGoals)activeGoals.preview();
   if (keep && $(".inside")) $(".inside").scrollTop = old;
   if(!question&&helpFor[screen]&&g.name&&g.day&&!g.sanctuary?.reveals?.length)
-    app.querySelector(".head")?.insertAdjacentHTML("beforeend",btn("guide "+helpFor[screen],"Help","gb-help"));
+    app.querySelector(".head")?.insertAdjacentHTML("beforeend",btn("guide "+(screen==="board"&&activeGoals?(activeGoals===trials?"trials":"endeavors"):helpFor[screen]),"Help","gb-help"));
   if (keep && focus)
     Array.from(document.querySelectorAll("button"))
       .find((b) => b.dataset.a === focus)
@@ -1126,8 +1136,8 @@ async function handle(action) {
             Sanctuary.completed(g,r.q.diff,n,now());
             save();
             fx(result.chest?"chest":"quest");
-            toast(result.message);
-            if(result.changed.length)return render();
+            if(result.changed.length||result.chest){render();return showReceipt(result)}
+            toast(result.title+" · "+result.lines[0]);
             let el = document.createElement("div");
             el.className = "flight";
             el.textContent = "+" + (r.e - r.over);
@@ -1340,6 +1350,7 @@ confirmBox("Sign out?", "Save your private key first. There is no recovery witho
 case "unusedLogout":
       await S.logout();
       return;
+    case "dismissReceipt":$(".questReceipt")?.remove();return;
     case "resolve":
       if(S.conflict)confirmBox("Keep "+(n===0?"device":"cloud")+" save?",
         "Only the selected hero will continue. The other copy will remain in this browser as a backup.",()=>S.resolve(n===0),"Keep selected save");

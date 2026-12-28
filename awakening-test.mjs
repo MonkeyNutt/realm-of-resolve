@@ -96,7 +96,23 @@ try{
     }
     mark("First Steps");
   }
-  if(process.argv.includes("--quest-sync")){
+  if(process.argv.includes("--quest-final")){
+    const saved=()=>js("JSON.parse(localStorage.getItem(demoSlot)).game");
+    const fits=async()=>assert(await js("document.querySelector('.inside').scrollWidth<=document.querySelector('.inside').clientWidth+1"));
+    await size(390,844);await visit("?activity=final");await ready(".dailyPrize");await fits();
+    const before=await saved();
+    await game("claim 4");await game("yes");await ready(".questReceipt");await fits();await wait(600);await shot("quest-final");
+    const end=await saved();
+    assert.equal(end.gear.length,before.gear.length+3);
+    assert(end.monthly.history[0].eligible&&end.weekly.bonus&&end.dailyLog.chest);
+    assert.equal(end.monthly.history[0].claims,7);
+    await size(320,568);await wait(200);await fits();await game("dismissReceipt");await game("tabMonthly");await fits();
+    await game("guide endeavors");await ready(".gb-cover");assert((await js("document.querySelector('.gb-cover').innerText")).includes("Monthly Endeavors"));
+    await size(1280,840);await visit("?activity=final");await ready(".dailyPrize");await game("tabWeekly");await fits();
+    await game("guide trials");await ready(".gb-cover");
+    assert.deepEqual((await saved()).gear,end.gear);
+    console.log("PASS full board finish, combined rewards, guide articles, narrow and wide layouts, reload");
+  }else if(process.argv.includes("--quest-sync")){
     const saved=()=>js("JSON.parse(localStorage.getItem(demoSlot))");
     await size(390,844);await visit("?activity=run&device=A");await ready("#toggleNetwork");
     await wait(650);await shot("sync");await click("#toggleNetwork");await game("claim 0");
@@ -120,7 +136,7 @@ try{
     await game("claim 0");await ready("#weeklyQuantity");await fits();await shot("shared");
     await js("document.querySelector('#weeklyQuantity').value='3'");
     await game("yes");await wait(300);await shot("receipt");
-    assert((await js("document.querySelector('#notice').textContent")).includes("Monthly"));
+    assert((await js("document.querySelector('.questReceipt').textContent")).includes("Monthly"));
     await visit("?activity=run");await ready(".dailyPrize");
     let hero=await saved();
     assert.equal(hero.monthly.slots[0].value,3);assert.equal(hero.weekly.slots[0].value,1);

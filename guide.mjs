@@ -50,6 +50,7 @@ export function guide({g,save,topic,opening,ending,quiet,away,adviceOpen=false})
     if(entry.art==="npc")return canvas("npc"+entry.id,64);
     if(entry.art==="lore")return canvas("art-notes");
     if(entry.art)return canvas(entry.art);
+    if(key==="trials"||key==="endeavors")return canvas("art-quests");
     if(["eggs","quests","xp","dungeon","combat","gear","cloud","titles","faq"].includes(key))return canvas("art-"+key);
     if(["home","town","guild","craft"].includes(key))return canvas("building"+({home:4,town:0,guild:2,craft:1}[key]));
     if(key==="stats"||key==="start")return canvas("hero");
