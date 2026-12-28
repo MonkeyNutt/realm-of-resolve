@@ -97,6 +97,12 @@ function settle(g,q,time,random){
 export function configure(g,i,c,time,expected=null,confirm=false,random=Math.random){
   const w=g.weekly??=week(g),prev=w.slots[i];
   if(!Number.isInteger(i)||i<0||i>=3||time>=w.end||prev?.completed||(prev?.id??null)!==expected)throw Error("Slot unavailable");
+  const q=prepare(prev,c,time,confirm);
+  if(typeof q==="string")return q;
+  w.slots[i]=q;
+  settle(g,q,time,random);
+}
+export function prepare(prev,c,time,confirm){
   if(!c.name.trim()||!c.activity.trim()||!difficulty[c.diff]||!kinds[c.kind]||!Number.isInteger(c.stat)||c.stat<0||c.stat>6||
     !c.unit.trim()||![c.start,c.target].every(n=>Number.isFinite(n)&&Math.abs(n)<=1e10)||
     c.start===c.target||(c.kind!==3&&(c.start!==0||c.target<=0))||
@@ -114,16 +120,20 @@ export function configure(g,i,c,time,expected=null,confirm=false,random=Math.ran
     }else if(prev.value!==prev.start&&!confirm)return "Discard incompatible progress?";
     if(fraction(q)>=1&&!confirm)return "This change completes the trial. Claim its rewards?";
   }
-  w.slots[i]=q;
-  settle(g,q,time,random);
+  return q;
 }
 export function record(g,entry,time,random=Math.random){
   const w=g.weekly,changed=[];
   if(!w||time>=w.end||!entry.id||w.entries.some(e=>e.id===entry.id))return changed;
+  apply(w.slots,entry,time,q=>settle(g,q,time,random),changed);
+  if(changed.length)w.entries.push({...entry,time});
+  return changed;
+}
+export function apply(slots,entry,time,pay,changed=[]){
   const {activity,kind,unit,amount}=entry;
   if(!Number.isFinite(amount)||Math.abs(amount)>1e10||(kind!==3&&amount<=0)||
     (kind===1&&!Number.isInteger(amount)))throw Error("Enter a valid amount.");
-  for(const q of w.slots){
+  for(const q of slots){
     if(!q||q.completed||time<q.accepted||key(q)!==activity)continue;
     if(q.kind===1&&kind===1)q.value+=amount;
     else if(q.kind===1&&kind===0)q.value++;
@@ -132,9 +142,8 @@ export function record(g,entry,time,random=Math.random){
     else if(kind===3)q.value=round(convert(amount,unit,q.unit));
     else q.value=round(q.value+convert(amount,unit,q.unit));
     changed.push(q);
-    settle(g,q,time,random);
+    pay(q);
   }
-  if(changed.length)w.entries.push({...entry,time});
   return changed;
 }
 export function matchesDaily(q,d){

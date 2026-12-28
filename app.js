@@ -26,6 +26,7 @@ import * as UI from "./sanctuary/ui.mjs";
 import {drawPet,valid} from "./sanctuary/display.mjs";
 import {now} from "./sanctuary/time.mjs";
 import * as R from "./rules.js";
+import * as Monthly from "./monthly.mjs";
 import * as Weekly from "./weekly.mjs";
 import {weeklyUI} from "./weekly-ui.mjs";
 import * as D from "./dungeon.js";
@@ -173,7 +174,7 @@ function save() {
   }
 }
 function go(next, replace = false) {
-  if(next==="hub"){onWeekly=false;trials.reset()}
+  if(next==="hub"){activeGoals=null;trials.reset();endeavors.reset()}
   guideVisit(next);
   if(Legacy.owned(g)&&["map","town","guild","pets"].includes(next)){
     const done=g.awakening.objectives??={};
@@ -189,7 +190,7 @@ function go(next, replace = false) {
   if (next === "friends" || next === "privacy") refresh();
 }
 function back() {
-  if(!question&&screen==="board"&&onWeekly&&trials.back())return;
+  if(!question&&screen==="board"&&activeGoals?.back())return;
   if(!question&&screen==="story"&&!C.state(g).pages[sceneId])return confirmBox("Read later?","This scene will stay in your Journal.",()=>go(history.pop()||"hub",true),"Read later");
   if (question) {
     question = null;
@@ -199,8 +200,8 @@ function back() {
   if (["map", "battle"].includes(screen)) go("hub");
   else go(history.pop() || (g.day ? "hub" : "create"), true);
 }
-function confirmBox(title, desc, fn, yes = "Confirm") {
-  question = { title, desc, fn, yes };
+function confirmBox(title, desc, fn, yes = "Confirm", cancel="Cancel") {
+  question = { title, desc, fn, yes, cancel };
   render(true);
 }
 function swatches(name, cols, selected=g[name]) {
@@ -317,14 +318,15 @@ function dailyPrize(){
     "<small>Finish all five board quests for equipment and +20 energy.</small>"}
     </div>${prize?nav("inventory","Bag"):""}</div>`;
 }
-const trials=weeklyUI({btn,bar,icon,select,esc,render,save,toast,fx,confirmBox,now,
+const goalTools={btn,bar,icon,select,esc,render,save,toast,fx,confirmBox,now,
   finishDaily(hero,id){
     const info=R.reward(hero,id);
     if(info&&R.claim(hero,id,hero.day))Sanctuary.completed(hero,info.q.diff,id,now());
   }
-});
-let onWeekly=false;
-app.addEventListener("input",e=>{if(onWeekly)trials.preview(e)});
+};
+const trials=weeklyUI(goalTools),endeavors=weeklyUI(goalTools,true);
+let activeGoals=null;
+app.addEventListener("input",e=>{activeGoals?.preview(e)});
 function quests() {
   let qrow = (q) => {
     let done = g.done.includes(q.id),
@@ -635,7 +637,7 @@ function view() {
         profile(social?.self)
       );
     case "board":
-      return trials.tabs(g,onWeekly,R.boardCount(g))+(onWeekly?trials.view(g):quests());
+      return trials.tabs(g,activeGoals===trials,R.boardCount(g),activeGoals===endeavors)+(activeGoals?activeGoals.view(g):quests());
     case "library":
       return library();
     case "edit":
@@ -746,8 +748,8 @@ function render(keep = false) {
   if (!question && ["hub", "create"].includes(screen))
     app.innerHTML = screen === "create" ? create() : hub();
   else
-    app.innerHTML = `<div class="scrim"><section class="panel" aria-label="${question?.title || titles[screen]}"><div class="head"><h2>${question?.title || titles[screen]}</h2>${btn("back", question ? "Cancel" : ["map", "battle"].includes(screen) ? "Pause" : "Back")}</div><div class="inside stack">${question ? question.desc + btn("yes", question.yes, "action") : view()}</div></section></div>`;
-  if(screen==="board"&&onWeekly)trials.preview();
+    app.innerHTML = `<div class="scrim"><section class="panel" aria-label="${question?.title || titles[screen]}"><div class="head"><h2>${question?.title || titles[screen]}</h2>${btn("back", question ? question.cancel||"Cancel" : ["map", "battle"].includes(screen) ? "Pause" : "Back")}</div><div class="inside stack">${question ? question.desc + btn("yes", question.yes, "action") : view()}</div></section></div>`;
+  if(screen==="board"&&activeGoals)activeGoals.preview();
   if (keep && $(".inside")) $(".inside").scrollTop = old;
   if(!question&&helpFor[screen]&&g.name&&g.day&&!g.sanctuary?.reveals?.length)
     app.querySelector(".head")?.insertAdjacentHTML("beforeend",btn("guide "+helpFor[screen],"Help","gb-help"));
@@ -853,6 +855,10 @@ function clamp() {
   }
 }
 function checkDate() {
+  if(Monthly.sync(g,now())){
+    save();
+    if(screen==="board"&&activeGoals===endeavors&&!question&&!$("#trialPreview")&&!$("#trialAmount"))render();
+  }
   if (g.day && R.rollover(g,R.today(g,new Date(now())))) {
     if(Weekly.syncWeek(g))trials.reset();
     question = null;
@@ -959,12 +965,12 @@ async function handle(action) {
     return;
   }
   if (question) return;
-  if(screen==="board"&&(a==="tabDaily"||a==="tabWeekly")){
-    onWeekly=a==="tabWeekly";trials.reset();
+  if(screen==="board"&&(["tabDaily","tabWeekly","tabMonthly"].includes(a))){
+    activeGoals=a==="tabWeekly"?trials:a==="tabMonthly"?endeavors:null;trials.reset();endeavors.reset();
     $("#notice").textContent="";
     render();return;
   }
-  if(screen==="board"&&onWeekly&&a.startsWith("trial"))return trials.action(g,a,n);
+  if(screen==="board"&&activeGoals&&a.startsWith("trial"))return activeGoals.action(g,a,n);
   switch (a) {
     case "guide":return openGuide(b);
     case "book": {
@@ -1106,7 +1112,7 @@ async function handle(action) {
       let r = R.reward(g, n),
         day = g.day;
       if (!r) return;
-      const measured=g.weekly?.slots.find(t=>t?.kind===0&&Weekly.matchesDaily(t,r.q));
+      const measured=[...g.weekly?.slots||[],...g.monthly?.slots||[]].find(t=>t?.kind===0&&Weekly.matchesDaily(t,r.q));
       confirmBox(
         "Quest complete?",
         `<p>${esc(r.q.name)} · ${esc(r.q.target)}</p><b>+${r.x} ${R.stats[r.q.stat]} XP · +${r.e} energy · +${2+r.q.diff} gold</b>${r.over ? '<p class="warn">' + r.over + " energy over the cap will be lost.</p>" : ""}${measured?`<label>${esc(measured.name)} · ${esc(measured.unit)} (optional)<input id="weeklyQuantity" type="number" inputmode="decimal" step="any"></label>`:""}`,
@@ -1118,7 +1124,7 @@ async function handle(action) {
           const measurement=input?.value?{kind:0,unit:measured.unit,amount:input.valueAsNumber}:null;
           const hadChest=!!g.dailyLog?.chest;
           if (R.claim(g, n, day)) {
-            const shared=Weekly.daily(g,r.q,now(),measurement);
+            const shared=Monthly.daily(g,r.q,now(),measurement);
             Sanctuary.completed(g,r.q.diff,n,now());
             save();
             if(!hadChest&&g.dailyLog.chest){
@@ -1129,8 +1135,8 @@ async function handle(action) {
               toast(R.stats[r.q.stat] + " +" + r.x + " XP · "+(2+r.q.diff)+" gold");
             }
             if(shared.length){
-              const summary=shared.map(t=>t.completed?"Trial completed · "+t.name:t.name+" "+t.value+"/"+t.target);
-              if(shared.some(t=>t.completed)&&g.weekly.bonus)summary.push("Weekly Trials conquered");
+              const summary=shared.map(t=>t.completed?"Completed · "+t.name:t.name+" "+t.value+"/"+t.target);
+              if(shared.some(t=>t.completed)&&g.weekly?.bonus)summary.push("Weekly Trials conquered");
               toast($("#notice").textContent+" · "+summary.join(" · "));
             }
             if(shared.length)return render();
@@ -1470,7 +1476,7 @@ window.addEventListener("conflict", () => {
 });
 const newDay=g.day&&R.rollover(g,R.today(g,new Date(now())));
 const newWeek=g.day&&Weekly.syncWeek(g);
-if (newDay||newWeek) {
+if (Monthly.sync(g,now())||newDay||newWeek) {
   clamp();
   save();
 }
@@ -1490,7 +1496,7 @@ setInterval(() => {
 setInterval(() => {
   if (!document.hidden && !busy) {
     checkDate();
-    if(onWeekly&&screen==="board")trials.tick();
+    if(screen==="board")activeGoals?.tick(g);
     music(screen, g);
   }
 }, 10000);

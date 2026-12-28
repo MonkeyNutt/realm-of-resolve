@@ -251,12 +251,15 @@ export function reward(g, id) {
 function perfectDay(g,random){
   const log=g.dailyLog??={version:1,day:g.day,history:{}};
   if(log.chest || boardCount(g)!==5)return;
+  log.chest=normalChest(g,random);
+}
+export function normalChest(g,random=Math.random){
   const roll=random(),tier=roll<.7?0:roll<.95?1:2;
   const slot=Math.floor(random()*slots.length);
   const world=Math.floor(random()*Math.min(themes.length,1+(g.won||0)));
   const gear=item(themes[world]+" "+slots[slot],slot,tier,world);
-  log.chest={name:gear.name,tier,slot};
   g.gear.push(gear);
+  return {name:gear.name,tier,slot};
 }
 export function claim(g, id, date, random=Math.random) {
   let r = reward(g, id);

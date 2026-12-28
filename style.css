@@ -258,7 +258,16 @@ input[type="checkbox"] {
   padding: 12px;
   overflow-wrap: anywhere;
 }
-.trialTabs {display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.endeavors .card.trial:not(.won){border-color:#d3a056}
+.endeavors .card.trial.late{border-color:#ad6269;background:#35202e}
+.endeavors .late strong{color:#ffabab}
+.endeavors b,.trialTabs [data-a="tabMonthly"].active{color:#ffda87}
+.endeavors .blessing{border-color:#ffdf94;background:linear-gradient(110deg,#493824,#241e30)}
+.blessing b{color:#fff7d8;text-shadow:0 0 8px #f8c35575}
+.goalMarks{display:grid;grid-template-columns:repeat(4,1fr);font-size:.76em;text-align:center;color:#c6bfd2}
+.goalMarks span{border-right:2px solid #92806d;padding:4px 0}
+.goalMarks .paid{color:#85efbf;border-color:#59c89a;background:#25504766}
+.trialTabs {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .trialTabs button {padding:6px;font-size:.86em;color:#bac7df}
 .trialTabs .active {background:#303957;color:#fff;border-color:#adc6ec;box-shadow:inset 0 -3px #779acd}
 .trialBanner,.card.trial,.trialTemplate,.emptyTrial {display:grid;gap:7px;overflow-wrap:anywhere;text-align:left}
