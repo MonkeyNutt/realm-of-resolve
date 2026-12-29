@@ -26,7 +26,7 @@ return http.createServer((req,res)=>{
   if(!/^((?:sanctuary|divine)\/)?[\w-]+\.(?:m?js|html|wav|woff2|png|css|webmanifest)$/.test(f)||!fs.existsSync(f))return res.writeHead(404).end();
   res.setHeader("Content-Security-Policy","connect-src 'self'");
   res.setHeader("Content-Type",({wav:"audio/wav",html:"text/html; charset=utf-8",js:"text/javascript",mjs:"text/javascript",css:"text/css",woff2:"font/woff2",png:"image/png"})[f.split(".").pop()]||"application/json");
-  if(f==="monuments.mjs")return res.end(fs.readFileSync(f,"utf8").replace(
+  if(f==="monuments.mjs")return res.end(fs.readFileSync(f,"utf8").replace("const previewOther=false;","const previewOther=[\'blessing\',\'favor\'].includes(new URLSearchParams(location.search).get(\'archive\'));").replace(
     "// Preview-only simulation is injected by the loopback server.",
     `const finish=button("Test only - simulate victory",()=>{
       if(g.divine.active?.request!==active.request)return;

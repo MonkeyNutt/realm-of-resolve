@@ -1,3 +1,5 @@
+import {trial} from "./sentinel-ui.mjs";
+import {start,isValthor} from "./sentinel.mjs";
 import {summary,quote,commit,guardians,ranks} from "./divine.mjs";
 import {islands,stops} from "./sanctum-art.mjs";
 import {objective} from "./resolve-book.mjs";
@@ -6,7 +8,7 @@ import {owner} from "./save.js";
 import {callingAudio} from "./audio.js";
 
 function store(g,save,patch){
-  const old={divine:g.divine,monthly:g.monthly};
+  const old=Object.fromEntries(Object.keys(patch).map(k=>[k,g[k]]));
   Object.assign(g,patch);
   try{save()}catch(e){Object.assign(g,old);throw e}
 }
@@ -20,6 +22,7 @@ export function collect(g,save,hint){
     }
   }catch{hint("Could not save Favor. Revisit the Sanctum to retry.")}
 }
+const previewOther=false;
 const art={0:"valthor",7:"thornmaw",13:"raikora",21:"malachar",26:"kronvek",35:"nihlyx",41:"equinox"};
 // Locked silhouettes only. Later roster phases replace the remaining cutouts with battle art.
 function silhouette(parent,id,still){
@@ -82,6 +85,10 @@ export function monument(el,target,still,g,save,leave){
   function close(dest){dlg.remove();leave(dest)}
   dlg.oncancel=e=>{e.preventDefault();if(dlg.classList.contains("confirming"))draw();else close()};
   dlg.onkeydown=e=>e.stopPropagation();
+  function fight(id){
+    dlg.remove();
+    trial(el,g,patch=>store(g,save,patch),still,id,()=>leave("might"));
+  }
   function draw(selection=null,error=""){
     dlg.replaceChildren();dlg.scrollTop=0;
     dlg.classList.toggle("confirming",!!selection);
@@ -93,9 +100,11 @@ export function monument(el,target,still,g,save,leave){
     if(error)add("p",error).role="alert";
     add("b","Blessing  "+(available?"1 / 1":"0 / 1")+"     \u2726     Favor  "+favor).className="purse";
     add("small","Resets "+s.reset+" at 00:00 \u00b7 "+ledger.zone);
+    if(ledger.pending)button("View victory",()=>fight(ledger.pending));
     if(active){
       add("p","Reserved \u00b7 "+active.guardian+"\n"+active.accomplishment.name+" \u00b7 "+active.cost+" \u00b7 "+active.period);
       const resume=button("Resume encounter",()=>{
+        if(isValthor(active)&&!owner)return fight(active.request);
         draw();
         const note=add("p","Your encounter is saved. Combat begins in a later phase. No further cost.");
         note.scrollIntoView({block:"nearest"});
@@ -135,14 +144,19 @@ export function monument(el,target,still,g,save,leave){
           confirm.disabled=true;
           try{
             if(owner)throw Error("Cloud confirmation requires the verified online service.");
-            commit(g,now(),selection,patch=>store(g,save,patch));draw();
+            const reserved=commit(g,now(),selection,patch=>{
+              if(isValthor(patch.divine.active))patch.divine.active.battle=start(g,selection.request);
+              store(g,save,patch);
+            });
+            if(isValthor(reserved))return fight(reserved.request);
+            draw();
           }catch(e){draw(null,e.message)}
         });
         confirm.className="confirm";
         button("Cancel",()=>draw()).focus({preventScroll:true});
         return;
       }
-      const blocked=rank===6?"Domain complete. No further cost.":owner?"Cloud confirmation requires the verified online service.":active?"Finish the reserved encounter before starting another.":!matched.length?"Complete an on-time "+target.stat+" Endeavor to qualify.":!cost?"No further starts this month.":null;
+      const blocked=rank===6?"Domain complete. No further cost.":(stat!==0||rank!==0)&&!previewOther?"This Guardian awaits a later phase.":owner?"Cloud confirmation requires the verified online service.":active?"Finish the reserved encounter before starting another.":!matched.length?"Complete an on-time "+target.stat+" Endeavor to qualify.":!cost?"No further starts this month.":null;
       if(blocked)add("p",blocked);
       else add("p","Choose an accomplishment \u00b7 1 "+cost);
       for(const q of matched){
@@ -151,6 +165,10 @@ export function monument(el,target,still,g,save,leave){
           try{draw(quote(g,now(),stat,q.id))}catch(e){draw(null,e.message)}
         });
         b.disabled=!!blocked;b.className="offering";
+      }
+      if(stat===0&&victories.some(v=>v.seal&&isValthor(v))){
+        const seal=add("img","");seal.src="divine/valthor-portrait.png";seal.className="valSeal";seal.alt="Seal of the Gilded Sentinel";
+        add("small","Divine Ascension \u00b7 One sealed entitlement");
       }
       const past=fold("Victories and seals");
       for(const v of victories.filter(v=>v.stat===stat))add("p",v.guardian+(v.unassisted?" \u00b7 Unassisted":"")+"\n"+v.accomplishment.name,past);

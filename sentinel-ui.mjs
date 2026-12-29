@@ -1,0 +1,212 @@
+import {arena} from "./sentinel-art.mjs";
+import {start,options,intent,resolveTurn,settle,seal} from "./sentinel.mjs";
+import {now} from "./sanctuary/time.mjs";
+import {prefs,libraryMusic,sentinelSound} from "./audio.js";
+
+export function trial(el,g,save,still,request,leave){
+  const dlg=document.createElement("dialog");
+  dlg.id="sentinel";
+  dlg.setAttribute("aria-label","Valthor \u00b7 Trial of Strength");
+  dlg.innerHTML='<div class="field"><canvas></canvas><div class="foe"></div><div class="banner"></div><div class="vitals"></div></div><section aria-live="polite"></section><div class="tools"></div>';
+  el.append(dlg);
+  const find=s=>dlg.querySelector(s),paint=arena(find("canvas")),panel=find("section"),tools=find(".tools");
+  const receipt=()=>g.divine.active?.request===request?g.divine.active:g.divine.victories.find(v=>v.request===request);
+  let b=receipt().battle||start(g,request),shown=b,mode="",event={},timer,frame,started=0,length=0,closed=false,paused=false;
+  let speed=prefs.divineSpeed||1,quiet=still||prefs.still||prefs.low;
+  dlg.classList.toggle("quiet",quiet);
+  function node(parent,tag,text,cls=""){
+    const n=document.createElement(tag);n.className=cls;n.textContent=text;parent.append(n);return n;
+  }
+  function button(parent,text,fn,cls=""){
+    const n=node(parent,"button",text,cls);n.onclick=fn;return n;
+  }
+  function stop(){
+    closed=true;clearTimeout(timer);cancelAnimationFrame(frame);dlg.remove();
+    libraryMusic("sanctum");leave();
+  }
+  function persist(next){
+    const d=g.divine;
+    if(d.active?.request!==request)return false;
+    const active={...d.active,battle:next};
+    const patch=next.phase==="victory"?settle(g,active,now()):{divine:{...d,active,revision:d.revision+1}};
+    try{save(patch);b=next;return true}
+    catch{
+      clearTimeout(timer);panel.replaceChildren();
+      node(panel,"p","Save unavailable. Your previous checkpoint is intact.");
+      button(panel,"Return to monument",stop);
+      return false;
+    }
+  }
+  function hud(state){
+    function bar(parent,name,value,max,color){
+      const row=node(parent,"div",name+"  "+value+" / "+max,"meter");
+      row.style.setProperty("--fill",100*value/max+"%");row.style.setProperty("--tone",color);
+    }
+    const top=find(".foe"),low=find(".vitals");top.replaceChildren();low.replaceChildren();
+    bar(top,"Valthor",state.boss,state.max,"#bd4d40");
+    bar(low,"HP",state.hp,state.p.hp,"#308464");bar(low,"MP",state.mp,state.p.mp,"#3568ac");
+    bar(low,"Resolve",state.resolve,100,"#966017");
+  }
+  function scene(name,duration=0){
+    clearTimeout(timer);panel.replaceChildren();panel.scrollTop=0;
+    find(".banner").textContent="";mode=dlg.dataset.mode=name;
+    if(!["player","delay","enemy"].includes(name))shown=b;
+    started=performance.now();length=duration/speed;
+  }
+  function later(fn){timer=setTimeout(fn,length)}
+  function skip(fn){button(panel,"Skip",()=>{clearTimeout(timer);fn()},"skip")}
+  function title(text){node(panel,"h2",text)}
+  function cue(text){find(".banner").textContent=text}
+  function lines(script,done,kind){
+    scene(kind);
+    const portrait=node(panel,"img","","face");
+    portrait.src="divine/valthor-portrait.png";portrait.alt="Valthor";
+    const text=node(panel,"p","");
+    let i=0;
+    const next=button(panel,"Continue",()=>{if(++i===script.length)done();else speak()});
+    function speak(){
+      text.textContent=script[i];next.textContent=i===script.length-1?"Continue":"Next";
+      if(!prefs.muteText)sentinelSound("voice");
+    }
+    speak();skip(done);
+  }
+  function intro(){
+    scene("intro",quiet?2400:6400);libraryMusic("sentinel-silence");
+    title("VALTHOR");node(panel,"p","The Gilded Sentinel \u00b7 Guardian of Might\nRank I \u00b7 First Trial of Strength");
+    sentinelSound("entry");
+    const speak=()=>{
+      const q=receipt().accomplishment;
+      const script=["Strength begins the moment you refuse to surrender."];
+      if(q.stat===0&&q.target===16&&q.unit==="sessions"&&q.kind===1)
+        script.push("Sixteen times you returned to the forge of your own making. Each time, you chose effort over comfort.");
+      script.push("Your strength was earned long before you stood before me.","Now, show me your resolve.");
+      lines(script,begin,"speech");
+    };
+    skip(begin);later(speak);
+  }
+  function begin(){
+    if(persist({...b,phase:"turn"}))commands();
+  }
+  function commands(tab="Main"){
+    scene("turn");hud(b);
+    libraryMusic(b.assisted?"sentinel-rise":b.hp<b.p.hp*.3?"sentinel-low":b.turn%3===2?"sentinel-charge":"sentinel");
+    const choices=options(b);
+    const warning=intent(b);
+    node(panel,"strong","Your turn "+(b.turn+1)+" \u00b7 "+warning+(b.burn?" \u00b7 Burn "+b.burn:""),"intent");
+    if(!b.turn&&tab==="Main")node(panel,"small","Brace against charged attacks. What you earned cannot be taken away.");
+    if(tab==="Divine")node(panel,"small","Spend Resolve to strike, defend, recover or counter a hit.");
+    if(b.assisted)cue("Empowered \u00b7 "+(b.empowered+1)+" / 3");
+    const grid=node(panel,"div","","moves");
+    for(const action of choices){
+      const [id,name,cost,locked,tip]=action;
+      const group=id==="attack"||id==="brace"?"Main":/^s\d/.test(id)?"Skills":"Divine";
+      if(!b.assisted&&group!==tab)continue;
+      const btn=button(grid,name,()=>move(id));btn.dataset.move=id;
+      node(btn,"small",cost);
+      btn.disabled=!!locked;
+      if(tip){btn.title=tip;btn.setAttribute("aria-label",name+" \u00b7 "+cost+" \u00b7 "+tip)}
+    }
+    if(!b.assisted){
+      if(tab==="Main"){
+        button(grid,"Skills",()=>commands("Skills"));
+        const divine=button(grid,"Divine",()=>commands("Divine"));
+        if(choices.some(o=>o[5]&&!o[3]))divine.className="lit";
+      }else button(grid,"Back",()=>commands());
+    }
+  }
+  function move(id){
+    if(mode!=="turn"||paused)return;
+    const old=b,result=resolveTurn(b,id);
+    if(!persist(result.b))return;
+    event=result.event;
+    const e=event;
+    scene("player",quiet?460:id==="titan"?3400:options(old).find(o=>o[0]===id)[5]?1350:720);
+    title(id==="titan"?"Titan's Awakening":e.label);
+    sentinelSound(id==="titan"?"titan":e.hit?"hit":"ward");
+    const detail=[e.hit?(e.critical?"Critical ":"")+"\u2212"+e.hit+" HP":"",e.heal?"+"+e.heal+" HP":"",id==="clean"?"Burn cleared":"",id==="brace"?"+5 MP":"",id==="counter"?"Counter ready":""].filter(Boolean).join(" \u00b7 ");
+    node(panel,"p",detail||"Defense raised");
+    later(()=>{
+      hud({...old,boss:old.boss-e.hit,hp:old.hp+e.heal,mp:b.mp});
+      scene("delay",540);title(detail||"Guarded");
+      later(()=>{
+        if(!b.boss&&!e.reflected)return victory();
+        shown={...old,boss:old.boss-e.hit};
+        scene("enemy",quiet?650:e.attack.startsWith("Heaven")?2150:e.attack==="Charging"?1450:930);
+        title("Valthor \u00b7 "+e.attack);
+        const feedback=e.dodged?"Dodged":e.reflected?"Reflected \u00b7 "+e.reflected+" damage":e.hurt?
+          (e.blocked?"Blocked \u00b7 ":"")+"\u2212"+e.hurt+" HP":b.assisted?"Immune":"Brace next turn";
+        node(panel,"p",feedback+(e.burn?" \u00b7 Burn \u2212"+e.burn:""));
+        sentinelSound(e.attack==="Charging"?"ward":e.attack.startsWith("Heaven")?"titan":"hit");
+        later(()=>{
+          hud(b);
+          if(!b.boss)return victory();
+          if(b.phase==="rise")return rise();
+          commands();
+        });
+      });
+    });
+  }
+  function rise(){
+    scene("rise",quiet?1400:3800);libraryMusic("sentinel-silence");hud(b);
+    title("Divine Intervention");node(panel,"p",receipt().accomplishment.name);
+    const speak=()=>lines(["You misunderstand, mortal. This trial was never meant to determine whether you were worthy.","You proved that long before you arrived.","Rise. Your resolve has already spoken."],begin,"rise");
+    later(speak);skip(begin);
+  }
+  function victory(){
+    scene("victory",quiet?650:2200);hud(b);libraryMusic("sentinel-silence");sentinelSound("ward");
+    title("Trial complete");
+    later(()=>lines(b.assisted?["You rose when all that remained was the will to continue.","There is no lesser form of victory. Take my seal."]:
+      ["Unshaken. Even before the weight of heaven itself.","Take my seal, mortal. You have earned it twice over."],ceremony,"victory"));
+    skip(ceremony);
+  }
+  function ceremony(){
+    scene("seal",quiet?1300:3500);sentinelSound("seal");
+    const img=node(panel,"img","","medal");img.src="divine/valthor-portrait.png";img.alt=seal;
+    title(seal);later(reward);skip(reward);
+  }
+  function reward(){
+    scene("reward");
+    const v=receipt();
+    const img=node(panel,"img","","medal");img.src="divine/valthor-portrait.png";img.alt=seal;
+    title(seal);node(panel,"p","Valthor \u00b7 Sentinel of Might\n"+v.accomplishment.name);
+    node(panel,"strong","+10 Adventurer XP \u00b7 +5 gold");
+    node(panel,"p","Might 1 / 6 \u00b7 Divine Initiate"+(v.unassisted?"\nMastery \u00b7 Unshaken":"")+"\nDivine Ascension \u00b7 1 sealed entitlement");
+    button(panel,"Return to Might",()=>{
+      if(g.divine.pending===request){
+        try{save({divine:{...g.divine,pending:null,revision:g.divine.revision+1}})}
+        catch{return node(panel,"p","Could not save. Try again.")}
+      }
+      stop();
+    });
+  }
+  function resume(){
+    paused=false;
+    if(b.phase==="intro")intro();
+    else if(b.phase==="rise")rise();
+    else if(b.phase==="victory")victory();
+    else commands();
+  }
+  function pause(){
+    if(paused)return resume();
+    paused=true;scene("pause");libraryMusic("sentinel-silence");
+    title("Trial paused");node(panel,"p","Your last turn is saved. Return through the Scales or a monument.");
+    button(panel,"Continue",resume);button(panel,"Leave trial",stop);
+  }
+  button(tools,"Pause",pause);
+  const rate=button(tools,speed+"\u00d7",()=>{
+    speed=speed===1?1.5:speed===1.5?2:1;
+    rate.textContent=speed+"\u00d7";prefs.divineSpeed=speed;localStorage.setItem("sound",JSON.stringify(prefs));
+  });
+  dlg.onkeydown=e=>e.stopPropagation();
+  dlg.oncancel=e=>{e.preventDefault();pause()};
+  dlg.showModal();resume();
+  let last=0;
+  function tick(time){
+    if(!dlg.isConnected||closed){clearTimeout(timer);return}
+    frame=requestAnimationFrame(tick);
+    if(time-last<(quiet?90:32))return;
+    last=time;
+    paint(shown,time,mode,length?Math.min(1,(time-started)/length):0,event,quiet);
+  }
+  frame=requestAnimationFrame(tick);
+}

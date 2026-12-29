@@ -100,6 +100,7 @@ for(const event of ["pointerdown","keydown","visibilitychange"])
 
 let library,beat=0;
 export function libraryMusic(stage){
+  if(String(stage).startsWith("sentinel")&&String(library).startsWith("sentinel")){library=stage;return}
   if(stage!==library){library=stage;beat=0;last=0}
 }
 // One quiet eight-bar loop. Each restoration adds a voice at the same tempo.
@@ -141,6 +142,19 @@ export function music(screen, g) {
 }
 setInterval(() => {
   if (theme || !ctx || document.hidden || !prefs.music) return;
+  if(typeof library==="string"&&library.startsWith("sentinel")){
+    if(library==="sentinel-silence"||ctx.currentTime<last+.235)return;
+    last=ctx.currentTime;
+    const step=beat++%32,base=[-12,-17,-9,-14][step>>3],v=prefs.music;
+    if(step%4===0||step%8===3){
+      tone(-22,.26,v*1.1,"sine",0,true);tone(-29,.32,v,"triangle",.04,true);
+      tone(base,.57,v*.69,"triangle",0,true);tone(base+7,.51,v*.42,"triangle",0,true);
+    }
+    if(step%2===0)tone(base+[12,19,15,14,12,7,10,15][step>>1&7],.54,v*.48,"sine",0,true);
+    if(library==="sentinel-charge"||library==="sentinel-low")tone(-16+step%2*7,.18,v*.55,"triangle",0,true);
+    if(library==="sentinel-rise")tone(base+[24,31,27,34][step%4],.7,v*.6,"triangle",0,true);
+    return;
+  }
   if(library==="sanctum"){
     if(ctx.currentTime<last+.49)return;
     last=ctx.currentTime;
@@ -223,4 +237,12 @@ export function callingAudio(action){
     channel.gain.cancelScheduledValues(ctx.currentTime);
     channel.gain.setTargetAtTime(action==="fade"||theme?0:1,ctx.currentTime,.26);
   }
+}
+
+export function sentinelSound(name){
+  unlock();
+  const v=prefs.fx;
+  if(name==="voice"){tone(-11,.3,v*.6,"triangle");tone(-4,.35,v*.45,"sine",.09);return}
+  const pitches={entry:[-19,-12,7,19],titan:[14,9,3,-17,-22],hit:[-7,-20],ward:[2,14,21],seal:[0,7,12,19,24]}[name];
+  pitches.forEach((pitch,i)=>tone(pitch,name==="hit"?.21:1.2,v*.72,i%2?"triangle":"sine",i*(name==="hit"?.04:.13)));
 }

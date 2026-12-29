@@ -513,7 +513,7 @@ function hall() {
   return `<p>Best streak ${g.best} · Deepest floor ${g.depth} · Campaign ${g.won}/6</p>
 ${Legacy.owned(g)?card("<h3>Story achievements</h3><b>A Light in the Darkness</b><p>Awaken to the realm and free Aurel from The Pale Hunger.</p>"):""}
 <h3>Titles earned</h3>${row(
-    [...(Legacy.owned(g)?[Legacy.title]:[]),...R.achievements(g),...(g.expeditions?.titles||[]),...(g.guildLife?.titles||[])]
+    [...(Legacy.owned(g)?[Legacy.title]:[]),...R.achievements(g),...(g.divine?.titles||[]),...(g.expeditions?.titles||[]),...(g.guildLife?.titles||[])]
       .map((t) => btn("title " + t, t, t === g.title ? "primary" : ""))
       .join(""),
   )}

@@ -72,7 +72,7 @@ try{
   await size(320,568);await enter();
   await journey("Scales");await shot("resources");
   assert.equal((await saved()).divine.grants.length,1);
-  await click(".domains button");await ready(".offering");
+  await click(".domains button:nth-child(3)");await ready(".offering");
   await wait(300);await shot("monument");
   await click(".offering");await shot("offer");
   await click(".confirm + button");

@@ -76,7 +76,9 @@ export function mount(root,state,g,openPage,still,save,fx) {
     if(target&&target!==stops[8]){
       collect(g,save,hint);
       return monument(el,target,still,g,save,dest=>{
-        reading=false;clear();if(dest)walk(dest,dest);
+        reading=false;clear();
+        if(dest==="might"){Object.assign(p,{x:-19,y:2});follower={x:-18,y:2};lock=true}
+        else if(dest)walk(dest,dest);
       });
     }
     panel(el,target,still,dest=>{

@@ -58,6 +58,13 @@ export function readBook(root,g,data,still,fx,close){
       add("h2",q.name||"Untitled endeavor");
       add("p",objective(q)||"Objective unavailable");
       add("div",[stats[q.stat],difficulty[q.diff]].filter(Boolean).join(" · "));
+      const v=g.divine?.victories?.find(v=>v.request===q.sealed&&v.seal);
+      if(v){
+        const icon=document.createElement("img");
+        icon.src="divine/valthor-portrait.png";icon.className="valSeal";icon.alt=v.seal;leaf.append(icon);
+        add("strong",v.seal);
+        add("small",v.guardian+" / Might / "+new Date(v.date).toLocaleDateString("en-US",{timeZone:g.zone})+(v.unassisted?" / Unshaken":""));
+      }
       add("small",q.eligible===true?"Divine eligible at completion":q.eligible===false?"Ineligible at completion":"Eligibility unrecorded");
     }
     prev.disabled=n===0;next.disabled=n===Math.max(1,data.entries.length);

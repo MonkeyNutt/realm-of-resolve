@@ -73,7 +73,7 @@ export function seed(game){
  const existing=JSON.parse(localStorage.getItem(slot)||"null");
  if(!duel&&existing&&(!boss||existing.game.run?.fight))return;
  if(archive){
-   if(["sanctum","blessing","favor"].includes(archive)){
+   if(["sanctum","blessing","favor","valthor","sentinel"].includes(archive)){
      game.divineCalling={version:1,stage:"open"};
      game=S.upgrade(game);game.sanctuary.owned["0/0"]={count:1,discovered:Date.now()};game.sanctuary.equipped="0/0";
    }
@@ -82,7 +82,7 @@ export function seed(game){
      M.configure(game,0,{...M.templates[0],diff:1},t);
      for(let i=0;i<16;i++)M.record(game,{id:"sample-"+i,activity:"0|strength training",amount:1,kind:1,unit:"sessions"},Date.now()-20000+i);
    }
-   if(["blessing","favor"].includes(archive)){
+   if(["blessing","favor","valthor","sentinel"].includes(archive)){
      game.sanctumVisit={version:1,discovered:true,crossed:true};
      for(let i=0;i<14;i++){
        const t=M.templates[i],completed=Date.now()-M.day*(2+i*16);
@@ -204,6 +204,21 @@ export async function enter(){
    document.querySelector('[data-a="go town"]').click();
    await new Promise(resolve=>setTimeout(resolve,90));
    document.querySelector("#archiveDoor").click();
+   if(archive==="valthor"||archive==="sentinel"){
+     const waitFor=async selector=>{
+       for(let i=0;i<240;i++){
+         const el=document.querySelector(selector);if(el)return el;
+         await new Promise(resolve=>setTimeout(resolve,80));
+       }
+     };
+     (await waitFor("#sanctum"))?.click();
+     await waitFor("#passage");
+     while(document.querySelector("#passage"))await new Promise(resolve=>setTimeout(resolve,120));
+     if(document.querySelector("#guide")?.textContent==="Map"){
+       document.querySelector("#guide").click();
+       document.querySelector(".bridges button")?.click();
+     }
+   }
    return;
  }
  if(weekly||monthly){
