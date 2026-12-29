@@ -1,4 +1,6 @@
 import {records,readBook} from "./resolve-book.mjs";
+import {ground,build,stops,sky as cosmos,living as celestial} from "./sanctum-art.mjs";
+import {cross,panel} from "./sanctum.mjs";
 import {checkpoint,legend,threshold} from "./calling.mjs";
 import {hall,living,speak} from "./archive-art.mjs";
 import {libraryMusic} from "./audio.js";
@@ -61,14 +63,29 @@ export function mount(root,state,g,openPage,still,save,fx) {
     keys.clear();axis=[0,0];pointer=null;path=[];goal=null;
     stick.firstChild.style.transform="";
   }
+  function passage(replay=false){
+    clear();reading=true;
+    cross(el,g,save,still,replay,()=>{
+      reading=false;clear();
+      if(!replay)scene({sanctum:true,name:"Divine Sanctum"},{x:0,y:4});
+    },events.signal);
+  }
+  function overview(target){
+    clear();reading=true;lock=true;
+    panel(el,target,still,dest=>{
+      reading=false;clear();
+      if(dest==="replay")passage(true);
+      else if(dest)walk(dest,dest);
+    });
+  }
   function scene(next,pos){
     clear();lock=true;room=state.room=next;p=state.pos={...pos};follower={x:p.x,y:p.y+1};
     book=room?.archive?records(g):null;
-    libraryMusic(book?.stage);
-    layer=book?hall(book.stage):scenery(places,room,g.workshop,g.expeditions?.heads,g.home,g.chapter?.built,climate.season);
+    libraryMusic(room?.sanctum?"sanctum":book?.stage);
+    layer=room?.sanctum?build():book?hall(book.stage):scenery(places,room,g.workshop,g.expeditions?.heads,g.home,g.chapter?.built,climate.season);
     find("b").textContent=room?.name||"Ever-Eve";
     almanac.hidden=!!room;
-    find("#guide").textContent=room?"Guide":nextScene(g)>=0?"People •":"People";
+    find("#guide").textContent=room?.sanctum?"Map":room?"Guide":nextScene(g)>=0?"People •":"People";
     find("#leave").hidden=!!room;
     find("#leave").textContent=room?"":"Hub";
     find("#hint").textContent="";
@@ -82,10 +99,11 @@ export function mount(root,state,g,openPage,still,save,fx) {
         {x:-4,y:4,name:"Bestiary",page:"bestiary"},{x:4,y:4,name:"Members",page:"lounge"});
     }
     if(room?.suite)targets=[{x:0,y:-1,name:room.action,page:room.page}];
+    if(room?.sanctum)targets=stops;
     for(const t of targets){
       const b=document.createElement("button");
-      b.className=room?"sign":"sign post";b.textContent=t.id===4?g.home?.name||t.name:t.name;
-      if(t.id===4)b.classList.add('property');
+      b.className=room?"sign":"sign post";b.textContent=!room&&t.id===4?g.home?.name||t.name:t.name;
+      if(!room&&t.id===4)b.classList.add('property');
       if(t.portal)b.id="sanctum";
       if(t.archive)b.id="archiveDoor";
       b.onclick=()=>walk(t,t);
@@ -102,6 +120,7 @@ export function mount(root,state,g,openPage,still,save,fx) {
     }
   }
   function exit(){
+    if(room?.sanctum)return scene(places[8],{x:2,y:-1});
     if(room?.suite==="guild")scene(places[2],{x:4,y:3});
     else if(room)scene(null,{x:room.x,y:room.y+1});
     else openPage("hub");
@@ -114,11 +133,15 @@ export function mount(root,state,g,openPage,still,save,fx) {
       state.contact=t.npc;return openPage("conversation");
     }
     if(room){
+      if(room.sanctum){
+        if(t===stops[9])return exit();
+        if(dist(p,t)<1.5){p.x=t.x;p.y=t.y+2}
+        return overview(t);
+      }
       if(book){
         lock=true;
         if(t.portal){
-          Object.assign(p,{x:2,y:-1});
-          return hint("Divine Sanctum | The first crossing awaits in Phase 3.");
+          return passage();
         }
         reading=true;fx("tap");
         if(t.x)return speak(el,book.line,still,()=>{reading=false;clear()});
@@ -137,8 +160,9 @@ export function mount(root,state,g,openPage,still,save,fx) {
     }
     scene(t,{x:0,y:3});
   }
-  const nearest=()=>targets.find(t=>dist(p,t)<1.45)||(!room&&people.find(t=>dist(p,t)<1.45));
+  const nearest=()=>targets.find(t=>dist(p,t)<(room?.sanctum?2.35:1.45))||(!room&&people.find(t=>dist(p,t)<1.45));
   function open(x,y){
+    if(room?.sanctum)return ground(x,y);
     if(book&&targets[2]&&y===-2&&Math.abs(x)<=2)return true;
     if(book)return Math.abs(x)<=6&&y>=-2&&y<=6&&!(y<0&&(Math.abs(x)<=1||x===5));
     if(room)return Math.abs(x)<=6&&y>=-1&&y<=6;
@@ -148,6 +172,7 @@ export function mount(root,state,g,openPage,still,save,fx) {
   }
   function walk(dest,t){
     taps.clear();
+    if(room?.sanctum&&t&&t!==stops[9])dest={x:t.x,y:t.y+2};
     const result=route(p,dest,open);
     if(!result)return hint("Path blocked");
     path=[{x:Math.round(p.x),y:Math.round(p.y)},...result];goal=t;
@@ -166,9 +191,9 @@ export function mount(root,state,g,openPage,still,save,fx) {
   }else if(state.loft){
     delete state.loft;scene({id:2,suite:"guild",name:"Council loft",action:"Ranks",page:"guild"},{x:0,y:3});
   }else scene(state.room||null,state.pos||{x:0,y:3});
-  const toDoor=()=>{clear();walk({x:0,y:6})};
+  const toDoor=()=>{clear();if(room?.sanctum)return walk(stops[9],stops[9]);walk({x:0,y:6})};
   find("#leave").onclick=()=>{if(!room)exit()};
-  find("#guide").onclick=()=>room?hint("Walk to the lit doorway below to leave, or tap it. A or Space interacts."):directory();
+  find("#guide").onclick=()=>room?.sanctum?overview():room?hint("Walk to the lit doorway below to leave, or tap it. A or Space interacts."):directory();
   function interact(){
     if(!room){
       const result=inspect(g,Math.round(p.x),Math.round(p.y),climate.phase);
@@ -182,7 +207,7 @@ export function mount(root,state,g,openPage,still,save,fx) {
   on(view,"pointerdown",e=>{
     if(opening!==null||reading)return;
     const x=(e.clientX/scale+cx)/16,y=(e.clientY/scale+cy)/16;
-    if(room&&Math.abs(x)<=1.5&&y>=5.45&&y<=7.6)return toDoor();
+    if(room&&!room.sanctum&&Math.abs(x)<=1.5&&y>=5.45&&y<=7.6)return toDoor();
     if(book&&targets[2]&&Math.abs(x)<2&&y>=-8&&y< -3.25)return walk(targets[2],targets[2]);
     if(book&&Math.abs(x-5)<1&&y>=-3&&y<0)return walk(targets[1],targets[1]);
     if(book&&Math.abs(x)<1.7&&y>=-3.2&&y<0)return walk(targets[0],targets[0]);
@@ -242,7 +267,7 @@ export function mount(root,state,g,openPage,still,save,fx) {
       if(!t||dist(p,t)>.65)lock=false;
       if(!path.length&&!goal&&!lock&&t&&t.npc==null&&dist(t,p)<.45)return use(t);
     }
-    if(room&&Math.abs(p.x)<=1.05&&p.y>=5.85)return exit();
+    if(room&&!room.sanctum&&Math.abs(p.x)<=1.05&&p.y>=5.85)return exit();
     const mx=p.x-prevX,my=p.y-prevY;
     const moving=Math.hypot(mx,my)>.0001;
     if(moving){
@@ -254,6 +279,7 @@ export function mount(root,state,g,openPage,still,save,fx) {
     if(gap>3)follower={...p};
     const w=innerWidth,h=innerHeight;
     scale=Math.max(w<410&&h>500?2:1,Math.floor(Math.min(w/205,h/260)));
+    if(room?.sanctum)scale=Math.max(1,Math.min(w/226,h/275));
     if(book)scale=Math.max(1,Math.min(w/191,h/311));
     const W=Math.ceil(w/scale),H=Math.ceil(h/scale);
     if(view.width!==W||view.height!==H){view.width=W;view.height=H;ctx.imageSmoothingEnabled=false}
@@ -264,13 +290,23 @@ export function mount(root,state,g,openPage,still,save,fx) {
       cy=-Math.round(H/2+3);
     }
     ctx.fillStyle="#121324";ctx.fillRect(0,0,W,H);
+    if(room?.sanctum)cosmos(ctx,W,H,still?1:time/1000,cx,cy);
     ctx.drawImage(layer,-512-cx,-512-cy);
     const ms=still?1200:time;
     if(book){ctx.save();ctx.translate(-cx,-cy);
       if(targets[2]||opening!==null)threshold(ctx,ms,opening===null?Infinity:time-opening);
       living(ctx,ms,book.stage);
       ctx.restore()}
-    if(room){
+    if(room?.sanctum){
+      ctx.save();ctx.translate(-cx,-cy);
+      celestial(ctx,ms/1000);
+      for(let j=0;j<8;j++){
+        const age=(ms/800+j/8)%1;
+        ctx.fillStyle=j%2?"#ffe49c":"#b1afff";
+        ctx.fillRect(Math.round(p.x*16+Math.sin(j*5)*7-mx*age*80),Math.round(p.y*16-4+age*10-my*age*80),1,1);
+      }
+      ctx.restore();
+    }else if(room){
       ctx.save();ctx.translate(-cx,96-cy);
       ctx.fillStyle="#26192d";ctx.fillRect(-19,-3,38,14);
       ctx.fillStyle="#b37541";ctx.fillRect(-18,-2,36,11);
@@ -280,7 +316,7 @@ export function mount(root,state,g,openPage,still,save,fx) {
       for(let i=0;i<4;i++){ctx.fillRect(-6+i*2,i+1,4,2);ctx.fillRect(3-i*2,i+1,4,2)}
       ctx.restore();
     }
-    const stride=moving&&!still&&!g.aura?Math.round(4*Math.sin(ms/85)):0;
+    const stride=moving&&!still&&!room?.sanctum&&!g.aura?Math.round(4*Math.sin(ms/85)):0;
     hero(player,g,ms,up,side,stride);
     const sprite=(img,q,size,lift=0)=>ctx.drawImage(img,Math.round(q.x*16-cx-size/2),Math.round(q.y*16-cy-size+4-lift),size,size);
     if(time-updated>10000){
@@ -304,13 +340,19 @@ export function mount(root,state,g,openPage,still,save,fx) {
       drawResident(ctx,{npc:room.host??1,x:1.6,y:-.2},ms);
       ctx.restore();
     }
-    const companion=()=>{if(g.sanctuary.equipped){drawPet(pet,g.sanctuary.equipped,ms,{quiet:true});sprite(pet,follower,22)}};
+    const companion=()=>{if(g.sanctuary.equipped){drawPet(pet,g.sanctuary.equipped,ms,{quiet:true});ctx.save();if(room?.sanctum){ctx.shadowColor="#ffdc91";ctx.shadowBlur=5}sprite(pet,follower,22);ctx.restore()}};
     if(follower.y<=p.y)companion();
-    sprite(player,p,26,still?0:g.aura?3+Math.sin(time/350):moving?Math.abs(Math.sin(time/85))*2:0);
+    sprite(player,p,26,room?.sanctum?6+(still?0:2*Math.sin(ms/350)):still?0:g.aura?3+Math.sin(time/350):moving?Math.abs(Math.sin(time/85))*2:0);
     if(follower.y>p.y)companion();
     if(!room)sky(ctx,W,H,cx,cy,ms,still?{...climate,sky:"Clear"}:climate,places);
     el.querySelectorAll(".sign").forEach((b,i)=>{
       const t=targets[i];
+      if(room?.sanctum){
+        const x=(t.x*16-cx)*scale,y=(t.y*16-cy-(t===stops[8]?57:t===stops[9]?30:77))*scale;
+        b.style.left=x+"px";b.style.top=y+"px";
+        b.hidden=x<32||x>w-32||y<56||y>h-100;
+        return;
+      }
       // Anchor outdoor boards by their feet, clear of the doors.
       if(book){
         b.style.left=((t.x?Math.min(t.x*16,W/2-46/scale):0)-cx)*scale+"px";

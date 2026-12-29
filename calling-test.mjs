@@ -90,7 +90,7 @@ try{
   await ready("#sanctum");
   await wait(240);await shot("gate");
   await click("#sanctum");await wait(2200);
-  assert.match(await js("document.querySelector('#hint').textContent"),/Divine Sanctum/);
+  await ready("#passage");await click("#passage button");
   await shot("door");
   await size(320,568);await wait(220);await shot("narrow");
   await size(1040,720);await wait(200);await shot("gatewide");

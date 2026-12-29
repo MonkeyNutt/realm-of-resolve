@@ -141,6 +141,17 @@ export function music(screen, g) {
 }
 setInterval(() => {
   if (theme || !ctx || document.hidden || !prefs.music) return;
+  if(library==="sanctum"){
+    if(ctx.currentTime<last+.49)return;
+    last=ctx.currentTime;
+    const i=beat++%32,root=[-5,-2,-9,-7][i>>3],v=prefs.music;
+    if(i%8===0){
+      tone(root-12,5,v*.75,"triangle",0,true);
+      for(const pitch of [0,7,12,15.06])tone(root+pitch,4.6,v*.29,"sine",.05,true);
+    }
+    if(i%3===0)tone(root+[19,24,15,22,14][i%5],2.7,v*.46,"sine",0,true);
+    return;
+  }
   if(library!=null){if(ctx.currentTime>=last+.32){last=ctx.currentTime;archiveBeat()}return}
   let rate = track >= 12 ? 0.132 : track === 5 ? 0.18 : 0.245;
   if (ctx.currentTime < last + rate) return;

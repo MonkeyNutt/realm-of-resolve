@@ -1157,3 +1157,22 @@ button:focus-visible {outline:3px solid #ffe396;outline-offset:-4px}
 #eve #sanctum:before {display:none}
 #eve #skipGlass {position:absolute;bottom:14%;left:50%;transform:translateX(-50%);z-index:10}
 #eve.opening > :is(header,.sign,#stick,#act) {visibility:hidden}
+
+#eve #passage,#eve #celestial {margin:auto;background:#10112d;color:#fff0d0;text-align:center;touch-action:auto}
+#eve #passage {position:fixed;inset:0;border:0;padding:0;width:100vw;height:100dvh;max-width:none;max-height:none;overflow:hidden}
+#passage button {position:absolute;right:14px;top:14px}
+#passage p {position:absolute;bottom:7%;left:50%;transform:translateX(-50%);width:min(94%,670px);font:clamp(20px,4vw,29px)/1.25 body;text-shadow:2px 2px #07081a;background:#090920bc;padding:12px;margin:0}
+#passage p:empty {display:none}
+#passage p.reveal {font:clamp(14px,4vw,26px)/1.6 pixel;color:#ffda83}
+#celestial::backdrop {background:#07071acc}
+#eve #celestial {border:3px double #e0ba71;max-height:93dvh;width:min(94vw,520px);overflow:auto;background:radial-gradient(ellipse at top,#343060,#0d1027);padding:16px}
+#eve #celestial canvas {display:block;position:static;width:min(55vw,26dvh);height:auto;margin:auto}
+#celestial h2 {color:#ffdc8d;font:18px/1.45 pixel;margin:0}
+#celestial p {white-space:pre-line;font:clamp(18px,4vw,23px)/1.18 body;margin:12px auto}
+#celestial div {display:flex;flex-wrap:wrap;justify-content:center}
+#eve #celestial button {font:18px body;min-height:40px;padding:6px 12px;margin:3px;background:#343464}
+#eve #celestial > button {background:#61452c;margin-top:12px}
+
+#celestial .bridges {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:radial-gradient(ellipse,#86632a55,transparent 70%)}
+#eve #celestial .bridges button {font-size:clamp(14px,4vw,19px);padding:4px 0;margin:2px}
+#celestial .bridges button:last-child {grid-column:1/-1}

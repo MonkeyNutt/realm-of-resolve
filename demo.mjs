@@ -73,6 +73,10 @@ export function seed(game){
  const existing=JSON.parse(localStorage.getItem(slot)||"null");
  if(!duel&&existing&&(!boss||existing.game.run?.fight))return;
  if(archive){
+   if(archive==="sanctum"){
+     game.divineCalling={version:1,stage:"open"};
+     game=S.upgrade(game);game.sanctuary.owned["0/0"]={count:1,discovered:Date.now()};game.sanctuary.equipped="0/0";
+   }
    if(archive==="calling"||archive==="late"){
      const t=Date.now()-(archive==="late"?34:7)*M.day;
      M.configure(game,0,{...M.templates[0],diff:1},t);

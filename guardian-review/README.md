@@ -19,3 +19,13 @@ The hub waits for an eligible history snapshot and a quiet screen. The board als
 The additive game.divineCalling object (version 1) stores stage and line. Absent means unseen. The invitation is acknowledged on dismissal. The legend resumes at its saved line on a library visit. An interrupted opening restarts the glass animation. Open persists for future visits. No history rewrite, reward, Blessing, Favor or entitlement changes. The existing game save version and reset marker are unchanged. No SQL or data migration. Roll back by reverting the Phase 2 feature commit. Older code ignores the optional field.
 
 Run node calling-test.mjs with local Chrome plus node archive-test.mjs, node town-test.mjs, node monthly-test.mjs and node quest-sync-test.mjs. The service worker includes calling.mjs but excludes test fixtures. No live synchronization or production rollout is part of this review.
+
+## Phase 3 | First crossing and Divine Sanctum
+
+Run node preview.mjs 48250 from the checkout, then open http://127.0.0.1:48250/realm-of-resolve/?archive=sanctum to start in The Chronicle with a companion and the doorway unlocked. Choose Divine Sanctum. Move with arrows, WASD, the joystick, or taps. Space or A interacts. Map routes to the selected destination. Chronicle is the southern return. Replay is available through Map and Vaelis.
+
+The 54-second sequence in sanctum.mjs uses captions, the game's hero renderer and three approved transparent figures copied byte-for-byte from guardian-review/sprites to divine/ for silhouette scenes. Regenerate with the Phase 1 process and copy the corresponding files if artwork changes. sanctum-art.mjs draws the island layer, marble, monuments, bridges and moving figures directly on canvas. audio.js supplies original synthesized ambience using existing volume controls. The town renderer owns the movement loop and the service worker includes the new dependencies.
+
+The optional sanctumVisit version 1 field tracks discovered and crossed separately from divineCalling. If interrupted before first arrival, revisit the doorway to restart the film. Skip counts as arrival. Subsequent entries last 1.5 seconds. Replay preserves the hero's position and writes no reward or crossing state. No schema migration, SQL, account changes or reset. Revert this feature commit for rollback. Phase 4 owns monument transactions, currency and progression.
+
+Run node sanctum-test.mjs --full for the complete replay, node sanctum-test.mjs --controls for arrow and touch input, and node calling-test.mjs and node town-test.mjs for regressions. Add --shots for screenshots. Chrome uses a temporary local profile and the preview server. The server does not contact production.
