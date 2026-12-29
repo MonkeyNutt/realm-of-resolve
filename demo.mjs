@@ -73,6 +73,11 @@ export function seed(game){
  const existing=JSON.parse(localStorage.getItem(slot)||"null");
  if(!duel&&existing&&(!boss||existing.game.run?.fight))return;
  if(archive){
+   if(archive==="calling"||archive==="late"){
+     const t=Date.now()-(archive==="late"?34:7)*M.day;
+     M.configure(game,0,{...M.templates[0],diff:1},t);
+     for(let i=0;i<16;i++)M.record(game,{id:"sample-"+i,activity:"0|strength training",amount:1,kind:1,unit:"sessions"},Date.now()-20000+i);
+   }
    const n=archive==="full"?12:archive==="middle"?3:0;
    game.total=n*28;
    game.dailyLog.history={};
@@ -182,6 +187,7 @@ export function seed(game){
  localStorage.setItem(slot,JSON.stringify({game,rev:1}));
 }
 export async function enter(){
+ if(archive==="calling"&&!JSON.parse(localStorage.getItem(slot))?.game.divineCalling)return;
  if(archive){
    document.querySelector('[data-a="go town"]').click();
    await new Promise(resolve=>setTimeout(resolve,90));

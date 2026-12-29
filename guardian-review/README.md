@@ -9,3 +9,13 @@ Run from the repository root with Node 24 and Chrome.
 - sprites/ holds native transparent battle figures and 256 px portraits. The bake thresholds alpha, removes pale matte on Kronvek and trims spill on Valthor. When replacing artwork, inspect both sheets and adjust the masks in actors.mjs. Cut coordinates, pivot offsets, particle anchors and the reduced-horror star field use native pixels.
 - gallery.mjs, index.html and style.css are review-only. Arrows select figures. Study pairs the portrait with the six-second idle. Battle shows a synthetic hero for framing only. Compare uses a shared clock. Fit adapts to available space. At explicit scales scroll the stage on narrow screens. Reduced motion freezes the pose and hides particles. Mature effects restores the original maw on Nihlyx.
 - No schema change, migration, SQL, live settings, account, cache or reset changes. The Pages exclusion in _config.yml covers this directory. Roll back by reverting the Phase 1 commit on the feature branch and stopping the local server. Combat logic, audio, entrances, transformations, progression and the remaining roster await later gates.
+
+## Phase 2 | The Divine Calling
+
+Run `node preview.mjs 48249` and visit http://127.0.0.1:48249/realm-of-resolve/?archive=calling for an isolated veteran with a verified completion. The demo resumes on refresh. Use another browser profile for a fresh viewing. To play through a new completion use ?monthly=1, log eight more sessions for Iron Resolve and dismiss the receipt. These scenarios use different preview saves. ?archive=late contains a late result.
+
+The hub waits for an eligible history snapshot and a quiet screen. The board also checks after receipt dismissal. calling.mjs owns the visual sequence and dialogue, audio.js the fade and bell, town.mjs the opening, collision and return point. No battle can start yet, so the doorway stays at its base brightness. The preview ends at the threshold.
+
+The additive game.divineCalling object (version 1) stores stage and line. Absent means unseen. The invitation is acknowledged on dismissal. The legend resumes at its saved line on a library visit. An interrupted opening restarts the glass animation. Open persists for future visits. No history rewrite, reward, Blessing, Favor or entitlement changes. The existing game save version and reset marker are unchanged. No SQL or data migration. Roll back by reverting the Phase 2 feature commit. Older code ignores the optional field.
+
+Run node calling-test.mjs with local Chrome plus node archive-test.mjs, node town-test.mjs, node monthly-test.mjs and node quest-sync-test.mjs. The service worker includes calling.mjs but excludes test fixtures. No live synchronization or production rollout is part of this review.

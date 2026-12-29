@@ -201,3 +201,15 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden && ctx) ctx.suspend();
   else if (ctx) unlock();
 });
+
+export function callingAudio(action){
+  if(action==="bell"){
+    unlock();
+    tone(11,2.8,prefs.fx,"sine");
+    tone(23.1,1.6,prefs.fx*.48,"sine");
+    tone(30.6,.8,prefs.fx*.26,"sine");
+  }else if(channel){
+    channel.gain.cancelScheduledValues(ctx.currentTime);
+    channel.gain.setTargetAtTime(action==="fade"||theme?0:1,ctx.currentTime,.26);
+  }
+}

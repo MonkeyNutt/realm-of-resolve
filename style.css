@@ -1146,3 +1146,14 @@ button:focus-visible {outline:3px solid #ffe396;outline-offset:-4px}
 .lookOptions [aria-pressed=true]{color:#ffdf92;border-color:#ffce6a;background:#543b37}
 @media(max-width:450px){.lookOptions{grid-template-columns:repeat(3,minmax(0,1fr))}.lookOptions button{font-size:15px}.lookPreview{font-size:16px}}
 @media(max-height:510px){.lookPreview{position:static}}
+
+#calling {margin:auto;width:min(94vw,510px);max-height:94dvh;overflow:auto;text-align:center;padding:18px 22px;color:#fff1d4;background:radial-gradient(ellipse at top,#282044,#0d0d23 74%);border:3px double #ecbf7c;box-shadow:0 0 55px #926ac955}
+#calling::backdrop {background:#050519ed}
+#calling canvas {width:min(100%,56dvh);image-rendering:pixelated}
+#calling h2 {font:clamp(13px,4vw,21px)/1.6 pixel;color:#ffdb88;margin:6px auto 16px}
+#calling p {font:clamp(18px,5vw,25px)/1.2 body;margin:12px auto}
+#calling button,#eve #archivist button {margin:4px;font:clamp(9px,2.6vw,12px) pixel;padding:13px 10px}
+#calling button:first-of-type,#eve #sanctum {background:#30274c;color:#ffdf94;border-color:#deb779}
+#eve #sanctum:before {display:none}
+#eve #skipGlass {position:absolute;bottom:14%;left:50%;transform:translateX(-50%);z-index:10}
+#eve.opening > :is(header,.sign,#stick,#act) {visibility:hidden}

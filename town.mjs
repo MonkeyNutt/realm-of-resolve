@@ -1,4 +1,5 @@
 import {records,readBook} from "./resolve-book.mjs";
+import {checkpoint,legend,threshold} from "./calling.mjs";
 import {hall,living,speak} from "./archive-art.mjs";
 import {libraryMusic} from "./audio.js";
 import {inspect,next as nextScene} from "./chapter.mjs";
@@ -23,7 +24,23 @@ export function mount(root,state,g,openPage,still,save,fx) {
   root.innerHTML='<div id="eve"><canvas aria-label="Ever-Eve walking map"></canvas><header><button id="leave"></button><b></b><button id="guide">Guide</button></header><div id="stick"><i></i></div><button id="act">A</button><div id="hint" role="status"></div></div>';
   const el=root.firstChild,view=el.querySelector("canvas"),ctx=view.getContext("2d"),player=canvas(),pet=canvas();
   const find=s=>el.querySelector(s),stick=find("#stick"),keys=new Set();
-  let book,reading=false;
+  let book,reading=false,opening=null;
+  function finishGlass(){
+    opening=null;el.classList.remove("opening");
+    find("#skipGlass")?.remove();
+    checkpoint(g,save,"open");
+    scene(room,{x:0,y:3});
+    hint("Walk around the book to the Divine Sanctum.");
+  }
+  function openGlass(){
+    reading=false;clear();
+    if(still)return finishGlass();
+    opening=performance.now();
+    el.classList.add("opening");
+    const skip=document.createElement("button");
+    skip.id="skipGlass";skip.textContent="Skip";skip.onclick=finishGlass;
+    el.append(skip);skip.focus();
+  }
   let room,p,follower,targets,layer,scale,cx,cy,path=[],goal,axis=[0,0],pointer,frame,last=0,up=false,side=0,lock=false,timer;
   let climate=weather(g),people=schedule(g),updated=0;
   const almanac=document.createElement("button");
@@ -59,6 +76,7 @@ export function mount(root,state,g,openPage,still,save,fx) {
     targets=room?[{x:0,y:-1,name:room.action}]:
       [...places,{x:0,y:-22,name:"Castle Road"},{x:-3,y:-19,name:"Forest Trail"},{x:3,y:-19,name:"Mountain Pass"}];
     if(book)targets=[{x:0,y:0,name:"Read book"},{x:5,y:0,name:"Archivist"}];
+    if(book&&g.divineCalling?.stage==="open")targets.push({x:0,y:-2,name:"Divine Sanctum",portal:true});
     if(room?.id===2){
       targets.push({x:-4,y:-1,name:"Board",page:"contracts"},{x:4,y:-1,name:"Train",page:"skills"},
         {x:-4,y:4,name:"Bestiary",page:"bestiary"},{x:4,y:4,name:"Members",page:"lounge"});
@@ -68,9 +86,19 @@ export function mount(root,state,g,openPage,still,save,fx) {
       const b=document.createElement("button");
       b.className=room?"sign":"sign post";b.textContent=t.id===4?g.home?.name||t.name:t.name;
       if(t.id===4)b.classList.add('property');
+      if(t.portal)b.id="sanctum";
       if(t.archive)b.id="archiveDoor";
       b.onclick=()=>walk(t,t);
       el.append(b);
+    }
+    if(book&&g.divineCalling){
+      const stage=g.divineCalling.stage;
+      if(stage==="opening")openGlass();
+      if(stage==="invited"||stage==="legend"){
+        reading=true;
+        speak(el,"",still,()=>{reading=false});
+        legend(find("#archivist"),g,save,openGlass);
+      }
     }
   }
   function exit(){
@@ -88,6 +116,10 @@ export function mount(root,state,g,openPage,still,save,fx) {
     if(room){
       if(book){
         lock=true;
+        if(t.portal){
+          Object.assign(p,{x:2,y:-1});
+          return hint("Divine Sanctum | The first crossing awaits in Phase 3.");
+        }
         reading=true;fx("tap");
         if(t.x)return speak(el,book.line,still,()=>{reading=false;clear()});
         return readBook(el,g,book,still,fx,()=>{reading=false;clear()});
@@ -107,6 +139,7 @@ export function mount(root,state,g,openPage,still,save,fx) {
   }
   const nearest=()=>targets.find(t=>dist(p,t)<1.45)||(!room&&people.find(t=>dist(p,t)<1.45));
   function open(x,y){
+    if(book&&targets[2]&&y===-2&&Math.abs(x)<=2)return true;
     if(book)return Math.abs(x)<=6&&y>=-2&&y<=6&&!(y<0&&(Math.abs(x)<=1||x===5));
     if(room)return Math.abs(x)<=6&&y>=-1&&y<=6;
     return Math.abs(x)<=9&&y>=-22&&y<=23&&
@@ -119,7 +152,9 @@ export function mount(root,state,g,openPage,still,save,fx) {
     if(!result)return hint("Path blocked");
     path=[{x:Math.round(p.x),y:Math.round(p.y)},...result];goal=t;
   }
-  if(state.passage){
+  if(state.library){
+    delete state.library;scene(places[8],{x:0,y:3});
+  }else if(state.passage){
     delete state.passage;scene(null,{x:0,y:14});hint("The mill race empties behind the gardens.");
   }else if(state.destination!=null){
     const i=state.destination;delete state.destination;
@@ -145,8 +180,10 @@ export function mount(root,state,g,openPage,still,save,fx) {
   }
   find("#act").onclick=interact;
   on(view,"pointerdown",e=>{
+    if(opening!==null||reading)return;
     const x=(e.clientX/scale+cx)/16,y=(e.clientY/scale+cy)/16;
     if(room&&Math.abs(x)<=1.5&&y>=5.45&&y<=7.6)return toDoor();
+    if(book&&targets[2]&&Math.abs(x)<2&&y>=-8&&y< -3.25)return walk(targets[2],targets[2]);
     if(book&&Math.abs(x-5)<1&&y>=-3&&y<0)return walk(targets[1],targets[1]);
     if(book&&Math.abs(x)<1.7&&y>=-3.2&&y<0)return walk(targets[0],targets[0]);
     if(!room&&Math.abs(x)<1.4&&y>=-2&&y<1)return walk({x:0,y:2},{page:"well"});
@@ -155,6 +192,10 @@ export function mount(root,state,g,openPage,still,save,fx) {
   });
   on(window,"blur",clear);
   on(document,"keydown",e=>{
+    if(opening!==null){
+      if(e.key==="Escape"){e.stopImmediatePropagation();finishGlass()}
+      return;
+    }
     if(reading)return;
     if(e.key==="Escape"&&room){e.stopImmediatePropagation();toDoor();return}
     if(e.target.tagName==="BUTTON"&&e.key==="Enter")return;
@@ -179,12 +220,14 @@ export function mount(root,state,g,openPage,still,save,fx) {
   on(stick,"pointercancel",clear);
   function tick(time){
     frame=requestAnimationFrame(tick);
-    if(reading)return;
+    if(opening!==null&&time-opening>=3200)finishGlass();
+    if(opening!==null)clear();
     const step=Math.min(.045,(time-last)/1000)*6;last=time;
     for(const [k,end] of taps)if(performance.now()>=end)taps.delete(k);
     const down=k=>keys.has(k)||taps.has(k);
     const key=(k,a)=>Number(down(k)||down("arrow"+a));
     let dx=axis[0]+key("d","right")-key("a","left"),dy=axis[1]+key("s","down")-key("w","up");
+    if(reading){dx=dy=0}
     if(dx||dy){path=[];goal=null}
     else if(path.length){dx=path[0].x-p.x;dy=path[0].y-p.y}
     const prevX=p.x,prevY=p.y;
@@ -223,7 +266,10 @@ export function mount(root,state,g,openPage,still,save,fx) {
     ctx.fillStyle="#121324";ctx.fillRect(0,0,W,H);
     ctx.drawImage(layer,-512-cx,-512-cy);
     const ms=still?1200:time;
-    if(book){ctx.save();ctx.translate(-cx,-cy);living(ctx,ms,book.stage);ctx.restore()}
+    if(book){ctx.save();ctx.translate(-cx,-cy);
+      if(targets[2]||opening!==null)threshold(ctx,ms,opening===null?Infinity:time-opening);
+      living(ctx,ms,book.stage);
+      ctx.restore()}
     if(room){
       ctx.save();ctx.translate(-cx,96-cy);
       ctx.fillStyle="#26192d";ctx.fillRect(-19,-3,38,14);
@@ -268,7 +314,8 @@ export function mount(root,state,g,openPage,still,save,fx) {
       // Anchor outdoor boards by their feet, clear of the doors.
       if(book){
         b.style.left=((t.x?Math.min(t.x*16,W/2-46/scale):0)-cx)*scale+"px";
-        b.style.top=((t.x?-65:-68)-cy)*scale+"px";
+        const top=((t.portal?-129:t.x?-65:targets[2]?-10:-68)-cy)*scale;
+        b.style.top=(t.portal?Math.max(74,top):top)+"px";
         return;
       }
       const x=room?t.x*(scale===1?26:w<370?13:16):t.id==null?t.x*(scale===1?22:16):Math.sign(t.x)*60;

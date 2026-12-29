@@ -34,6 +34,7 @@ import {weeklyUI} from "./weekly-ui.mjs";
 import * as D from "./dungeon.js";
 import * as A from "./art.js";
 import * as S from "./save.js";
+import {calling,witnessed} from "./calling.mjs";
 import { music, unlock, fx, prefs } from "./audio.js";
 const $ = (s) => document.querySelector(s),
   app = $("#app"),
@@ -141,12 +142,23 @@ function guideVisit(next){
   }
   if(changed)S.store(g);
 }
-// Never grab focus. One optional note per quiet hub visit with a cooldown.
+function invite(){
+  if(g.divineCalling||!g.name||!g.day||!witnessed(g)||document.hidden||
+    question||S.conflict||$("dialog[open]")||$(".flight")||g.sanctuary?.reveals?.length||
+    g.run?.fight||$("#notice")?.textContent||$("#awakening")||$(".questReceipt"))return false;
+  $("#guideTip")?.remove();
+  calling(g,save,prefs.still||prefs.low||matchMedia("(prefers-reduced-motion: reduce)").matches,()=>{
+    visit.library=true;go("town");
+  });
+  return true;
+}
+// Never grab focus for optional tips.
 function guideTick(){
   const time=Date.now();
   if(screen!=="hub"||document.hidden||busy||question||S.conflict||$("dialog[open]")||$(".flight")||g.sanctuary?.reveals?.length||g.run?.fight){
     quietSince=0;$("#guideTip")?.remove();return;
   }
+  if(invite())return;
   if(tipGiven||time<tipUntil||g.guide?.disabled)return;
   quietSince||=time;
   if(time-quietSince<3000)return;
@@ -1350,7 +1362,7 @@ confirmBox("Sign out?", "Save your private key first. There is no recovery witho
 case "unusedLogout":
       await S.logout();
       return;
-    case "dismissReceipt":$(".questReceipt")?.remove();return;
+    case "dismissReceipt":$(".questReceipt")?.remove();invite();return;
     case "resolve":
       if(S.conflict)confirmBox("Keep "+(n===0?"device":"cloud")+" save?",
         "Only the selected hero will continue. The other copy will remain in this browser as a backup.",()=>S.resolve(n===0),"Keep selected save");
