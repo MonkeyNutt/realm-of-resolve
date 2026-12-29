@@ -1,3 +1,6 @@
+import {records,readBook} from "./resolve-book.mjs";
+import {hall,living} from "./archive-art.mjs";
+import {libraryMusic} from "./audio.js";
 import {inspect,next as nextScene} from "./chapter.mjs";
 import {locals,state as life,weather} from "./guild-life.mjs";
 import {schedule,drawResident,sky,climateLabel} from "./villagers.mjs";
@@ -11,6 +14,7 @@ const places=["Item Shop","Alchemy","Guild","Sanctuary","My House","Hall of Hero
   page:["shop","alchemy","guild","petShop","house","hall","forge","wood"][id],
   action:["Trade","Brew","Reception","Companions","Decorate","Records","Forge","Build"][id]
 }));
+places.push({id:8,archive:true,x:-6,y:21,name:"The Chronicle",action:"Read book"});
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const canvas=()=>Object.assign(document.createElement("canvas"),{width:48,height:48});
 
@@ -19,6 +23,7 @@ export function mount(root,state,g,openPage,still,save,fx) {
   root.innerHTML='<div id="eve"><canvas aria-label="Ever-Eve walking map"></canvas><header><button id="leave"></button><b></b><button id="guide">Guide</button></header><div id="stick"><i></i></div><button id="act">A</button><div id="hint" role="status"></div></div>';
   const el=root.firstChild,view=el.querySelector("canvas"),ctx=view.getContext("2d"),player=canvas(),pet=canvas();
   const find=s=>el.querySelector(s),stick=find("#stick"),keys=new Set();
+  let book,reading=false;
   let room,p,follower,targets,layer,scale,cx,cy,path=[],goal,axis=[0,0],pointer,frame,last=0,up=false,side=0,lock=false,timer;
   let climate=weather(g),people=schedule(g),updated=0;
   const almanac=document.createElement("button");
@@ -41,7 +46,9 @@ export function mount(root,state,g,openPage,still,save,fx) {
   }
   function scene(next,pos){
     clear();lock=true;room=state.room=next;p=state.pos={...pos};follower={x:p.x,y:p.y+1};
-    layer=scenery(places,room,g.workshop,g.expeditions?.heads,g.home,g.chapter?.built,climate.season);
+    book=room?.archive?records(g):null;
+    libraryMusic(book?.stage);
+    layer=book?hall(book.stage):scenery(places,room,g.workshop,g.expeditions?.heads,g.home,g.chapter?.built,climate.season);
     find("b").textContent=room?.name||"Ever-Eve";
     almanac.hidden=!!room;
     find("#guide").textContent=room?"Guide":nextScene(g)>=0?"People •":"People";
@@ -50,6 +57,7 @@ export function mount(root,state,g,openPage,still,save,fx) {
     el.querySelectorAll(".sign").forEach(b=>b.remove());
     targets=room?[{x:0,y:-1,name:room.action},{x:0,y:6,name:"Outside"}]:
       [...places,{x:0,y:-22,name:"Castle Road"},{x:-3,y:-19,name:"Forest Trail"},{x:3,y:-19,name:"Mountain Pass"}];
+    if(book)targets=[{x:0,y:0,name:"Read book"},{x:5,y:0,name:"Archivist"},{x:0,y:6,name:"Outside"}];
     if(room?.id===2){
       targets.push({x:-4,y:-1,name:"Board",page:"contracts"},{x:4,y:-1,name:"Train",page:"skills"},
         {x:-4,y:4,name:"Bestiary",page:"bestiary"},{x:4,y:4,name:"Members",page:"lounge"});
@@ -59,6 +67,7 @@ export function mount(root,state,g,openPage,still,save,fx) {
       const b=document.createElement("button");
       b.className=room?"sign":"sign post";b.textContent=t.id===4?g.home?.name||t.name:t.name;
       if(t.id===4)b.classList.add('property');
+      if(t.archive)b.id="archiveDoor";
       b.onclick=()=>walk(t,t);
       el.append(b);
     }
@@ -77,6 +86,12 @@ export function mount(root,state,g,openPage,still,save,fx) {
     }
     if(room){
       if(t.y===6)return exit();
+      if(book){
+        lock=true;
+        if(t.x)return hint("Archivist · "+book.line);
+        reading=true;fx("tap");
+        return readBook(el,g,book,still,fx,()=>{reading=false;clear()});
+      }
       if(t.page==="lounge"){
         if(life(g).rank<2)return hint("Reach D Adventurer to enter the Map Room.");
         return scene({id:5,suite:"guild",name:"Map Room",page:"council",action:"Atlas"},{x:0,y:3});
@@ -92,8 +107,9 @@ export function mount(root,state,g,openPage,still,save,fx) {
   }
   const nearest=()=>targets.find(t=>dist(p,t)<1.45)||(!room&&people.find(t=>dist(p,t)<1.45));
   function open(x,y){
+    if(book)return Math.abs(x)<=6&&y>=-2&&y<=6&&!(y<0&&(Math.abs(x)<=1||x===5));
     if(room)return Math.abs(x)<=6&&y>=-1&&y<=6;
-    return Math.abs(x)<=9&&y>=-22&&y<=16&&
+    return Math.abs(x)<=9&&y>=-22&&y<=23&&
       !(Math.abs(x)<=1&&Math.abs(y)<=1)&&
       !places.some(t=>Math.abs(x-t.x)<=3&&y<t.y&&y>=t.y-5);
   }
@@ -129,12 +145,14 @@ export function mount(root,state,g,openPage,still,save,fx) {
   find("#act").onclick=interact;
   on(view,"pointerdown",e=>{
     const x=(e.clientX/scale+cx)/16,y=(e.clientY/scale+cy)/16;
+    if(book&&Math.abs(x)<1.7&&y>=-3.2&&y<0)return walk(targets[0],targets[0]);
     if(!room&&Math.abs(x)<1.4&&y>=-2&&y<1)return walk({x:0,y:2},{page:"well"});
     const t=(!room&&people.find(a=>Math.abs(a.x-x)<.75&&y<=a.y+.4&&y>a.y-1.7))||targets.find(t=>Math.abs(t.x-x)<(room?2:3)&&y<=t.y+.6&&y>t.y-(room?2:5));
     walk(t||{x:Math.round(x),y:Math.round(y)},t);
   });
   on(window,"blur",clear);
   on(document,"keydown",e=>{
+    if(reading)return;
     if(e.key==="Escape"&&room){e.stopImmediatePropagation();exit();return}
     if(e.target.tagName==="BUTTON"&&e.key==="Enter")return;
     if([" ","Enter","e"].includes(e.key)){e.preventDefault();if(!e.repeat)interact();return}
@@ -158,6 +176,7 @@ export function mount(root,state,g,openPage,still,save,fx) {
   on(stick,"pointercancel",clear);
   function tick(time){
     frame=requestAnimationFrame(tick);
+    if(reading)return;
     const step=Math.min(.045,(time-last)/1000)*6;last=time;
     for(const [k,end] of taps)if(performance.now()>=end)taps.delete(k);
     const down=k=>keys.has(k)||taps.has(k);
@@ -188,12 +207,19 @@ export function mount(root,state,g,openPage,still,save,fx) {
     if(gap>3)follower={...p};
     const w=innerWidth,h=innerHeight;
     scale=Math.max(w<410&&h>500?2:1,Math.floor(Math.min(w/205,h/260)));
+    if(book)scale=Math.max(1,Math.min(w/191,h/311));
     const W=Math.ceil(w/scale),H=Math.ceil(h/scale);
     if(view.width!==W||view.height!==H){view.width=W;view.height=H;ctx.imageSmoothingEnabled=false}
     cx=Math.round(p.x*16-W/2);cy=Math.round(p.y*16-H*.54);
+    if(book){
+      cx=Math.round(Math.max(-161,Math.min(161-W,p.x*10-W/2)));
+      if(W>322)cx=-Math.floor(W/2);
+      cy=-Math.round(H/2+3);
+    }
     ctx.fillStyle="#121324";ctx.fillRect(0,0,W,H);
     ctx.drawImage(layer,-512-cx,-512-cy);
     const ms=still?1200:time;
+    if(book){ctx.save();ctx.translate(-cx,-cy);living(ctx,ms,book.stage);ctx.restore()}
     const stride=moving&&!still&&!g.aura?Math.round(4*Math.sin(ms/85)):0;
     hero(player,g,ms,up,side,stride);
     const sprite=(img,q,size,lift=0)=>ctx.drawImage(img,Math.round(q.x*16-cx-size/2),Math.round(q.y*16-cy-size+4-lift),size,size);
@@ -226,6 +252,11 @@ export function mount(root,state,g,openPage,still,save,fx) {
     el.querySelectorAll(".sign").forEach((b,i)=>{
       const t=targets[i];
       // Anchor outdoor boards by their feet, clear of the doors.
+      if(book){
+        b.style.left=((t.x?Math.min(t.x*16,W/2-46/scale):0)-cx)*scale+"px";
+        b.style.top=((t.y===6?99:t.x?-53:-68)-cy)*scale+"px";
+        return;
+      }
       const x=room?t.x*(scale===1?26:w<370?13:16):t.id==null?t.x*(scale===1?22:16):Math.sign(t.x)*60;
       const y=t.y*16+(room?(t.y===6?14:-31):t.id==null?0:12);
       b.style.left=(x-cx)*scale+"px";
@@ -233,5 +264,5 @@ export function mount(root,state,g,openPage,still,save,fx) {
     });
   }
   frame=requestAnimationFrame(tick);
-  return ()=>{events.abort();clearTimeout(timer);cancelAnimationFrame(frame)};
+  return ()=>{libraryMusic();events.abort();clearTimeout(timer);cancelAnimationFrame(frame)};
 }

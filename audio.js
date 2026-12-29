@@ -88,6 +88,7 @@ export function letter(){
   sample(alternate?"text1":"text2");
 }
 function resumeStory(){
+  if(library!=null&&!document.hidden&&ctx?.state==="suspended")unlock();
   if(theme&&!document.hidden&&!loop){
     unlock();
     sample(theme,true);
@@ -97,6 +98,21 @@ function resumeStory(){
 for(const event of ["pointerdown","keydown","visibilitychange"])
   document.addEventListener(event,resumeStory,true);
 
+let library,beat=0;
+export function libraryMusic(stage){
+  if(stage!==library){library=stage;beat=0;last=0}
+}
+// One quiet eight-bar loop. Each restoration adds a voice at the same tempo.
+function archiveBeat(){
+  const n=beat++%48,i=n%6,b=Math.floor(n/6);
+  const base=[0,-3,5,2,0,5,-3,-5][b],v=prefs.music;
+  const third=[3,4,3,3,3,3,4,4][b];
+  tone(base+[0,7,12,third+12,7,third][i],.72,v*.62,"triangle",0,true);
+  if(library>=1&&i===1)tone([15,12,17,14,19,17,12,14][b],1.53,v*.55,"sine",0,true);
+  if(library>=2&&!i)tone(base-12,2.35,v*.75,"triangle",0,true);
+  if(library>=3&&i===4)tone(base+third+12,1.18,v*.34,"triangle",0,true);
+  if(library>=4&&!i)tone(base+24,1.9,v*.25,"sine",0,true);
+}
 export function music(screen, g) {
   let n =
     ["map", "battle"].includes(screen) && g.run
@@ -125,6 +141,7 @@ export function music(screen, g) {
 }
 setInterval(() => {
   if (theme || !ctx || document.hidden || !prefs.music) return;
+  if(library!=null){if(ctx.currentTime>=last+.32){last=ctx.currentTime;archiveBeat()}return}
   let rate = track >= 12 ? 0.132 : track === 5 ? 0.18 : 0.245;
   if (ctx.currentTime < last + rate) return;
   last = ctx.currentTime;

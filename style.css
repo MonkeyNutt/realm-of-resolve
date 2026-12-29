@@ -958,6 +958,32 @@ input[type="checkbox"] {
   .pet-preview { grid-template-columns: 64px minmax(0, 1fr); }
 }
 
+/* Bound parchment and gilt tooling inside The Chronicle. */
+#resolveBook {margin:auto;padding:10px;background:#542535;border:4px solid #dba352;box-shadow:0 0 0 5px #271829,0 20px 64px #070419bf;width:min(840px,94vw);max-width:94vw;max-height:94dvh;color:#482337;user-select:text;touch-action:auto}
+#resolveBook::backdrop {background:#0b081ccc}
+.folio {display:flex;background:#412033;gap:4px}
+.folio .leaf {display:flex;flex:1;min-width:0;flex-direction:column;align-items:center;text-align:center;gap:14px;overflow:auto;overflow-wrap:anywhere;height:min(530px,76dvh);padding:32px 22px;background:linear-gradient(90deg,#ac724b,#efd49a 7%,#fff0c3 55%,#ecc889 98%,#be855b);box-shadow:inset 0 0 0 4px #edc67d,inset 0 0 0 6px #925831,inset 0 0 0 10px #f7dfa7,inset 0 0 0 11px #c99250;transform-origin:left center;font:clamp(18px,2.4vw,23px)/1.15 body}
+.folio .leaf>* {max-width:100%;flex-shrink:0}
+.folio .leaf>:first-child{margin-top:auto}
+.folio .leaf>:last-child{margin-bottom:auto}
+.folio .leaf h2,.folio .leaf h3 {font:clamp(12px,2vw,18px)/1.6 pixel;color:#702335;text-shadow:none;margin:0}
+.folio .leaf p,.folio .leaf div,.folio .leaf small{color:#4f2930;margin:0}
+.folio .leaf strong {color:#254757;font:24px pixel;margin-top:10px}
+.folio .leaf small {font-size:.9em}
+.folio .leaf h3 {border-bottom:2px solid #bf8547;padding-bottom:12px}
+.folio .cover {background:linear-gradient(90deg,#e9b973,#fff0c3 22%,#f5daa0 88%,#a56247)}
+.folio .seal{height:126px;width:126px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 42 42' shape-rendering='crispEdges'%3E%3Cpath fill='%23935432' d='M19 0h4v4h5v4h5v6h3v20h-3v3h-24v-3h-3v-20h3v-6h5v-4h5z'/%3E%3Cpath fill='%23203452' d='M19 5h4v3h5v4h3v18h-20v-18h3v-4h5z'/%3E%3Cpath fill='%23ffcc59' d='M20 8h2v5h2v2h4v2h-4v2h-2v4h-2v-4h-2v-2h-4v-2h4v-2h2z'/%3E%3Cpath fill='%2373243b' d='M3 25h36v13h-12v2h-12v-2h-12z'/%3E%3Cpath fill='%23ffedb0' d='M5 23h10v2h5v11h-5v-2h-10zM37 23h-10v2h-5v11h5v-2h10z'/%3E%3C/svg%3E")}
+.folio .record .seal{display:none}
+.folio .vine {width:55%;height:6px;border-block:2px solid #aa693d}
+#resolveBook footer{display:flex;align-items:center;justify-content:center;gap:8px;color:#ffdd90;padding-top:12px;font:18px body}
+#resolveBook footer button{font:18px body;padding:6px 12px;min-height:40px}
+@media(max-width:680px){
+  .folio .cover{display:none}
+  .folio .record .seal{display:block;width:72px;height:72px}
+  #resolveBook footer button{font-size:16px;padding:4px 7px}
+  #resolveBook footer{gap:5px;font-size:15px}
+}
+@media(max-height:530px){.folio .leaf{height:calc(90dvh - 87px);gap:7px;padding:17px}.folio .seal{height:50px}}
 #eve, #eve canvas { position:absolute; inset:0; width:100%; height:100%; overflow:hidden; touch-action:none; user-select:none }
 #eve header { position:absolute; top:max(12px,env(safe-area-inset-top)); left:12px; right:12px; display:flex; justify-content:space-between; align-items:center; z-index:2; pointer-events:none }
 #eve button, #eve b, #hint:not(:empty) { background:#211d34; border:2px solid #f3be6b; box-shadow:0 0 0 2px #1e1524,0 4px #1b1224aa; color:#ffedbc; pointer-events:auto }

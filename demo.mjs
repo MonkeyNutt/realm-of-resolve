@@ -30,12 +30,13 @@ const boss=/^#boss([0-5])$/.exec(location.hash);
 import {fill,claim} from "./rules.js";
 import * as M from "./monthly.mjs";
 import * as W from "./weekly.mjs";
+const archive=new URLSearchParams(location.search).get("archive");
 const activity=new URLSearchParams(location.search).get("activity");
 const monthly=new URLSearchParams(location.search).get("monthly");
 const weekly=new URLSearchParams(location.search).get("weekly")==="1";
 const dailyMode=new URLSearchParams(location.search).get("daily");
 const daily=dailyMode==="1"||dailyMode==="draw";
-const slot=globalThis.demoSlot=activity?"preview.activity."+activity:monthly?"preview.monthly."+monthly:weekly?"preview.weekly":dailyMode==="draw"?"preview.sample":daily?"preview.daily":guideMode?"awakening.guide."+guideMode:restoration?"awakening.restore."+restoration:light?"awakening.light."+light:steps?"awakening.steps":awakening?"awakening.preview":styling==="new"?"look.new":styling==="edit"?"look.edit":valley?"river.guest":duel?"duel."+duel:demo?"chapter."+story:guild?"guild."+guest:globalThis.localHouse?"house."+localHouse.id:boss?"phase3.boss."+boss[1]:"realm.guest";
+const slot=globalThis.demoSlot=archive?"preview.library."+archive:activity?"preview.activity."+activity:monthly?"preview.monthly."+monthly:weekly?"preview.weekly":dailyMode==="draw"?"preview.sample":daily?"preview.daily":guideMode?"awakening.guide."+guideMode:restoration?"awakening.restore."+restoration:light?"awakening.light."+light:steps?"awakening.steps":awakening?"awakening.preview":styling==="new"?"look.new":styling==="edit"?"look.edit":valley?"river.guest":duel?"duel."+duel:demo?"chapter."+story:guild?"guild."+guest:globalThis.localHouse?"house."+localHouse.id:boss?"phase3.boss."+boss[1]:"realm.guest";
 export function seed(game){
  if(awakening||styling==="new")return;
  // Disposable sample of today's pool. Never change the persistent preview hero.
@@ -71,6 +72,16 @@ export function seed(game){
  if(styling==="edit")delete game.expression;
  const existing=JSON.parse(localStorage.getItem(slot)||"null");
  if(!duel&&existing&&(!boss||existing.game.run?.fight))return;
+ if(archive){
+   const n=archive==="full"?12:archive==="middle"?3:0;
+   game.total=n*28;
+   game.dailyLog.history={};
+   for(let i=1;i<=n*8;i++)game.dailyLog.history[new Date(Date.now()-i*M.day).toISOString().slice(0,10)]={completed:i%2?3:4};
+   for(let i=0;i<n;i++){
+     const t=M.templates[[0,6,4,7,8,10][i%6]];
+     M.state(game).history.push({...t,id:"example-"+i,original:{...t,...(i===2?{activity:"Run the woodland trails along the river before sunrise"}:{})},diff:i%4,completed:Date.now()-(i*22+2)*M.day,eligible:i%3!==1});
+   }
+ }
  if(activity){
    const t=Date.now(),finale=activity==="final",strength=activity==="strength"||finale;
    game.board=[4,0,1,3,8].map(i=>({...game.templates[i]}));
@@ -171,6 +182,12 @@ export function seed(game){
  localStorage.setItem(slot,JSON.stringify({game,rev:1}));
 }
 export async function enter(){
+ if(archive){
+   document.querySelector('[data-a="go town"]').click();
+   await new Promise(resolve=>setTimeout(resolve,90));
+   document.querySelector("#archiveDoor").click();
+   return;
+ }
  if(weekly||monthly){
    document.querySelector('[data-a="go board"]')?.click();
    await new Promise(resolve=>setTimeout(resolve,60));

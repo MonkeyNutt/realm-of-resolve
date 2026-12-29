@@ -1,3 +1,4 @@
+import {archiveFront} from "./archive-art.mjs";
 import {restore} from "./atlas.mjs";
 import {hues,patterns} from "./workshop.mjs";
 // Native pixel terrain, generated once per location from a fixed seed.
@@ -158,14 +159,14 @@ export function scenery(places,room,workshop,heads=[],home,built=[],season=0) {
   }
   r(-512,-512,1024,1024,"#749742");
   for(let j=0;j<25000;j++)r(rnd(1024)-512,rnd(1024)-512,3,2,["#60883e","#95ad4e","#537943"][rnd(3)]);
-  for(let y=-381;y<267;y+=6)for(let x=-146;x<146;x+=10){
+  for(let y=-381;y<381;y+=6)for(let x=-146;x<146;x+=10){
     if(Math.abs(x)>37+rnd(7)&& (Math.abs(x)>96 || Math.abs((y+500)%128-64)>26))continue;
     r(x,y,10,6,"#ba855d");r(x,y,9,5,["#dba56c","#dba876","#c99562","#e4b57b"][rnd(4)]);
     r(x,y,8,1,"#f2ca8a");
     if(rnd(3)===0)r(x+1+rnd(5),y+2,2,1,"#c98c58");
   }
   for(let y=-430;y<490;y+=27)for(let x=-490;x<510;x+=28)
-    if(Math.abs(x)>165||y>296||y< -400)tree(x+rnd(11),y+rnd(10));
+    if(Math.abs(x)>165||y>418||y< -400)tree(x+rnd(11),y+rnd(10));
   for(let j=-3;j<=3;j++){
     const x=j*25,y=-448+Math.abs(j)*13;
     r(x-13,y,26,56,"#47405d");r(x-10,y,20,51,"#998da0");r(x-3,y+9,6,11,ink);
@@ -182,7 +183,7 @@ export function scenery(places,room,workshop,heads=[],home,built=[],season=0) {
     if(p.id===4&&decor("lamp")){
       lamp(x+20,y+20);r(x+17,y-7,7,8,decor("lamp"));
     }
-    house(x,y,p.id);
+    if(p.archive)archiveFront(c,x,y);else house(x,y,p.id);
     if(p.id===4&&home){
       r(x-18,y-46,37,2,ink);
       for(const j of [-14,14])r(x+j,y-44,2,8,ink);

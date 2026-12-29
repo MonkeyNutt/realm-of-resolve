@@ -96,7 +96,30 @@ try{
     }
     mark("First Steps");
   }
-  if(process.argv.includes("--quest-final")){
+  if(process.argv.includes("--archive")){
+    const next=()=>click("#resolveBook footer button:nth-of-type(2)");
+    const act=async name=>{await js(`Array.from(document.querySelectorAll(".sign")).find(b=>b.textContent===${JSON.stringify(name)}).click()`);await wait(1250)};
+    const saved=()=>js("JSON.parse(localStorage.getItem(demoSlot)).game");
+    await size(390,844);await visit("?archive=full");await wait(4900);await shot("archive");
+    const before=await saved();
+    await act("Read book");await ready("#resolveBook");await shot("book");
+    await click("#resolveBook footer button:nth-of-type(2)");await wait(350);await shot("entry");
+    await size(320,568);await next();await next();await wait(300);
+    assert(await js("document.querySelector('.record').scrollWidth<=document.querySelector('.record').clientWidth+1"));
+    await click("#resolveBook footer button:last-child");await act("Archivist");
+    assert(await js("document.querySelector('#hint').textContent.length>0"));
+    await click("#leave");await wait(300);await shot("outside");
+    await size(1200,820);await click("#archiveDoor");await wait(600);await shot("archive-wide");
+    await act("Read book");await wait(350);await shot("book-wide");
+    assert.deepEqual((await saved()).monthly,before.monthly);
+    await size(390,844);
+    for(const mode of ["middle","first"]){
+      await visit("?archive="+mode);await wait(4900);await shot("archive-"+mode);
+      await act("Read book");await next();await wait(300);
+      if(mode==="first")assert((await js("document.querySelector('.record').innerText")).includes("Your first"));
+    }
+    console.log("PASS archive interactions, exit, reentry and monthly save");
+  }else if(process.argv.includes("--quest-final")){
     const saved=()=>js("JSON.parse(localStorage.getItem(demoSlot)).game");
     const fits=async()=>assert(await js("document.querySelector('.inside').scrollWidth<=document.querySelector('.inside').clientWidth+1"));
     await size(390,844);await visit("?activity=final");await ready(".dailyPrize");await fits();

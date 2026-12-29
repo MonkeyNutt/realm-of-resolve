@@ -33,7 +33,7 @@ const test=async()=>{
    window.frameElement.width=width;
    await advance();
    const rects=Array.from(document.querySelectorAll(".post"),b=>b.getBoundingClientRect());
-   if(rects.length!==11)throw Error("missing sign");
+   if(rects.length!==12)throw Error("missing sign");
    rects.forEach((a,i)=>rects.slice(i+1).forEach(b=>{
      if(a.left<b.right&&a.right>b.left&&a.top<b.bottom+15&&a.bottom+15>b.top)
        throw Error("overlapping posts at "+width);
