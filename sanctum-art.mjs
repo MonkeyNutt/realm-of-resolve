@@ -74,13 +74,13 @@ export function keeper(c,t){
   line(0,-60,-5,-50,sun);line(0,-60,5,-50,sun);
   star(0,-53,3,gold);star(0,-20,4,sun);glow(0,-20,11,"#ffc54988");
 }
-export function scales(c,t){
+export function scales(c,t,wins=0){
   const {r,line,oval,glow,star}=pen(c);
   glow(0,-36,50,"#ffb95163");
   for(let i=0;i<3;i++)r(-14+i*3,-4-i*3,29-i*6,3,i===1?steel:gold);
   r(-3,-49,7,39,stone);r(-2,-49,3,39,sun);
   for(const s of [-1,1]){
-    const y=-43+s*(3+sin(t)*2);
+    const y=-43+s*(3+sin(t)*2)*(1-wins/42);
     line(0,-44,s*28,y,gold,3);line(0,-44,s*28,y,sun);
     for(const k of [-1,1])line(s*28,y,s*28+9*k,y+19,gold);
     oval(s*28,y+20,11,3,gold);oval(s*28,y+19,11,2,sun);
@@ -270,9 +270,9 @@ export function build(){
   bridge({x:0,y:13},90);c.restore();
   return layer;
 }
-export function living(c,t){
+export function living(c,t,victories=[]){
   const {r,oval,line,star,glow}=pen(c);
-  scales(c,t);
+  scales(c,t,victories.length);
   c.save();c.translate(64,22+round(2*sin(t*2)));c.scale(.55,.55);keeper(c,t);c.restore();
   for(const {id,x,y,color} of islands){
     c.save();c.translate(x*16,y*16);
@@ -293,6 +293,11 @@ export function living(c,t){
       if(t%6<.42){line(42,-92,25,-72,color,2);line(25,-72,38,-72,color,2);line(38,-72,16,-48,color,2)}
     }
     if(id===5)for(let j=0;j<6;j++)line(j*16-48,-65+sin(t+j)*7,j*16-32,-65+sin(t+j+1)*7,color);
+    for(const v of victories)if(v.stat===id){
+      const u=v.rank*7-17;
+      glow(u,-5,8,color);star(u,-5,2,v.unassisted?sun:color);
+      star(u,-12-(t*9+v.rank*11)%28,1,color);
+    }
     glow(0,-8,24,color+"55");c.restore();
   }
 }

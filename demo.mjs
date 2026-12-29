@@ -73,7 +73,7 @@ export function seed(game){
  const existing=JSON.parse(localStorage.getItem(slot)||"null");
  if(!duel&&existing&&(!boss||existing.game.run?.fight))return;
  if(archive){
-   if(archive==="sanctum"){
+   if(["sanctum","blessing","favor"].includes(archive)){
      game.divineCalling={version:1,stage:"open"};
      game=S.upgrade(game);game.sanctuary.owned["0/0"]={count:1,discovered:Date.now()};game.sanctuary.equipped="0/0";
    }
@@ -81,6 +81,14 @@ export function seed(game){
      const t=Date.now()-(archive==="late"?34:7)*M.day;
      M.configure(game,0,{...M.templates[0],diff:1},t);
      for(let i=0;i<16;i++)M.record(game,{id:"sample-"+i,activity:"0|strength training",amount:1,kind:1,unit:"sessions"},Date.now()-20000+i);
+   }
+   if(["blessing","favor"].includes(archive)){
+     game.sanctumVisit={version:1,discovered:true,crossed:true};
+     for(let i=0;i<14;i++){
+       const t=M.templates[i],completed=Date.now()-M.day*(2+i*16);
+       M.state(game).history.push({...t,id:"preview-"+i,original:{...t},diff:i%4,completed,deadline:completed+M.day,eligible:true});
+     }
+     if(archive==="favor")game.monthly.usedPeriod=M.blessing(game,Date.now()).period;
    }
    const n=archive==="full"?12:archive==="middle"?3:0;
    game.total=n*28;

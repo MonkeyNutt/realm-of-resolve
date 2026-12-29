@@ -1176,3 +1176,36 @@ button:focus-visible {outline:3px solid #ffe396;outline-offset:-4px}
 #celestial .bridges {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:radial-gradient(ellipse,#86632a55,transparent 70%)}
 #eve #celestial .bridges button {font-size:clamp(14px,4vw,19px);padding:4px 0;margin:2px}
 #celestial .bridges button:last-child {grid-column:1/-1}
+
+#eve #celestial.monument {width:min(94vw,480px);padding:18px;color:#eeeafb;border-color:var(--accent);overflow-wrap:anywhere;overscroll-behavior:contain}
+#celestial.monument h2 {margin:4px;color:var(--accent)}
+#celestial.monument small,#celestial.monument strong {display:block;margin:6px auto}
+#celestial.monument small {color:#c8c8ec;font:17px/1.15 body}
+#celestial.monument p {font:19px/1.12 body}
+#celestial.monument .purse {display:block;white-space:pre-wrap;border-block:1px solid #88745c;padding:9px 0;color:#ffe39e;font:20px body}
+#celestial.monument .sockets {letter-spacing:6px;color:var(--accent);margin:10px}
+#celestial .omen {background:radial-gradient(ellipse closest-side,var(--accent),transparent);padding:6px}
+#eve #celestial .omen :is(canvas,img) {position:static;width:min(30vw,18dvh,144px);height:auto;filter:brightness(.05);image-rendering:pixelated}
+#eve #celestial .domains {display:grid;grid-template-columns:1fr 1fr}
+#eve #celestial.monument button {background:#2b3056;white-space:pre-line}
+#eve #celestial.monument .offering,#eve #celestial.monument .confirm {width:98%;border-color:var(--accent);background:#3c3655}
+#eve #celestial.monument .confirm {background:#664627}
+#eve #celestial.monument details {text-align:left;font:19px body;padding:8px;border:1px solid #5a557c;margin:8px auto}
+#celestial.monument summary {cursor:pointer;color:#ffdb8e;padding:5px}
+#celestial.monument details div {display:block;padding:3px}
+
+#eve #celestial.monument .confirm:focus-visible,#eve #celestial.monument button:focus-visible {outline:2px solid #ffe294}
+@media(max-width:500px),(max-height:660px){
+  #eve #celestial.monument {padding:10px}
+  #celestial.monument .purse {white-space:normal;font-size:17px;padding:5px 0}
+  #celestial.monument h2 {font-size:14px}
+  #celestial.monument small {font-size:15px;margin:4px 0}
+  #celestial.monument p {font-size:16px;margin:7px auto}
+  #celestial.monument .sockets {margin:4px 0}
+  #eve #celestial.monument button {font-size:16px;line-height:1.2;padding:6px}
+  #eve #celestial .omen :is(canvas,img) {width:min(25vw,14dvh)}
+  #eve #celestial.confirming .omen :is(canvas,img) {width:10dvh}
+  #celestial.confirming .sockets {display:none}
+}
+
+#eve #celestial.monument.confirming button {width:auto;margin:3px;padding-inline:7px}

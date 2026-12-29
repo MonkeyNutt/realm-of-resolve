@@ -1,0 +1,167 @@
+import {summary,quote,commit,guardians,ranks} from "./divine.mjs";
+import {islands,stops} from "./sanctum-art.mjs";
+import {objective} from "./resolve-book.mjs";
+import {now} from "./sanctuary/time.mjs";
+import {owner} from "./save.js";
+import {callingAudio} from "./audio.js";
+
+function store(g,save,patch){
+  const old={divine:g.divine,monthly:g.monthly};
+  Object.assign(g,patch);
+  try{save()}catch(e){Object.assign(g,old);throw e}
+}
+export function collect(g,save,hint){
+  if(owner)return;
+  try{
+    const n=commit(g,now(),null,patch=>store(g,save,patch));
+    if(n&&summary(g,now()).total<42){
+      hint("\u2726  +"+n+" Divine Favor \u00b7 Milestones honored at the Scales");
+      callingAudio("bell");
+    }
+  }catch{hint("Could not save Favor. Revisit the Sanctum to retry.")}
+}
+const art={0:"valthor",7:"thornmaw",13:"raikora",21:"malachar",26:"kronvek",35:"nihlyx",41:"equinox"};
+// Locked silhouettes only. Later roster phases replace the remaining cutouts with battle art.
+function silhouette(parent,id,still){
+  const box=document.createElement("div");
+  box.className="omen";parent.append(box);
+  const figure=document.createElement(art[id]?"img":"canvas");
+  if(art[id])figure.src="divine/"+art[id]+".png";
+  else{
+    figure.width=figure.height=88;
+    const c=figure.getContext("2d");
+    c.fillStyle="#080920";
+    const r=(x,y,w,h)=>c.fillRect(Math.round(x),Math.round(y),w,h);
+    const line=(x,y,a,b,w)=>{for(let i=0;i<=45;i++)r(x+(a-x)*i/45,y+(b-y)*i/45,w,w)};
+    for(let i=-9;i<=9;i++){
+      const w=Math.round(Math.sqrt(82-i*i));r(44-w,24+i,w*2,1);
+    }
+    for(let i=0;i<47;i++){
+      const w=Math.round(8+Math.max(0,9-i)+i*(id===12?.03:.25));
+      r(44-w,31+i,w*2,1);
+    }
+    for(const s of [-1,1]){
+      line(44+s*12,34,44+s*20,46,5);
+      if(id===6){
+        line(44+s*5,20,44+s*20,7,3);
+        for(let i=0;i<3;i++)line(44+s*(8+i*5),18-4*i,44+s*(8+i*5),9-4*i,2);
+      }else if(id===12){
+        for(let i=0;i<35;i++)r(42+i,30+Math.sin(i/6)*6+s*3,4,5);
+        line(44+s*17,49,44+s*35,29,2);
+      }else if(id===18){
+        for(let i=0;i<12;i++)line(44+s*13,36,44+s*(37-i),10+i*4,3);
+        line(44+s*6,21,44+s*13,9,4);
+      }else if(id===24){
+        r(44+s*18-9,33,18,32);line(44+s*18,68,44+s*9,59,3);
+      }else if(id===30){
+        line(43,22,44+s*14,6,5);line(44+s*14,6,44+s*25,17,3);
+        r(42+s*25,16,6,6);r(40+s*30,36,9,13);
+      }else if(id===36){
+        line(44+s*5,18,44+s*21,63,7);line(44+s*13,29,44+s*31,17,2);
+        line(44+s*30,18,44+s*15,57,3);
+      }else line(44+s*13,40,44+s*32,10+id%25,4);
+    }
+  }
+  box.append(figure);
+  if(!still)figure.animate([{transform:"translateY(3px)"},{transform:"translateY(-4px)"}],{duration:1800,iterations:Infinity,direction:"alternate",easing:"ease-in-out"});
+}
+export function monument(el,target,still,g,save,leave){
+  const dlg=document.createElement("dialog");
+  dlg.id="celestial";dlg.className="monument";el.append(dlg);
+  const stat=target.id;
+  dlg.style.setProperty("--accent",target.color||"#ffd888");
+  function add(tag,text,parent=dlg){
+    const node=document.createElement(tag);node.textContent=text;parent.append(node);return node;
+  }
+  function button(text,fn,parent=dlg){
+    const b=add("button",text,parent);b.onclick=fn;return b;
+  }
+  function fold(title){
+    const d=add("details","");add("summary",title,d);return d;
+  }
+  function close(dest){dlg.remove();leave(dest)}
+  dlg.oncancel=e=>{e.preventDefault();if(dlg.classList.contains("confirming"))draw();else close()};
+  dlg.onkeydown=e=>e.stopPropagation();
+  function draw(selection=null,error=""){
+    dlg.replaceChildren();dlg.scrollTop=0;
+    dlg.classList.toggle("confirming",!!selection);
+    const at=now(),s=summary(g,at),{ledger,eligible,available,favor,wins,total,cost}=s;
+    const {active,victories}=ledger;
+    const rank=wins[stat],matched=eligible.filter(q=>q.stat===stat);
+    add("small",stat==null?"DIVINE SANCTUM":target.stat+" \u00b7 "+rank+" / 6 seals");
+    add("h2",stat==null?"Celestial Scales":target.name);
+    if(error)add("p",error).role="alert";
+    add("b","Blessing  "+(available?"1 / 1":"0 / 1")+"     \u2726     Favor  "+favor).className="purse";
+    add("small","Resets "+s.reset+" at 00:00 \u00b7 "+ledger.zone);
+    if(active){
+      add("p","Reserved \u00b7 "+active.guardian+"\n"+active.accomplishment.name+" \u00b7 "+active.cost+" \u00b7 "+active.period);
+      const resume=button("Resume encounter",()=>{
+        draw();
+        const note=add("p","Your encounter is saved. Combat begins in a later phase. No further cost.");
+        note.scrollIntoView({block:"nearest"});
+        // Preview-only simulation is injected by the loopback server.
+      });
+      resume.className="resume";
+    }
+    if(stat==null){
+      add("p",total+" / 42 victories \u00b7 "+victories.filter(v=>v.unassisted).length+" unassisted");
+      const list=add("section","");list.className="domains";
+      for(const p of islands){
+        const count=eligible.filter(q=>q.stat===p.id).length;
+        button(p.name+"   "+wins[p.id]+"/6"+(count&&wins[p.id]<6?" \u00b7 "+count+" eligible":""),()=>close(p),list);
+      }
+      const goals=fold("Favor milestones");
+      goals.open=true;
+      for(const m of s.progress)add("div",m.label+" \u00b7 "+m.count+(m.next?" / "+m.next:" \u00b7 Complete"),goals);
+      add("small","One Favor per threshold. Spend at most one per month after your Blessing.",goals);
+      add("p","Mastery titles and cosmetics unlock through Guardian victories.",fold("Honors"));
+      if(!owner)add("small","Local hero \u00b7 Back up your progress before changing devices.");
+    }else{
+      const n=stat*6+rank;
+      add("div","\u25c6 ".repeat(rank)+"\u25c7 ".repeat(6-rank)).className="sockets";
+      if(rank<6){
+        silhouette(dlg,n,still);
+        add("strong",guardians[stat][rank]);
+        add("small",ranks[rank]+" \u00b7 Encounter "+(rank+1)+" of 6");
+      }
+      if(selection){
+        const q=matched.find(q=>q.id===selection.goal);
+        if(!q||cost!==selection.cost)return draw(null,"The offer changed. Choose again.");
+        add("p",q.name+"\n"+objective(q));
+        add("p","Spend 1 "+cost+" for "+s.period+"? This reserves the goal permanently. No exchange or expiry.");
+        const after=cost==="Blessing"&&s.extra&&favor>0&&total<41;
+        add("small",after?"After victory, 1 Favor start remains with a different goal.":"No further new starts this month.");
+        const confirm=button("Confirm battle",()=>{
+          confirm.disabled=true;
+          try{
+            if(owner)throw Error("Cloud confirmation requires the verified online service.");
+            commit(g,now(),selection,patch=>store(g,save,patch));draw();
+          }catch(e){draw(null,e.message)}
+        });
+        confirm.className="confirm";
+        button("Cancel",()=>draw()).focus({preventScroll:true});
+        return;
+      }
+      const blocked=rank===6?"Domain complete. No further cost.":owner?"Cloud confirmation requires the verified online service.":active?"Finish the reserved encounter before starting another.":!matched.length?"Complete an on-time "+target.stat+" Endeavor to qualify.":!cost?"No further starts this month.":null;
+      if(blocked)add("p",blocked);
+      else add("p","Choose an accomplishment \u00b7 1 "+cost);
+      for(const q of matched){
+        const label=q.name+" \u00b7 "+new Date(q.completed).toLocaleString("en-US",{timeZone:ledger.zone,dateStyle:"short",timeStyle:"short"})+"\n"+objective(q);
+        const b=button(label,()=>{
+          try{draw(quote(g,now(),stat,q.id))}catch(e){draw(null,e.message)}
+        });
+        b.disabled=!!blocked;b.className="offering";
+      }
+      const past=fold("Victories and seals");
+      for(const v of victories.filter(v=>v.stat===stat))add("p",v.guardian+(v.unassisted?" \u00b7 Unassisted":"")+"\n"+v.accomplishment.name,past);
+      if(!rank)add("p","No victories yet.",past);
+      add("small","Rematches unlock with combat. Equipment remains sealed.",past);
+      const inscription=fold("Inscription");
+      add("p",target.text,inscription);
+      for(const m of s.progress)add("div",m.label+" \u00b7 "+(m.next?m.count+" / "+m.next:"Complete"),inscription);
+      button("View Scales",()=>close(stops[7]));
+    }
+    button("Close",()=>close());
+  }
+  draw();dlg.showModal();
+}

@@ -1,6 +1,15 @@
 // Quest progress travels with the hero. Never add the balances of two saves.
 export function missingRecords(current,next){
   if(!current||!next?.name)return false;
+  if(current.divine){
+    const a=current.divine,b=next.divine;
+    if(!b||b.revision<a.revision||a.zone!==b.zone)return true;
+    for(const [list,key] of [["grants","id"],["debits","request"],["victories","request"]]){
+      if(a[list].some(item=>!b[list]?.some(r=>r[key]===item[key]&&
+        (list==="grants"||r.goal===item.goal&&r.period===item.period&&r.cost===item.cost))))return true;
+    }
+    if(a.active&&b.active?.request!==a.active.request&&!b.victories.some(v=>v.request===a.active.request))return true;
+  }
   const events=next.chronicle?.events||{};
   if(Object.keys(current.chronicle?.events||{}).some(id=>!Object.hasOwn(events,id)))return true;
   for(const key of ["weekly","monthly"]){

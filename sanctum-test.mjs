@@ -93,12 +93,12 @@ try{
   };
   await travel("Vaelis");await ready("#celestial canvas");await wait(400);await shot("keeper");
   await click("#celestial > button");
-  await travel("Life");await ready("#celestial");await click("#celestial > button");await wait(300);await shot("life");
+  await travel("Life");await ready("#celestial");await click("#celestial > button:last-child");await wait(300);await shot("life");
   await size(1100,760);await wait(300);await shot("island");
   for(const name of ["Fate","Order","Wisdom","Might","Tempest","Harmony","Scales"]){
     await travel(name);await ready("#celestial");
-    assert.equal(await js("document.querySelector('#celestial h2').textContent"),name);
-    await click("#celestial > button");await wait(200);await shot("isle-"+name);
+    assert.equal(await js("document.querySelector('#celestial h2').textContent"),name==="Scales"?"Celestial Scales":name);
+    await click("#celestial > button:last-child");await wait(200);await shot("isle-"+name);
   }
   await travel("Chronicle");await ready("#sanctum");
   await click("#sanctum");await ready("#passage");await wait(1900);

@@ -1,4 +1,5 @@
 import {records,readBook} from "./resolve-book.mjs";
+import {monument,collect} from "./monuments.mjs";
 import {ground,build,stops,sky as cosmos,living as celestial} from "./sanctum-art.mjs";
 import {cross,panel} from "./sanctum.mjs";
 import {checkpoint,legend,threshold} from "./calling.mjs";
@@ -72,6 +73,12 @@ export function mount(root,state,g,openPage,still,save,fx) {
   }
   function overview(target){
     clear();reading=true;lock=true;
+    if(target&&target!==stops[8]){
+      collect(g,save,hint);
+      return monument(el,target,still,g,save,dest=>{
+        reading=false;clear();if(dest)walk(dest,dest);
+      });
+    }
     panel(el,target,still,dest=>{
       reading=false;clear();
       if(dest==="replay")passage(true);
@@ -99,7 +106,7 @@ export function mount(root,state,g,openPage,still,save,fx) {
         {x:-4,y:4,name:"Bestiary",page:"bestiary"},{x:4,y:4,name:"Members",page:"lounge"});
     }
     if(room?.suite)targets=[{x:0,y:-1,name:room.action,page:room.page}];
-    if(room?.sanctum)targets=stops;
+    if(room?.sanctum){targets=stops;collect(g,save,hint)}
     for(const t of targets){
       const b=document.createElement("button");
       b.className=room?"sign":"sign post";b.textContent=!room&&t.id===4?g.home?.name||t.name:t.name;
@@ -299,7 +306,7 @@ export function mount(root,state,g,openPage,still,save,fx) {
       ctx.restore()}
     if(room?.sanctum){
       ctx.save();ctx.translate(-cx,-cy);
-      celestial(ctx,ms/1000);
+      celestial(ctx,ms/1000,g.divine?.victories);
       for(let j=0;j<8;j++){
         const age=(ms/800+j/8)%1;
         ctx.fillStyle=j%2?"#ffe49c":"#b1afff";

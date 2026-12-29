@@ -1,3 +1,4 @@
+import {summary} from "./divine.mjs";
 import * as W from "./weekly.mjs";
 import {gain,normalChest} from "./rules.js";
 
@@ -29,13 +30,7 @@ export function state(g){
   return g.monthly??={version:1,slots:[null,null],cooldowns:[0,0],windows:[null,null],history:[]};
 }
 export function blessing(g,time){
-  const parts=new Intl.DateTimeFormat("en-US",{timeZone:g.zone,year:"numeric",month:"numeric"}).formatToParts(time);
-  const get=k=>+parts.find(p=>p.type===k).value;
-  const year=get("year"),month=get("month");
-  const period=year+"-"+String(month).padStart(2,"0");
-  const reset=new Date(Date.UTC(year,month,1)).toLocaleDateString("en-US",{timeZone:"UTC",month:"long",day:"numeric",year:"numeric"});
-  return {reset,available:g.monthly?.usedPeriod!==period,period,
-    eligible:g.monthly?.history.filter(q=>q.eligible&&!q.redeemed)||[]};
+  return summary(g,time);
 }
 export const percent=q=>Math.max(25,100-5*q.overdue);
 export function payout(q){

@@ -1,3 +1,4 @@
+import {qualified} from "./divine.mjs";
 import {callingAudio} from "./audio.js";
 const [title,message,invitation,...lines]=[
   "A DIVINE CALLING",
@@ -14,9 +15,7 @@ const [title,message,invitation,...lines]=[
 ];
 
 export function witnessed(g){
-  return g.monthly?.history?.some(q=>q?.id&&q.eligible===true&&
-    Number.isFinite(q.completed)&&q.completed>0&&!q.overdue&&!q.abandoned&&
-    (q.deadline==null||q.completed<=q.deadline))??false;
+  return qualified(g,Date.now()).length>0;
 }
 export function checkpoint(g,save,stage,line=0){
   g.divineCalling={version:1,stage,line};

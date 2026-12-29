@@ -26,6 +26,18 @@ return http.createServer((req,res)=>{
   if(!/^((?:sanctuary|divine)\/)?[\w-]+\.(?:m?js|html|wav|woff2|png|css|webmanifest)$/.test(f)||!fs.existsSync(f))return res.writeHead(404).end();
   res.setHeader("Content-Security-Policy","connect-src 'self'");
   res.setHeader("Content-Type",({wav:"audio/wav",html:"text/html; charset=utf-8",js:"text/javascript",mjs:"text/javascript",css:"text/css",woff2:"font/woff2",png:"image/png"})[f.split(".").pop()]||"application/json");
+  if(f==="monuments.mjs")return res.end(fs.readFileSync(f,"utf8").replace(
+    "// Preview-only simulation is injected by the loopback server.",
+    `const finish=button("Test only - simulate victory",()=>{
+      if(g.divine.active?.request!==active.request)return;
+      const divine=structuredClone(g.divine);
+      divine.victories.push({...divine.active,status:"sealed",unassisted:true});
+      divine.active=null;divine.revision++;
+      const monthly=structuredClone(g.monthly);
+      for(const q of monthly.history)if(q.id===active.goal)q.sealed=active.request;
+      store(g,save,{divine,monthly});draw();
+    });
+    finish.className="simulate";finish.scrollIntoView({block:"nearest"});`));
   if(f==="valley.mjs")return res.end(fs.readFileSync(f,"utf8").replace("const climate=weather(g);","const climate=globalThis.riversideDemo||weather(g);"));
   if(f==="remote.js")return res.end(fs.readFileSync(f,"utf8").replace("async function remote(action,body){","async function remote(action,body){if(globalThis.demoTransport)return globalThis.demoTransport(action,structuredClone(body));"));
   if(f==="save.js")return res.end(fs.readFileSync(f,"utf8").replace('const owner = localStorage.getItem("owner")','const owner = globalThis.demoOwner').replace('const slot = "realm." + (owner || "guest");','const slot = globalThis.demoSlot || "realm.guest";'));
