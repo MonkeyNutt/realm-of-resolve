@@ -984,6 +984,21 @@ input[type="checkbox"] {
   #resolveBook footer{gap:5px;font-size:15px}
 }
 @media(max-height:530px){.folio .leaf{height:calc(90dvh - 87px);gap:7px;padding:17px}.folio .seal{height:50px}}
+#eve #leave[hidden] {display:none}
+#eve header:has(#leave[hidden])::before {content:"";width:58px}
+#eve #archivist {margin:auto;padding:0;border:0;background:transparent;color:#fff4d1;width:min(94vw,520px);max-width:96vw;max-height:94dvh;touch-action:auto;overflow:auto}
+#archivist::backdrop {background:#080d26cc}
+#archivist .sageFigure {background:radial-gradient(ellipse at bottom,#335dab99,transparent 70%);transform-origin:center bottom}
+#eve #archivist canvas {position:static;display:block;margin:auto;width:min(86vw,46dvh,384px);height:auto;image-rendering:pixelated}
+.sageText {background:linear-gradient(120deg,#20294a,#12162e);box-shadow:inset 0 0 0 3px #101025,inset 0 0 0 5px #635077;border:3px solid #f2c279;padding:20px;text-align:center}
+#archivist h2 {margin:0;color:#ffdc8d;font:clamp(13px,3.7vw,18px)/1.5 pixel}
+#archivist p {color:#f3f1ff;font:clamp(19px,5vw,24px)/1.24 body;margin:12px 0 16px}
+#eve #archivist button {font:12px pixel;padding:12px 16px;background:#284876}
+@media(max-height:500px) and (min-width:520px){
+  #eve #archivist[open] {display:flex;align-items:center;width:min(94vw,830px)}
+  #eve #archivist canvas {width:min(38vw,78dvh)}
+  .sageText{flex:1}
+}
 #eve, #eve canvas { position:absolute; inset:0; width:100%; height:100%; overflow:hidden; touch-action:none; user-select:none }
 #eve header { position:absolute; top:max(12px,env(safe-area-inset-top)); left:12px; right:12px; display:flex; justify-content:space-between; align-items:center; z-index:2; pointer-events:none }
 #eve button, #eve b, #hint:not(:empty) { background:#211d34; border:2px solid #f3be6b; box-shadow:0 0 0 2px #1e1524,0 4px #1b1224aa; color:#ffedbc; pointer-events:auto }

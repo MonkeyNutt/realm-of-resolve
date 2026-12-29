@@ -10,6 +10,9 @@ const play=async()=>{
    frame.width=320;frame.height=710;frame.src=location.href;
    document.body.replaceChildren(frame);return;
  }
+ // Drive walking frames on Chrome's virtual clock, including in the mobile iframe.
+ window.requestAnimationFrame=fn=>setTimeout(()=>fn(performance.now()),40);
+ window.cancelAnimationFrame=clearTimeout;
  const q=s=>document.querySelector(s);
  const wait=t=>new Promise(r=>setTimeout(r,t));
  const saved=()=>JSON.parse(localStorage.getItem("house.rowan")).game.home;
@@ -46,6 +49,8 @@ const play=async()=>{
  await click("social");await click("note:0");await click("note:1");await click("note:3");
  assert(q('[data-home="note:1"]').disabled,"daily limit");
  await click("close");await click("return");
+ for(let i=0;i<20&&!q('[data-home="chest"]');i++)await wait(80);
+ assert(q('[data-home="chest"]'),"walk home");
  await click("social");await click("share");assert(!saved().shared,"private");
  sessionStorage.done="1";location.reload();
 };

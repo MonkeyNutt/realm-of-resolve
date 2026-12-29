@@ -20,19 +20,20 @@ const flow=async enter=>{
      const frames=[...pending.values()];pending.clear();frames.forEach(fn=>fn(f*42));await Promise.resolve();
    }
  }
+ const leave=async()=>{document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}));await step()};
  const act=a=>step('[data-a="'+a+'"]');
  await import("./app.js");await enter();await step();
  if(location.search.includes("trainee")){
-   await step(".sign");await act("life trial");await act("back");await step("#leave");
+   await step(".sign");await act("life trial");await act("back");await leave();
    for(const i of [0,1]){
      await step("#guide");await act("life find "+i);await act("life talk");await act("back");
    }
    await step(2);await step(".sign");await act("life trial");
    if(!document.body.innerText.includes("E Wayfarer")||!JSON.parse(localStorage.getItem("guild.trainee")).game.gear.some(it=>it.name==="Wayfarer cape"))throw Error("promotion");
  }else{
-   await step(5);await step(1);await act("life loft");
+   await step(4);await step(".sign");await act("life loft");
    if(!document.body.innerText.includes("Council loft"))throw Error("loft");
-   await step("#leave");await step("#leave");await step("#guide");await act("life find 3");await act("life invite");
+   await leave();await leave();await step("#guide");await act("life find 3");await act("life invite");
    if(!document.body.innerText.includes("cottage"))throw Error("invitation");
  }
  document.title="PASS";

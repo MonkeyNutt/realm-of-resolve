@@ -61,9 +61,10 @@ const test=async()=>{
    document.querySelectorAll(".sign")[i].click();await advance();
    if(i===4){
      if(!q("#estate"))throw Error("residence");
-     q('[data-home="exit"]').click();await advance();continue;
+     document.dispatchEvent(new KeyboardEvent("keydown",{key:"ArrowDown",bubbles:true}));await advance();
+     window.dispatchEvent(new KeyboardEvent("keyup",{key:"ArrowDown"}));continue;
    }
-   if(q("#leave").textContent!=="Exit")throw Error("entry "+i);
+   if(!q("#leave").hidden||document.body.innerText.includes("Outside"))throw Error("entry "+i);
    q(".sign").click();await advance();
    if(!q(".panel"))throw Error("service "+i);
    if(!i){click("buy 0");await advance();if(save().gold>=250)throw Error("purchase")}
@@ -95,7 +96,8 @@ const test=async()=>{
      if(!save().workshop.finish||!save().workshop.owned.includes(5))throw Error("construction");
    }
    click("back");await advance();
-   q("#leave").click();await advance();
+   document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}));await advance();
+   if(!q("#archiveDoor"))throw Error("door "+i);
  }
  q("#guide").click();await advance();
  click("life find 0");await advance();

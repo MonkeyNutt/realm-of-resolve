@@ -187,9 +187,135 @@ export function living(c,ms,stage){
     const y=30-(i*17+Math.floor(ms/95))%115;
     r(Math.round(50*Math.sin(i*32+ms/1600)),y,1,2,light);
   }
-  c.save();c.translate(80,-25-bob);glow(c,0,0,26,"#57ecff73");
-  for(let i=0;i<16;i++)r(-5-(i>>2),i,11+2*(i>>2),1,i%3?"#43869c":"#78ceca");
-  r(-7,-11,15,13,"#a1f7df");r(-5,-9,11,9,"#293252");
-  r(-3,-6,2,3,light);r(2,-6,2,3,light);r(-5,-1,11,2,"#e2ffee");r(-3,0,7,5,"#81cbd3");
-  r(-9,-11,19,2,"#6ebccc");star(r,0,-13,light);r(-10,3,3,4,light);r(9,3,3,4,light);c.restore();
+  c.save();c.translate(80,-23-bob);glow(c,0,-4,29,"#4aabff80");
+  // Town sprite. The gold star, teal gem and crooked hat match the portrait.
+  for(let i=0;i<17;i++){
+    const w=6+(i>>2);
+    r(-w-1,i,2*w+3,2,ink);r(-w,i,2*w+1,1,"#2446a0");
+    r(1-w,i,2,1,"#579fff");r(w-2,i,2,1,"#142b64");
+  }
+  r(-10,15,21,2,gold);r(-1,6,2,10,brass);
+  r(-9,-10,19,15,ink);r(-8,-8,17,13,"#b2d3ef");r(-6,-8,13,8,"#bf7159");
+  for(const s of [-1,1]){
+    r(3*s-1,-6,3,3,ink);r(3*s,-6,1,2,"#90faff");r(4*s-2,-8,5,2,"#fffee9");
+    r(8*s-2,1,4,7,"#437ce6");
+  }
+  for(let i=0;i<13;i++){
+    const w=6-Math.floor(i/2);
+    r(-w,i-1,w*2+1,1,"#accde6");r(-w,i-1,w+1,1,"#fffdee");
+  }
+  r(-1,-4,3,3,"#ffbe83");r(-3,0,7,2,"#fffef4");
+  for(let i=13;i>=0;i--){
+    const x=Math.floor(i*i/25),w=8-(i>>1);
+    r(x-w-1,-11-i,2*w+3,2,ink);r(x-w,-11-i,2*w+1,1,"#3465be");
+    r(x-w,-11-i,2,1,"#6abcf7");
+  }
+  r(-12,-11,25,3,ink);r(-11,-11,23,2,"#528aea");r(-8,-13,17,2,gold);
+  star(r,0,-14,light);r(-1,-15,3,3,"#51dffa");
+  r(-12,-4,2,22,brass);star(r,-11,-5,"#86fff8");r(-12,4,4,3,"#efa778");c.restore();
+}
+
+// A separate native-pixel bust for the conversation view.
+function portrait(canvas){
+  const c=canvas.getContext("2d"),r=brush(c);
+  function poly(color,...pts){
+    const ys=pts.map(p=>p[1]);
+    for(let y=Math.min(...ys);y<Math.max(...ys);y++){
+      const edges=[];
+      pts.forEach(([x1,y1],i)=>{
+        const [x2,y2]=pts[(i+1)%pts.length];
+        if((y1>y)!==(y2>y))edges.push(Math.round(x1+(y-y1)*(x2-x1)/(y2-y1)));
+      });
+      edges.sort((a,b)=>a-b);
+      for(let i=0;i<edges.length;i+=2)r(edges[i],y,edges[i+1]-edges[i],1,color);
+    }
+  }
+  const blue="#254796",sky="#5088dc",navy="#142858",ice="#b6d8f3",white="#fffde9",shade="#6987b8";
+  glow(c,61,63,61,"#3cbfef90");
+  for(let i=0;i<42;i++)r(3+(i*47)%115,8+(i*i*7)%80,1,1,i%2?gold:ice);
+  for(const [x,y] of [[14,28],[107,65],[37,13],[88,23]])star(r,x,y,light);
+  // Mantle, raised collar and embroidered shoulders.
+  poly(ink,[0,116],[7,90],[35,74],[26,61],[94,61],[85,74],[112,88],[120,116]);
+  for(const s of [-1,1]){
+    c.save();c.translate(60,0);c.scale(s,1);
+    poly(blue,[0,116],[0,69],[23,72],[50,89],[58,116]);
+    poly(sky,[23,76],[50,89],[54,102],[46,93],[27,85]);
+    poly(navy,[12,116],[44,89],[37,105],[47,101],[43,116]);
+    poly(gold,[12,110],[32,84],[46,91],[31,87]);
+    poly(blue,[12,89],[33,64],[21,66],[5,77]);
+    poly(gold,[12,86],[31,64],[22,66],[29,62],[35,63]);
+    star(r,32,97,gold);r(31,96,3,3,light);
+    // Hair falls behind the cheeks.
+    poly(ink,[0,29],[22,33],[29,56],[27,68],[34,76],[23,74],[25,84],[0,87]);
+    poly(shade,[0,37],[22,41],[26,60],[23,71],[29,74],[11,79]);
+    poly(ice,[16,44],[23,44],[24,60],[21,66],[25,71],[14,72]);
+    poly(white,[20,49],[23,57],[19,66],[22,73],[15,68]);
+    c.restore();
+  }
+  poly("#864356",[39,39],[81,39],[78,60],[73,72],[60,79],[45,70],[41,59]);
+  poly("#d38768",[42,46],[77,46],[76,59],[71,70],[50,69],[43,59]);
+  for(const s of [-1,1]){
+    c.save();c.translate(60,0);c.scale(s,1);
+    // Deep eye sockets, luminous irises, laugh lines and brows.
+    r(4,52,12,7,"#8a4849");r(5,53,9,5,ink);r(6,54,6,3,"#51c4e7");
+    r(8,53,2,4,navy);r(6,53,2,2,white);
+    r(13,58,4,1,"#ffb784");r(7,60,7,1,"#9d5548");r(15,55,3,1,"#914247");
+    poly(ice,[2,53],[4,48],[13,45],[20,47],[15,52],[9,51]);
+    poly(white,[2,51],[5,47],[19,46],[15,49],[9,49]);
+    // Layered locks taper to a long, forked beard.
+    poly(ink,[-1,68],[16,60],[20,55],[21,74],[18,84],[21,87],[13,86],[11,99],[6,96],[1,113],[-2,112]);
+    poly(shade,[-1,68],[17,61],[19,58],[19,74],[15,82],[18,85],[10,82],[10,95],[5,90],[0,110],[-1,110]);
+    poly(ice,[0,72],[15,66],[18,60],[17,74],[12,81],[14,87],[7,82],[8,93],[3,90],[0,107]);
+    poly(white,[1,72],[8,71],[5,81],[3,79],[1,97],[-1,100]);
+    poly(white,[12,70],[16,64],[15,72],[11,79],[13,82],[8,79]);
+    c.restore();
+  }
+  r(54,68,13,4,"#823f40");r(57,71,7,1,"#eda97b");
+  poly("#e59b70",[59,52],[62,54],[65,64],[60,67],[55,64]);
+  r(58,61,5,3,"#ffd69b");
+  for(const s of [-1,1]){
+    c.save();c.translate(60,0);c.scale(s,1);
+    poly(ice,[0,67],[4,64],[12,65],[17,70],[21,68],[18,74],[11,74]);
+    poly(white,[0,67],[5,64],[12,66],[16,70],[20,69],[16,72],[11,71]);
+    c.restore();
+  }
+  // Folded pointed hat, wide brim and star brooch.
+  poly(ink,[28,41],[37,20],[53,5],[79,1],[96,8],[104,23],[84,15],[77,18],[91,42]);
+  poly(blue,[32,39],[39,21],[54,7],[78,3],[94,9],[100,19],[84,12],[74,17],[87,41]);
+  poly(sky,[33,35],[42,20],[56,8],[77,4],[90,9],[71,8],[52,17],[46,29]);
+  poly(navy,[44,34],[73,19],[55,22],[76,10],[88,13],[77,14],[74,19],[85,36]);
+  poly(brass,[32,33],[55,29],[84,31],[87,39],[31,41]);
+  poly(gold,[33,33],[55,29],[83,31],[84,34],[54,32],[33,36]);
+  poly(ink,[10,47],[29,37],[56,34],[87,36],[109,46],[104,50],[82,52],[72,47],[47,47],[32,52],[14,51]);
+  poly(blue,[14,47],[31,38],[57,36],[87,38],[104,47],[83,45],[58,43],[34,46],[23,49]);
+  poly(sky,[16,46],[32,38],[54,36],[80,37],[46,39]);
+  poly(gold,[12,47],[46,42],[74,42],[107,46],[103,48],[73,44],[46,44],[16,49]);
+  star(r,53,19,light);star(r,78,25,gold);
+  const gem=(x,y)=>{
+    poly(gold,[x,y-9],[x+7,y],[x,y+10],[x-7,y]);
+    poly("#167594",[x,y-6],[x+5,y],[x,y+7],[x-5,y]);
+    poly("#62efe8",[x,y-6],[x+4,y],[x-4,y],[x,y+6],[x-5,y]);
+    r(x-2,y-2,2,3,white);
+  };
+  gem(60,35);
+  r(13,72,7,44,ink);r(14,74,5,42,brass);r(15,75,1,41,gold);
+  for(const y of [76,81,103])r(12,y,9,2,gold);
+  glow(c,16,66,18,"#46fff5bb");gem(16,66);
+  for(let i=0;i<3;i++){r(11+i,91+4*i,11,4,"#944757");r(11+i,91+4*i,9,3,"#feb584")}
+}
+
+export function speak(root,line,still,close){
+  const dialog=document.createElement("dialog");
+  dialog.id="archivist";
+  dialog.setAttribute("aria-labelledby","sageName");
+  dialog.setAttribute("aria-describedby","sageLine");
+  dialog.innerHTML='<div class="sageFigure"><canvas width="120" height="116" aria-hidden="true"></canvas></div><div class="sageText"><h2 id="sageName">The Archivist</h2><p id="sageLine"></p><button autofocus>Continue</button></div>';
+  root.append(dialog);
+  dialog.querySelector("p").textContent=line;
+  portrait(dialog.querySelector("canvas"));
+  dialog.querySelector("button").onclick=()=>dialog.close();
+  dialog.onkeydown=e=>e.stopPropagation();
+  dialog.onclose=()=>{dialog.remove();close()};
+  dialog.showModal();
+  if(!still)dialog.querySelector(".sageFigure").animate([{opacity:0,transform:"scale(.88)"},{opacity:1,transform:"scale(1)"}],{duration:240,easing:"ease-out"});
 }

@@ -71,7 +71,7 @@ export function painter(el){
      for(const x of [22,241])torch(x,39,swatches[s[3]],t);
    }
    for(const x of [6,254])frame(x,50,4,168,oak);
-   frame(112,212,40,11,brass);box(129,218,6,6,shine);box(126,218,12,2,shine);
+   frame(112,212,40,11,brass);box(115,214,34,7,shine);for(let i=0;i<4;i++){box(126+i*2,215+i,4,2,dark);box(135-i*2,215+i,4,2,dark)}
  }
  function furniture(p,t,s){
    const x=px(p.x),y=py(p.y)+6,tint=hues[p.world]||swatches[s[8]];

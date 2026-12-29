@@ -13,7 +13,7 @@ export function enter(root,g,session,{save,go,leave,toast,still,network,decorate
  const on=(el,k,f)=>el.addEventListener(k,f,{signal:scope.signal});
  let h=own,guest=false,room=session.roomIndex||0,frame,editing=null,path=[],keys=new Set(),axis=[0,0],last=0;
  let p,pets=[],panel="",filter="",category="All",fav=false,friend="",check=0,pending=false;
- root.innerHTML=`<section id="estate"><header><button data-home="exit">Exit</button><b></b>${btn("rooms","Rooms")}</header>
+ root.innerHTML=`<section id="estate"><header><b></b>${btn("rooms","Rooms")}</header>
  <small id="subtitle"></small><div class="floor4"><canvas width="264" height="236" aria-label="Walkable residence"></canvas></div>
  <footer><div id="pad4"><i></i></div><div id="actions4"></div></footer><div id="drawer" hidden></div></section>`;
  const q=k=>root.querySelector(k),el=q("#estate"),view=q("canvas"),draw=painter(view),drawer=q("#drawer"),pad=q("#pad4");
@@ -97,6 +97,10 @@ export function enter(root,g,session,{save,go,leave,toast,still,network,decorate
    if(a?.id){a.play=performance.now()+1500;toast(petName(a.id));return}
    toast("Tap furniture or a companion to inspect it.");
  }
+ function toDoor(){
+   stop();
+   path=route(p,{x:5,y:7},open)||[];
+ }
  function walk(x,y){
    if(!H.inside(x,y))return;
    if(editing){
@@ -126,11 +130,11 @@ export function enter(root,g,session,{save,go,leave,toast,still,network,decorate
  function backHome(){guest=false;friend="";h=own;reset(session.roomIndex||0)}
  async function action(value){
    const [op,v,k]=value.split(":"),i=Number(v),a=h.pieces[i];
-   if(op==="exit")return guest?backHome():leave();
+
    if(op==="close")return close();
    if(op==="rooms")return show("Rooms",'<div class="benchGrid">'+list(H.rooms,(name,n)=>btn("room:"+n,n<h.unlocked?name:"Tier "+H.limits.findIndex(l=>l>n)+" · Locked",n>=h.unlocked))+"</div>");
    if(op==="room"&&i<h.unlocked)return reset(i);
-   if(op==="return")return backHome();
+   if(op==="return"){editing=null;close();return toDoor()}
    if(op==="social")return social();
    if(op==="use")return interact([...pieces(),...pets].filter(a=>Math.hypot(p.x-a.x,p.y-a.y)<1.65)[0]);
    if(guest){
@@ -184,13 +188,14 @@ export function enter(root,g,session,{save,go,leave,toast,still,network,decorate
    const b=view.getBoundingClientRect();
    const x=Math.round(((e.clientX-b.left)*264/b.width-px(0))/22),fy=((e.clientY-b.top)*236/b.height-py(0))/21;
    const y=Math.round(fy);
+   if(!editing&&Math.abs(x-5)<=1&&fy>=6.65&&fy<=7.8)return toDoor();
    if(!editing&&!blocked(x,y)&&fy>y&&blocked(x,y+1))return inspect(blocked(x,y+1));
    walk(x,y);
  });
  on(document,"keydown",e=>{
    if(e.key==="Escape"){
      e.stopImmediatePropagation();
-     if(!drawer.hidden||editing){editing=null;close()}else if(guest)backHome();else leave();
+     if(!drawer.hidden||editing){editing=null;close()}else toDoor();
      return;
    }
    if(!drawer.hidden)return;

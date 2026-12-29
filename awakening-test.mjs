@@ -107,8 +107,15 @@ try{
     await size(320,568);await next();await next();await wait(300);
     assert(await js("document.querySelector('.record').scrollWidth<=document.querySelector('.record').clientWidth+1"));
     await click("#resolveBook footer button:last-child");await act("Archivist");
-    assert(await js("document.querySelector('#hint').textContent.length>0"));
-    await click("#leave");await wait(300);await shot("outside");
+    await ready("#archivist");await wait(300);await shot("wizard");
+    for(const [w,h] of [[320,568],[844,390],[1200,820]]){
+      await size(w,h);await wait(180);
+      assert(await js("document.querySelector('#archivist').scrollHeight<=document.querySelector('#archivist').clientHeight+1"));
+    }
+    await shot("wizard-wide");await click("#archivist button");
+    await size(390,844);await wait(180);
+    await js("document.querySelector('#eve canvas').dispatchEvent(new PointerEvent('pointerdown',{clientX:innerWidth/2-50*innerWidth/191,clientY:innerHeight/2+99*innerWidth/191}))");
+    await ready("#archiveDoor");await wait(300);await shot("outside");
     await size(1200,820);await click("#archiveDoor");await wait(600);await shot("archive-wide");
     await act("Read book");await wait(350);await shot("book-wide");
     assert.deepEqual((await saved()).monthly,before.monthly);

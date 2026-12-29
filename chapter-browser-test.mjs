@@ -44,7 +44,7 @@ const flow=async enter=>{
    for(let i=0;i<3;i++){
      await act("book road "+i);verify();await act("book survey "+i);await act("back");
    }
-   await act("back");await act("back");await act("go town");await step(9);
+   await act("back");await act("back");await act("go town");await step(Array.from(document.querySelectorAll(".post")).findIndex(b=>b.textContent==="Forest Trail"));
    if(!document.body.innerText.includes("Western Forest Trail"))throw Error("road");
    await act("back");await step(5);await step();await step(".sign");await act("go chronicle");
    if(!document.body.innerText.includes("Chapter complete"))throw Error("history");
