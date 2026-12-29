@@ -1,17 +1,21 @@
 import {arena} from "./sentinel-art.mjs";
-import {start,options,intent,resolveTurn,settle,seal} from "./sentinel.mjs";
+import {recordTurn} from "./sentinel-record.mjs";
+import {options,intent,seal} from "./sentinel.mjs";
 import {now} from "./sanctuary/time.mjs";
 import {prefs,libraryMusic,sentinelSound} from "./audio.js";
 
-export function trial(el,g,save,still,request,leave){
+export function trial(el,g,save,still,request,leave,replay=null){
   const dlg=document.createElement("dialog");
   dlg.id="sentinel";
   dlg.setAttribute("aria-label","Valthor \u00b7 Trial of Strength");
   dlg.innerHTML='<div class="field"><canvas></canvas><div class="foe"></div><div class="banner"></div><div class="vitals"></div></div><section aria-live="polite"></section><div class="tools"></div>';
   el.append(dlg);
   const find=s=>dlg.querySelector(s),paint=arena(find("canvas")),panel=find("section"),tools=find(".tools");
-  const receipt=()=>g.divine.active?.request===request?g.divine.active:g.divine.victories.find(v=>v.request===request);
-  let b=receipt().battle||start(g,request),shown=b,mode="",event={},timer,frame,started=0,length=0,closed=false,paused=false;
+  const practice=g.divine.practice?.request===request;
+  const slot=practice?"practice":"active";
+  const receipt=()=>g.divine[slot]?.request===request?g.divine[slot]:g.divine.victories.find(v=>v.request===request);
+  if(practice||replay)dlg.dataset.kind=practice?"Free rematch":"Replay";
+  let b=replay==="intro"?{...receipt().battle,phase:"intro",assisted:false,scars:0,boss:receipt().battle.max,turn:0}:receipt().battle,shown=b,mode="",event={},timer,frame,started=0,length=0,closed=false,paused=false;
   let speed=prefs.divineSpeed||1,quiet=still||prefs.still||prefs.low;
   dlg.classList.toggle("quiet",quiet);
   function node(parent,tag,text,cls=""){
@@ -24,12 +28,12 @@ export function trial(el,g,save,still,request,leave){
     closed=true;clearTimeout(timer);cancelAnimationFrame(frame);dlg.remove();
     libraryMusic("sanctum");leave();
   }
-  function persist(next){
-    const d=g.divine;
-    if(d.active?.request!==request)return false;
-    const active={...d.active,battle:next};
-    const patch=next.phase==="victory"?settle(g,active,now()):{divine:{...d,active,revision:d.revision+1}};
-    try{save(patch);b=next;return true}
+  function persist(action){
+    if(replay)return false;
+    try{
+      const result=recordTurn(g,slot,request,b,action,now());
+      save(result.patch);b=result.b;event=result.event||{};return true;
+    }
     catch{
       clearTimeout(timer);panel.replaceChildren();
       node(panel,"p","Save unavailable. Your previous checkpoint is intact.");
@@ -85,7 +89,8 @@ export function trial(el,g,save,still,request,leave){
     skip(begin);later(speak);
   }
   function begin(){
-    if(persist({...b,phase:"turn"}))commands();
+    if(replay)return stop();
+    if(persist("begin"))commands();
   }
   function commands(tab="Main"){
     scene("turn");hud(b);
@@ -116,9 +121,8 @@ export function trial(el,g,save,still,request,leave){
   }
   function move(id){
     if(mode!=="turn"||paused)return;
-    const old=b,result=resolveTurn(b,id);
-    if(!persist(result.b))return;
-    event=result.event;
+    const old=b;
+    if(!persist(id))return;
     const e=event;
     scene("player",quiet?460:id==="titan"?3400:options(old).find(o=>o[0]===id)[5]?1350:720);
     title(id==="titan"?"Titan's Awakening":e.label);
@@ -154,7 +158,11 @@ export function trial(el,g,save,still,request,leave){
   }
   function victory(){
     scene("victory",quiet?650:2200);hud(b);libraryMusic("sentinel-silence");sentinelSound("ward");
-    title("Trial complete");
+    title(practice?"Rematch complete":"Trial complete");
+    if(practice){
+      later(()=>lines(receipt().newMastery?["You stood unshaken beneath the weight of heaven. I will remember it."]:["Your seal endures. The forge is always open to you."],reward,"victory"));
+      skip(reward);return;
+    }
     later(()=>lines(b.assisted?["You rose when all that remained was the will to continue.","There is no lesser form of victory. Take my seal."]:
       ["Unshaken. Even before the weight of heaven itself.","Take my seal, mortal. You have earned it twice over."],ceremony,"victory"));
     skip(ceremony);
@@ -168,6 +176,20 @@ export function trial(el,g,save,still,request,leave){
     scene("reward");
     const v=receipt();
     const img=node(panel,"img","","medal");img.src="divine/valthor-portrait.png";img.alt=seal;
+    if(replay||practice){
+      title(replay?seal:v.newMastery?"Mastery earned":"Rematch complete");
+      node(panel,"strong",v.newMastery?"Unshaken":"Valthor, the Gilded Sentinel");
+      if(v.newMastery)sentinelSound("seal");
+      node(panel,"p",replay?"Victory replay":"Your original seal remains. No additional XP, gold or equipment.");
+      button(panel,"Return to Might",()=>{
+        if(practice&&g.divine.practice?.request===request){
+          try{save({divine:{...g.divine,practice:null,revision:g.divine.revision+1}})}
+          catch{return node(panel,"p","Could not save. Try again.")}
+        }
+        stop();
+      });
+      return;
+    }
     title(seal);node(panel,"p","Valthor \u00b7 Sentinel of Might\n"+v.accomplishment.name);
     node(panel,"strong","+10 Adventurer XP \u00b7 +5 gold");
     node(panel,"p","Might 1 / 6 \u00b7 Divine Initiate"+(v.unassisted?"\nMastery \u00b7 Unshaken":"")+"\nDivine Ascension \u00b7 1 sealed entitlement");
@@ -181,6 +203,7 @@ export function trial(el,g,save,still,request,leave){
   }
   function resume(){
     paused=false;
+    if(replay&&b.phase==="intro")event={};
     if(b.phase==="intro")intro();
     else if(b.phase==="rise")rise();
     else if(b.phase==="victory")victory();
@@ -189,8 +212,8 @@ export function trial(el,g,save,still,request,leave){
   function pause(){
     if(paused)return resume();
     paused=true;scene("pause");libraryMusic("sentinel-silence");
-    title("Trial paused");node(panel,"p","Your last turn is saved. Return through the Scales or a monument.");
-    button(panel,"Continue",resume);button(panel,"Leave trial",stop);
+    title(replay?"Replay paused":"Trial paused");node(panel,"p",replay?"Playback does not change progress.":"Your last turn is saved. Return through the Scales or a monument.");
+    button(panel,"Continue",resume);button(panel,replay?"End replay":"Leave trial",stop);
   }
   button(tools,"Pause",pause);
   const rate=button(tools,speed+"\u00d7",()=>{

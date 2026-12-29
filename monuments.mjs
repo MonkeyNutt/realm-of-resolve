@@ -1,3 +1,4 @@
+import {journal,practice,recover} from "./sentinel-record.mjs";
 import {trial} from "./sentinel-ui.mjs";
 import {start,isValthor} from "./sentinel.mjs";
 import {summary,quote,commit,guardians,ranks} from "./divine.mjs";
@@ -85,9 +86,41 @@ export function monument(el,target,still,g,save,leave){
   function close(dest){dlg.remove();leave(dest)}
   dlg.oncancel=e=>{e.preventDefault();if(dlg.classList.contains("confirming"))draw();else close()};
   dlg.onkeydown=e=>e.stopPropagation();
-  function fight(id){
+  function fight(id,replay=null){
     dlg.remove();
-    trial(el,g,patch=>store(g,save,patch),still,id,()=>leave("might"));
+    trial(el,g,patch=>store(g,save,patch),still,id,()=>leave("might"),replay);
+  }
+  function restore(slot){
+    const d=g.divine,record=d[slot];
+    try{
+      const battle=recover(record);
+      store(g,save,{divine:{...d,[slot]:{...record,battle},revision:d.revision+1}});
+      fight(record.request);
+    }catch(e){draw(null,e.message)}
+  }
+  function rematches(v,ledger){
+    const card=add("section","");card.className="returnTrial";
+    const icon=add("img","",card);
+    icon.src="divine/valthor-portrait.png";icon.alt=v.seal;
+    add("strong","Valthor",card);
+    add("small",v.unassisted?"Mastered \u00b7 Unshaken":"Seal earned \u00b7 Mastery available",card);
+    if(ledger.practice){
+      const p=ledger.practice;
+      button(p.battle?.phase==="victory"?"Rematch result":"Resume rematch",()=>p.log?restore("practice"):fight(p.request),card).className="rematch";
+    }else{
+      add("small","Free rematch \u00b7 No XP, gold or items",card);
+      const label=add("label","Play introduction",card);
+      const intro=document.createElement("input");intro.type="checkbox";label.prepend(intro);
+      button("Free rematch",()=>{
+        try{
+          const patch=practice(g,intro.checked);
+          store(g,save,patch);fight(patch.divine.practice.request);
+        }catch(e){draw(null,e.message)}
+      },card).className="rematch";
+    }
+    const clips=add("div","",card);
+    button("Introduction",()=>fight(v.request,"intro"),clips).className="replayIntro";
+    button("Victory replay",()=>fight(v.request,"victory"),clips).className="replayWin";
   }
   function draw(selection=null,error=""){
     dlg.replaceChildren();dlg.scrollTop=0;
@@ -104,14 +137,21 @@ export function monument(el,target,still,g,save,leave){
     if(active){
       add("p","Reserved \u00b7 "+active.guardian+"\n"+active.accomplishment.name+" \u00b7 "+active.cost+" \u00b7 "+active.period);
       const resume=button("Resume encounter",()=>{
-        if(isValthor(active)&&!owner)return fight(active.request);
+        if(isValthor(active)&&!owner){
+          if(active.log&&!active.battle)return restore("active");
+          if(!active.battle)return draw(null,"This reservation needs its original checkpoint.");
+          return fight(active.request);
+        }
         draw();
         const note=add("p","Your encounter is saved. Combat begins in a later phase. No further cost.");
         note.scrollIntoView({block:"nearest"});
         // Preview-only simulation is injected by the loopback server.
       });
       resume.className="resume";
+      if(!owner&&active.log)button("Recover saved turn",()=>restore("active")).className="recover";
     }
+    const first=victories.find(v=>isValthor(v)&&v.seal&&v.battle);
+    if(!selection&&first&&(stat===0||stat==null&&ledger.practice))rematches(first,ledger);
     if(stat==null){
       add("p",total+" / 42 victories \u00b7 "+victories.filter(v=>v.unassisted).length+" unassisted");
       const list=add("section","");list.className="domains";
@@ -145,7 +185,7 @@ export function monument(el,target,still,g,save,leave){
           try{
             if(owner)throw Error("Cloud confirmation requires the verified online service.");
             const reserved=commit(g,now(),selection,patch=>{
-              if(isValthor(patch.divine.active))patch.divine.active.battle=start(g,selection.request);
+              if(isValthor(patch.divine.active))patch.divine.active=journal({...patch.divine.active,battle:start(g,selection.request)});
               store(g,save,patch);
             });
             if(isValthor(reserved))return fight(reserved.request);
@@ -167,13 +207,13 @@ export function monument(el,target,still,g,save,leave){
         b.disabled=!!blocked;b.className="offering";
       }
       if(stat===0&&victories.some(v=>v.seal&&isValthor(v))){
-        const seal=add("img","");seal.src="divine/valthor-portrait.png";seal.className="valSeal";seal.alt="Seal of the Gilded Sentinel";
+        if(first?.masteryDate)add("small","Unshaken since "+new Date(first.masteryDate).toLocaleDateString());
         add("small","Divine Ascension \u00b7 One sealed entitlement");
       }
       const past=fold("Victories and seals");
       for(const v of victories.filter(v=>v.stat===stat))add("p",v.guardian+(v.unassisted?" \u00b7 Unassisted":"")+"\n"+v.accomplishment.name,past);
       if(!rank)add("p","No victories yet.",past);
-      add("small","Rematches unlock with combat. Equipment remains sealed.",past);
+      add("small","Earn a seal to unlock free rematches. Equipment remains sealed.",past);
       const inscription=fold("Inscription");
       add("p",target.text,inscription);
       for(const m of s.progress)add("div",m.label+" \u00b7 "+(m.next?m.count+" / "+m.next:"Complete"),inscription);

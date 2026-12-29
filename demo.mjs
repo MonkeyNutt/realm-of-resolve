@@ -28,6 +28,25 @@ import * as X from "./expedition.mjs";
 import * as S from "./sanctuary/model.mjs";
 const boss=/^#boss([0-5])$/.exec(location.hash);
 import {fill,claim} from "./rules.js";
+import {quote,commit} from "./divine.mjs";
+import {start as trialStart} from "./sentinel.mjs";
+import {journal as trialJournal,recordTurn} from "./sentinel-record.mjs";
+const benchmark=["intervention","rematch"];
+function prepareTrial(game,scenario){
+  // Walk a real trial to the last safe turn in a previous calendar month.
+  const time=Date.now()-35*M.day,q=game.monthly.history[0];
+  q.completed=time-M.day;q.deadline=time;
+  const intent=quote(game,time,0,q.id,"local-benchmark");
+  commit(game,time,intent,patch=>Object.assign(game,patch));
+  game.divine.active=trialJournal({...game.divine.active,battle:trialStart(game,intent.request)});
+  for(let i=0;i<26&&game.divine.active;i++){
+    const b=game.divine.active.battle;
+    if(scenario==="intervention"&&b.turn===17)break;
+    const action=b.phase!=="turn"?"begin":!b.assisted?"brace":b.empowered===2?"titan":"attack";
+    Object.assign(game,recordTurn(game,"active",intent.request,b,action,time+i).patch);
+  }
+  game.divine.pending=null;
+}
 import * as M from "./monthly.mjs";
 import * as W from "./weekly.mjs";
 const archive=new URLSearchParams(location.search).get("archive");
@@ -73,7 +92,7 @@ export function seed(game){
  const existing=JSON.parse(localStorage.getItem(slot)||"null");
  if(!duel&&existing&&(!boss||existing.game.run?.fight))return;
  if(archive){
-   if(["sanctum","blessing","favor","valthor","sentinel"].includes(archive)){
+   if(["sanctum","blessing","favor","valthor","sentinel",...benchmark].includes(archive)){
      game.divineCalling={version:1,stage:"open"};
      game=S.upgrade(game);game.sanctuary.owned["0/0"]={count:1,discovered:Date.now()};game.sanctuary.equipped="0/0";
    }
@@ -82,12 +101,13 @@ export function seed(game){
      M.configure(game,0,{...M.templates[0],diff:1},t);
      for(let i=0;i<16;i++)M.record(game,{id:"sample-"+i,activity:"0|strength training",amount:1,kind:1,unit:"sessions"},Date.now()-20000+i);
    }
-   if(["blessing","favor","valthor","sentinel"].includes(archive)){
+   if(["blessing","favor","valthor","sentinel",...benchmark].includes(archive)){
      game.sanctumVisit={version:1,discovered:true,crossed:true};
      for(let i=0;i<14;i++){
        const t=M.templates[i],completed=Date.now()-M.day*(2+i*16);
        M.state(game).history.push({...t,id:"preview-"+i,original:{...t},diff:i%4,completed,deadline:completed+M.day,eligible:true});
      }
+     if(benchmark.includes(archive))prepareTrial(game,archive);
      if(archive==="favor")game.monthly.usedPeriod=M.blessing(game,Date.now()).period;
    }
    const n=archive==="full"?12:archive==="middle"?3:0;
@@ -204,7 +224,7 @@ export async function enter(){
    document.querySelector('[data-a="go town"]').click();
    await new Promise(resolve=>setTimeout(resolve,90));
    document.querySelector("#archiveDoor").click();
-   if(archive==="valthor"||archive==="sentinel"){
+   if(archive==="valthor"||archive==="sentinel"||benchmark.includes(archive)){
      const waitFor=async selector=>{
        for(let i=0;i<240;i++){
          const el=document.querySelector(selector);if(el)return el;

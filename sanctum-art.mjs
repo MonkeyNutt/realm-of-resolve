@@ -295,7 +295,13 @@ export function living(c,t,victories=[]){
     if(id===5)for(let j=0;j<6;j++)line(j*16-48,-65+sin(t+j)*7,j*16-32,-65+sin(t+j+1)*7,color);
     for(const v of victories)if(v.stat===id){
       const u=v.rank*7-17;
-      glow(u,-5,8,color);star(u,-5,2,v.unassisted?sun:color);
+      glow(u,-5,8,v.unassisted?gold:color);
+      if(v.unassisted){
+        for(const s of [-1,1]){
+          line(u,-9,u+3*s,-5,gold);line(u+3*s,-5,u,-2,gold);
+        }
+        star(u,-5,2,sun);
+      }else star(u,-5,1,color);
       star(u,-12-(t*9+v.rank*11)%28,1,color);
     }
     glow(0,-8,24,color+"55");c.restore();

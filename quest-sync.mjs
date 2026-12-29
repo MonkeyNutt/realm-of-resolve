@@ -8,6 +8,9 @@ export function missingRecords(current,next){
       if(a[list].some(item=>!b[list]?.some(r=>r[key]===item[key]&&
         (list==="grants"||r.goal===item.goal&&r.period===item.period&&r.cost===item.cost))))return true;
     }
+    if(a.victories.some(v=>v.unassisted&&!b.victories.some(w=>w.request===v.request&&w.unassisted)))return true;
+    if(a.active&&b.active?.request===a.active.request&&
+      (a.active.battle?.turn>b.active.battle?.turn||a.active.battle?.assisted&&!b.active.battle?.assisted))return true;
     if(a.active&&b.active?.request!==a.active.request&&!b.victories.some(v=>v.request===a.active.request))return true;
   }
   const events=next.chronicle?.events||{};

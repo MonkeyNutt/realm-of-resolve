@@ -51,3 +51,17 @@ Tuning lives in options and resolveTurn. Valthor has 19 times mean physical and 
 sentinel-art.mjs paints the arena, articulated cape and shield, player, companion and effects. The portrait is copied from the approved Phase 1 bake. sentinel-ui.mjs controls presentation, pause, skip and 1x/1.5x/2x timing. audio.js synthesizes the Might score and cues with existing preferences. App, book, monument, town and offline shell integrations stay on the feature branch.
 
 Run node sentinel-test.mjs, node sentinel-browser-test.mjs --shots and node sentinel-browser-test.mjs --smart --shots. Screenshots are optional. Use temporary Chrome profiles. Local testing only. Rematches and cross-device recovery are later work. For rollback revert the Phase 5 commit on the feature branch and retain separate copies of any preview saves. No SQL or live reset.
+
+## Phase 6 | Valthor rematches, mastery and recovery
+
+Run node preview.mjs 48253 in the checkout. Each of the following loopback preview URLs uses a separate, persistent guest save. Use a new browser profile to repeat a scenario from scratch.
+
+- http://127.0.0.1:48253/realm-of-resolve/?archive=intervention starts with the original Blessing reserved in a prior month. Resume encounter and use Brace against Final decree. Reload during the animation and choose Recover saved turn to see the same intervention. Play three empowered actions to finish. Reopen an interrupted reward with View victory.
+- http://127.0.0.1:48253/realm-of-resolve/?archive=rematch starts with the seal already earned. Use Free rematch to pursue Unshaken. Introduction and Victory replay are read-only. The optional introduction checkbox applies to a new rematch.
+- http://127.0.0.1:48253/realm-of-resolve/?archive=valthor starts at confirmation for a fresh first trial.
+
+demo.mjs creates both scenario histories with the real ledger and combat reducer. No host clock changes or special lethal button. The game never consumes a second opportunity for recovery. sentinel-record.mjs adds a version 1 journal (base state, original request ID and ordered actions) inside an encounter and persists it with each resolved turn. An existing Phase 5 save starts its journal at the first intact checkpoint it advances from. Rebuild uses the same battle rules and seed. Missing or incompatible evidence is not a reason to charge again, grant mastery or reroll. Keep the version 1 resolver available for these journals on future balance changes.
+
+divine.practice is separate from divine.active. A rematch result persists until acknowledged. Only the first unassisted victory adds masteryDate and Unshaken. Later victories preserve the original date, debit, XP, gold, entitlement and seal. A first mastery on rematch also stores masteryRequest. The original battle remains available for its cinematic. quest-sync.mjs guards against losing earned mastery or an active turn in an older snapshot. Browser checks use temporary local profiles. No live or cross-device service is exercised, and cloud settlement remains gated.
+
+Run node rematch-test.mjs and node rematch-browser-test.mjs --shots. Also run sentinel-test.mjs, divine-test.mjs, quest-sync-test.mjs, monthly-test.mjs, archive-test.mjs and combat-test.mjs with Node. The service worker includes the new journal module. No SQL migration or account reset. For rollback retain the Phase 6 guest snapshot separately and revert the feature commit before opening an older preview. Older clients do not know how to resume practice.

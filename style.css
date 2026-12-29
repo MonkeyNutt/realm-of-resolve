@@ -1258,3 +1258,12 @@ button:focus-visible {outline:3px solid #ffe396;outline-offset:-4px}
   #sentinel .moves {grid-template-columns:1fr 1fr}
   #sentinel .face {display:none}
 }
+
+#celestial .returnTrial {margin:12px auto;padding:12px 6px;border:2px solid #b68951;background:radial-gradient(ellipse at top,#72412566,#130f27);display:grid;justify-items:center;gap:4px}
+#celestial .returnTrial img {width:min(27vw,128px);border-radius:50%;background:#492f26;border:5px double #edbc6c;image-rendering:pixelated}
+#celestial .returnTrial strong {font:16px pixel;color:#ffdc93}
+#celestial .returnTrial label {display:flex;align-items:center;gap:6px;font:17px body;min-height:36px}
+#celestial .returnTrial input {width:20px;height:20px;accent-color:#cca856}
+#eve #celestial .returnTrial .rematch {width:92%;border-color:#ffe399;background:#65391e}
+#sentinel[data-kind] .field:after {content:"Free rematch";position:absolute;top:54px;left:3%;background:#170e29de;color:#ffcf74;font:16px body;padding:3px 8px}
+#sentinel[data-kind="Replay"] .field:after {content:"Replay"}

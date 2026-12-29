@@ -1,6 +1,6 @@
 const prefix = "resolve-" + self.registration.scope + "::";
-const version = prefix + "sentinel-1";
-const shell = ["./sentinel.mjs","./sentinel-ui.mjs","./sentinel-art.mjs","./divine/valthor-portrait.png","./divine.mjs","./monuments.mjs","./divine/valthor.png","./divine/thornmaw.png","./divine/raikora.png","./divine/malachar.png","./sanctum.mjs","./sanctum-art.mjs","./divine/equinox.png","./divine/nihlyx.png","./divine/kronvek.png","./calling.mjs","./resolve-book.mjs","./archive-art.mjs","./quest-sync.mjs","./activity.mjs","./monthly.mjs","./weekly.mjs","./weekly-ui.mjs","./reset.js","./remote.js","./config.js",
+const version = prefix + "sentinel-2";
+const shell = ["./sentinel-record.mjs","./sentinel.mjs","./sentinel-ui.mjs","./sentinel-art.mjs","./divine/valthor-portrait.png","./divine.mjs","./monuments.mjs","./divine/valthor.png","./divine/thornmaw.png","./divine/raikora.png","./divine/malachar.png","./sanctum.mjs","./sanctum-art.mjs","./divine/equinox.png","./divine/nihlyx.png","./divine/kronvek.png","./calling.mjs","./resolve-book.mjs","./archive-art.mjs","./quest-sync.mjs","./activity.mjs","./monthly.mjs","./weekly.mjs","./weekly-ui.mjs","./reset.js","./remote.js","./config.js",
   "./",
   "./index.html",
   "./guide-art.mjs","./guide-data.mjs","./guide.mjs","./echoes.mjs","./guide.css","./restoration.mjs","./restoration.css","./heirlooms.mjs","./guardian.mjs","./shrine.mjs","./shrine-ui.mjs","./shrine.css","./first-steps.mjs","./steps.css","./awakening.mjs","./awakening.css","./elowen.mjs","./first-light.mjs",

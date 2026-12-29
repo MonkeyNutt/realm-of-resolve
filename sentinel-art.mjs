@@ -113,17 +113,33 @@ export function arena(canvas){
     if(intro&&!quiet&&f<.62)for(let i=0;i<38;i++)line(i*13%99,115,i*13%99,100-i*7%74,"#ffb14088",2);
     if(hit&&f>.4&&f<.8)glow(53,64,55,"#ffeb9bc0");
     c.restore();
-    if(rising)r(0,0,w,h,"#09051ade");
-    const lift=round((rising||b.assisted?12:0)+(ult?18*a:0));
+    const ascent=rising&&!quiet?Math.min(1,Math.max(0,(f-.12)*1.45)):1;
+    if(rising){
+      r(0,0,w,h,"#07041af0");
+      for(let j=0;j<(quiet?10:50);j++){
+        const drift=(t*.23+j*.067)%1;
+        const u=px+sin(j*17+drift)*w*.46*(1-drift);
+        const v=h-drift*h;
+        r(u,v,2,j%5+1,j%2?gold:bright);
+      }
+    }
+    const lift=round((rising?ascent*h*.28:b.assisted?12+sin(t*3)*2:0)+(ult?18*a:0));
     const hx=round(px+(hit?a*18:enemy&&(event.dodged||event.reflected)?a*25:enemy&&event.hurt?-a*4:0)),hy=py-lift;
     oval(px,py,26,4,"#110921b0");
     if(enemy&&(event.reflected||event.dodged)){
       c.save();c.globalAlpha=.45;c.filter="brightness(0)";c.drawImage(player,px-25,hy-49,50,50);c.restore();
     }
     if(b.assisted||ult){
+      c.save();c.globalAlpha=ascent;
       glow(hx,hy-24,57,"#ffd345da");
       oval(hx,hy-46,17,4,gold);oval(hx,hy-46,15,3,ink);
-      for(let j=0;j<24;j++)star(hx+sin(j*9)*26,py-(j*7+t*32)%76,1,bright);
+      for(let j=0;j<24;j++)star(hx+sin(j*9)*26,hy+8-(j*7+t*32)%76,1,bright);
+      for(const s of [-1,1])for(let j=0;j<3;j++){
+        const u=hx+s*(19+j*5),v=hy-18+sin(t*3+j)*4;
+        line(u,v,u+s*7,v-19,gold);
+        star(u,v,2,bright);
+      }
+      c.restore();
     }
     if(ult){
       c.save();c.globalAlpha=.58;c.filter="sepia(1) brightness(2)";
@@ -131,8 +147,8 @@ export function arena(canvas){
     }
     hero(player,b.look,t*1000,!rising,0,0,hit?-a*1.4:null);
     c.drawImage(player,hx-25,hy-49,50,50);
-    if(rising&&f<.55){c.save();c.globalAlpha=.82;c.filter="brightness(3) sepia(1)";c.drawImage(player,hx-25,hy-49,50,50);c.restore()}
-    if(rising)for(const s of [-1,1])star(hx+s*4,hy-31,2,bright);
+    if(rising&&!quiet&&f<.55){c.save();c.globalAlpha=.82;c.filter="brightness(3) sepia(1)";c.drawImage(player,hx-25,hy-49,50,50);c.restore()}
+    if(rising&&ascent>.4)for(const s of [-1,1])star(hx+s*4,hy-31,2,bright);
     if(b.pet){
       drawPet(pet,b.pet,t*1000,{quiet});
       c.drawImage(pet,px-48,py-20-round((won?4:enemy?3*a:0)*Math.abs(sin(t*5))),23,23);
