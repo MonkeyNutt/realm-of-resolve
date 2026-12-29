@@ -1,5 +1,6 @@
 # Keep development guests, test harnesses and backend drafts out of Pages.
 exclude:
+  - guardian-review
   - preview.mjs
   - quest-preview.mjs
   - QUEST-OVERHAUL.md

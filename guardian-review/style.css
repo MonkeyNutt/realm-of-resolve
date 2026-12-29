@@ -1,0 +1,68 @@
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at top,#242042,#090a17 70%);min-height:100svh;color:#fff2d3;text-align:center;font:14px system-ui}
+main{width:min(1060px,96%);margin:auto;padding:3vh 0}
+h1{font:normal clamp(26px,4vw,48px) Georgia;margin:4px;letter-spacing:.03em}
+small{color:#e7c588;font-size:11px;letter-spacing:.21em}
+nav,footer,#strip{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin:16px 0}
+button,select,label{font:inherit;cursor:pointer;color:inherit}
+button,select{background:#171729;border:1px solid #524767;padding:9px 16px;border-radius:5px}
+button:hover,button[aria-pressed=true]{border-color:#ffda93;background:#382b32;color:#ffdc95}
+input{accent-color:#ffce79}
+#stage{display:grid;grid-template-columns:2fr 1fr;border:1px solid #836d53;background:#101121;overflow:auto}
+article{position:relative;isolation:isolate;overflow:hidden;display:grid;place-items:center;height:clamp(320px,49vh,550px);background:radial-gradient(ellipse at 50% 56%,color-mix(in srgb,var(--ink) 32%,#141532),#101127 69%,#08091b)}
+article:before{content:"";position:absolute;inset:0;background:radial-gradient(#fff9 1px,transparent 1.3px) 0 0/83px 73px,radial-gradient(var(--ink) .6px,transparent 1px) 19px 23px/47px 53px;opacity:.55;z-index:-2}
+.ring{position:absolute;height:81%;aspect-ratio:1;border-radius:50%;border:1px solid var(--ink);outline:4px double var(--ink);outline-offset:10px;opacity:.32;z-index:-1}
+.ring:after{content:"";position:absolute;inset:14.64%;border:1px solid var(--ink);transform:rotate(45deg)}
+.floor{position:absolute;bottom:5%;width:63%;height:10%;border:3px double var(--ink);border-radius:50%;background:#080920b0;box-shadow:0 5px #15132a,0 6px var(--ink);opacity:.56;z-index:-1}
+canvas,img{image-rendering:pixelated;display:block}
+.actor{width:min(95cqw,95cqh)}
+article{container-type:size}
+aside{display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(#171831,#0e0d1f);border-left:1px solid #53475b;padding:10px}
+aside img{width:min(95%,26vh,256px);margin-bottom:12px}
+h2{font:normal clamp(22px,3vw,38px) Georgia;margin:6px 0 0}
+p{color:#d0c8e7;margin:3px}
+b{color:var(--ink);font-weight:500}
+aside b{border-top:1px solid #51455a;padding-top:10px;margin-top:10px}
+#strip{display:grid;grid-template-columns:repeat(7,1fr)}
+#strip button{padding:4px 0;font-size:13px}
+#strip img{margin:auto;width:min(90%,9vh)}
+.sheet{grid-template-columns:repeat(auto-fit,minmax(245px,1fr))!important;align-items:end}
+.sheet article{height:285px}
+article span{position:absolute;bottom:3px;font-size:13px;background:#101021dc;padding:3px 8px}
+.sheet .actor{margin-bottom:18px;width:min(83cqw,83cqh)}
+.battle{display:block!important}
+.battle article{height:55vh}
+.battle .actor{position:absolute;right:5%;top:7%;width:min(78cqw,78cqh)}
+.battle .ring,.battle .floor{right:7%;width:min(73cqw,73cqh);height:auto;top:8%}
+.battle .floor{height:8%;top:77%}
+#player{position:absolute;bottom:5%;left:5%;width:min(32cqw,39cqh)}
+.battle span{top:4%;bottom:auto;left:3%;text-align:left;border-left:2px solid var(--ink);padding:8px}
+meter{display:block;width:100%}
+.mask img{filter:brightness(0)}
+.mask article{background:#c7c5dd}
+.mask .ring,.mask .floor,.mask article:before{display:none}
+.mask aside,.mask #strip img{background:#908da9}
+.mask aside{color:#101125}
+.mask aside p,.mask aside b{color:inherit}
+.study.zoom{grid-template-columns:minmax(var(--space),2fr) minmax(240px,1fr)!important}
+.battle.zoom .actor{top:50%;transform:translateY(-50%)}
+.sheet.zoom{grid-template-columns:repeat(auto-fit,minmax(var(--space),1fr))!important}
+@media(max-height:650px) and (max-width:650px){
+  header small{display:none}
+  main article{height:36svh}
+  main .battle article{height:47svh}
+}
+@media(max-width:650px){
+  #stage.study.zoom{grid-template-columns:minmax(var(--space),1fr)!important}
+  .battle #player{width:min(26cqw,33cqh);left:1%}
+}
+@media(max-width:650px){
+main{padding:8px 0}small{font-size:9px}nav,footer,#strip{gap:4px;margin:8px 0}
+button,select{font-size:12px;padding:9px 7px}footer{font-size:12px}
+#stage.study{grid-template-columns:1fr}article{height:41svh}
+aside{display:grid;grid-template-columns:28% 1fr;padding:4px}
+aside img{grid-row:1/5;width:min(100%,14svh);margin:auto}
+aside b{margin:0;border:0;padding:0;font-size:12px}
+h2,p{margin:0}#strip button{font-size:0}#strip img{width:100%}
+.battle .actor{top:18%}.battle .ring{top:21%}.battle .floor{top:calc(18% + min(70cqw,70cqh))}
+}
