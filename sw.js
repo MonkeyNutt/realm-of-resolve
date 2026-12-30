@@ -1,6 +1,6 @@
 const prefix = "resolve-" + self.registration.scope + "::";
-const version = prefix + "ascendant-1";
-const shell = ["./domains.mjs","./life.mjs","./honors.mjs","./patterns.mjs","./domain-art.mjs","./might.mjs","./might-art.mjs","./sentinel-record.mjs","./sentinel.mjs","./sentinel-ui.mjs","./sentinel-art.mjs","./divine.mjs","./monuments.mjs","./sanctum.mjs","./sanctum-art.mjs","./calling.mjs","./resolve-book.mjs","./archive-art.mjs","./quest-sync.mjs","./activity.mjs","./monthly.mjs","./weekly.mjs","./weekly-ui.mjs","./reset.js","./remote.js","./config.js",
+const version = prefix + "ascendant-sync-2";
+const shell = ["./guardian-outbox.mjs","./domains.mjs","./life.mjs","./honors.mjs","./patterns.mjs","./domain-art.mjs","./might.mjs","./might-art.mjs","./sentinel-record.mjs","./sentinel.mjs","./sentinel-ui.mjs","./sentinel-art.mjs","./divine.mjs","./monuments.mjs","./sanctum.mjs","./sanctum-art.mjs","./calling.mjs","./resolve-book.mjs","./archive-art.mjs","./quest-sync.mjs","./activity.mjs","./monthly.mjs","./weekly.mjs","./weekly-ui.mjs","./reset.js","./remote.js","./config.js",
   "./",
   "./index.html",
   "./guide-art.mjs","./guide-data.mjs","./guide.mjs","./echoes.mjs","./guide.css","./restoration.mjs","./restoration.css","./heirlooms.mjs","./guardian.mjs","./shrine.mjs","./shrine-ui.mjs","./shrine.css","./first-steps.mjs","./steps.css","./awakening.mjs","./awakening.css","./elowen.mjs","./first-light.mjs",

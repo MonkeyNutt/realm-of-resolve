@@ -25,7 +25,7 @@ export function transition(row,input,time=Date.now()){
   if(input.op==="start"){
     if(g.divine?.practice)throw Error("Finish rematch first");
     const o=input.offer;
-    if(o?.request!==input.id)throw Error("Invalid request");
+    if(!Number.isInteger(o?.stat)||o.stat<0||o.stat>6||o.request!==input.id)throw Error("Invalid request");
     commit(g,time,o,p=>{
       const a=p.divine.active;
       p.divine.active=journal({...a,battle:start(g,a.request,a.rank,a.stat)});
@@ -53,13 +53,15 @@ export function transition(row,input,time=Date.now()){
     else if(d.practice?.battle.phase==="victory"&&d.practice.request===input.request)d.practice=null;
     else throw Error("No pending ceremony");
     d.revision++;
+  }else if(input.op==="ending"&&g.divine?.endingPending){
+    g.divine.endingPending=false;g.divine.endingSeen=true;g.divine.revision++;
   }else if(input.op==="display"){
     const d=g.divine;
     const p=publicHonors({...d,display:input.display,aura:input.aura},true);
     d.display={title:p.title,seals:p.seals,background:p.background,border:p.border};
     d.aura=p.aura;d.revision++;
   }else throw Error("Unsupported operation");
-  award(g.divine);
+  if(g.divine)award(g.divine);
   if(new TextEncoder().encode(JSON.stringify(g)).length>1400000)throw Error("Save exceeds safe capacity");
   return {rev:row.rev+1,game:g,actions:[...row.actions,{id:input.id,body}]};
 }

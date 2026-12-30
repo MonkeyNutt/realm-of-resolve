@@ -8,7 +8,7 @@ import {summary,quote,commit,guardians,ranks} from "./divine.mjs";
 import {islands,stops} from "./sanctum-art.mjs";
 import {objective} from "./resolve-book.mjs";
 import {now} from "./sanctuary/time.mjs";
-import {owner} from "./save.js";
+import {owner,guardianSync,reserveTrial} from "./save.js";
 import {callingAudio} from "./audio.js";
 
 function store(g,save,patch){
@@ -17,7 +17,7 @@ function store(g,save,patch){
   try{save()}catch(e){Object.assign(g,old);throw e}
 }
 export function collect(g,save,hint){
-  if(owner)return;
+  if(owner&&!guardianSync)return;
   try{
     const n=commit(g,now(),null,patch=>store(g,save,patch));
     if(n&&summary(g,now()).total<42){
@@ -105,7 +105,7 @@ export function monument(el,target,still,g,save,leave){
     const d=g.divine,record=d[slot];
     try{
       const battle=recover(record);
-      store(g,save,{divine:{...d,[slot]:{...record,battle},revision:d.revision+1}});
+      store(g,save,{divine:{...d,[slot]:{...record,battle},revision:d.revision}});
       fight(record.request);
     }catch(e){draw(null,e.message)}
   }
@@ -149,7 +149,7 @@ export function monument(el,target,still,g,save,leave){
     if(active){
       add("p","Reserved \u00b7 "+active.guardian+"\n"+active.accomplishment.name+" \u00b7 "+active.cost+" \u00b7 "+active.period);
       const resume=button("Resume encounter",async()=>{
-        if(playable(active)&&!owner){
+        if(playable(active)&&(!owner||guardianSync)){
           try{await prepareArt(active.stat,active.rank)}catch(e){return draw(null,e.message)}
           if(!resume.isConnected)return;
           if(active.log&&!active.battle)return restore("active");
@@ -162,7 +162,7 @@ export function monument(el,target,still,g,save,leave){
         // Preview-only simulation is injected by the loopback server.
       });
       resume.className="resume";
-      if(!owner&&active.log)button("Recover saved turn",()=>restore("active")).className="recover";
+      if((!owner||guardianSync)&&active.log)button("Recover saved turn",()=>restore("active")).className="recover";
     }
     const won=victories.filter(v=>v.stat===(stat??ledger.practice?.stat)&&playable(v)&&v.seal&&v.battle);
     const first=ledger.practice?won.find(v=>v.request===ledger.practice.original):won.at(-1);
@@ -200,11 +200,11 @@ export function monument(el,target,still,g,save,leave){
         const confirm=button("Confirm battle",async()=>{
           confirm.disabled=true;
           try{
-            if(owner)throw Error("Cloud confirmation requires the verified online service.");
+            if(owner&&!guardianSync)throw Error("Cloud confirmation requires the verified online service.");
             confirm.textContent="Preparing arena...";
             await prepareArt(stat,rank);
             if(!confirm.isConnected||!dlg.open)return;
-            const reserved=commit(g,now(),selection,patch=>{
+            const reserved=owner?await reserveTrial(g,selection):commit(g,now(),selection,patch=>{
               if(playable(patch.divine.active))patch.divine.active=journal({...patch.divine.active,battle:start(g,selection.request,rank,stat)});
               store(g,save,patch);
             });
@@ -216,7 +216,7 @@ export function monument(el,target,still,g,save,leave){
         button("Cancel",()=>draw()).focus({preventScroll:true});
         return;
       }
-      const blocked=rank===6?"Domain complete. No further cost.":owner?"Cloud confirmation requires the verified online service.":active?"Finish the reserved encounter before starting another.":!matched.length?"Complete an on-time "+target.stat+" Endeavor to qualify.":!cost?"No further starts this month.":null;
+      const blocked=rank===6?"Domain complete. No further cost.":owner&&!guardianSync?"Cloud confirmation requires the verified online service.":active?"Finish the reserved encounter before starting another.":!matched.length?"Complete an on-time "+target.stat+" Endeavor to qualify.":!cost?"No further starts this month.":null;
       if(blocked)add("p",blocked);
       else add("p","Choose an accomplishment \u00b7 1 "+cost);
       for(const q of matched){

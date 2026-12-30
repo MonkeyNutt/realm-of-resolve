@@ -7,9 +7,9 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {setTimeout as wait} from "node:timers/promises";
 import assert from "node:assert/strict";
-export async function runBrowser(direct,run){
-const server=start(0,direct?"globalThis.testFlow=true;\nconst {monument}=await import(\"./monuments.mjs\"),{islands}=await import(\"./sanctum-art.mjs\");\nconst board=document.createElement(\"div\");board.id=\"eve\";document.body.append(board);\nconst hero=JSON.parse(localStorage.getItem(globalThis.demoSlot)).game;\nconst id=new URLSearchParams(location.search).get(\"archive\");\nconst {roster}=await import(\"./domains.mjs\");\nmonument(board,islands[roster.findIndex(row=>row.some(m=>m.id===id))],false,hero,()=>{},()=>{});":undefined);
-await once(server,"listening");
+export async function runBrowser(direct,run,isolated=null){
+const server=isolated||start(0,direct?"globalThis.testFlow=true;\nconst {monument}=await import(\"./monuments.mjs\"),{islands}=await import(\"./sanctum-art.mjs\");\nconst board=document.createElement(\"div\");board.id=\"eve\";document.body.append(board);\nconst hero=JSON.parse(localStorage.getItem(globalThis.demoSlot)).game;\nconst id=new URLSearchParams(location.search).get(\"archive\");\nconst {roster}=await import(\"./domains.mjs\");\nmonument(board,islands[roster.findIndex(row=>row.some(m=>m.id===id))],false,hero,()=>{},()=>{});":undefined);
+if(!server.listening)await once(server,"listening");
 const chrome=spawn(process.env.CHROME||"C:/Program Files/Google/Chrome/Application/chrome.exe",[
   "--no-first-run","--headless","--disable-gpu","--remote-debugging-pipe",
   "--user-data-dir="+mkdtempSync(join(tmpdir(),"awakening-")),"about:blank"
@@ -64,6 +64,16 @@ try{
   const errors=[];
   await send("Runtime.enable");
   chrome.stdio[4].on("data",s=>{if(s.includes("Runtime.exceptionThrown"))errors.push(s.slice(0,520))});
-  await run({assert,size,visit,send,click,ready,wait,js,shot,errors});
+  async function device(){
+    const prior=sessionId;
+    sessionId=undefined;
+    const {browserContextId}=await send("Target.createBrowserContext");
+    const {targetId}=await send("Target.createTarget",{url:"about:blank",browserContextId});
+    const next=(await send("Target.attachToTarget",{targetId,flatten:true})).sessionId;
+    sessionId=next;await send("Runtime.enable");
+    sessionId=prior;
+    return ()=>{sessionId=next};
+  }
+  await run({assert,size,visit,send,click,ready,wait,js,shot,errors,device});
 }finally{chrome.kill();server.closeAllConnections();server.close()}
 }

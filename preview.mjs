@@ -30,7 +30,7 @@ return http.createServer((req,res)=>{
   res.setHeader("Content-Security-Policy","connect-src 'self'");
   res.setHeader("Content-Type",({wav:"audio/wav",html:"text/html; charset=utf-8",js:"text/javascript",mjs:"text/javascript",css:"text/css",woff2:"font/woff2",png:"image/png"})[f.split(".").pop()]||"application/json");
   if(f==="monuments.mjs")return res.end(fs.readFileSync(f,"utf8")
-    .replace("if(playable(active)&&!owner)", "if(!simulated&&playable(active)&&!owner)")
+    .replace("if(playable(active)&&(!owner||guardianSync))", "if(!simulated&&playable(active)&&!owner)")
     .replace("if(playable(reserved))", "if(!simulated&&playable(reserved))")
     .replace("const stat=target.id;", "const stat=target.id,simulated=['blessing','favor'].includes(new URLSearchParams(location.search).get('archive'));")
     .replace(

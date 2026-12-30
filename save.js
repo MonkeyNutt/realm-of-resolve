@@ -1,6 +1,7 @@
 import {acknowledged,missingRecords} from "./quest-sync.mjs";
 import {now,resumeClock} from "./sanctuary/time.mjs";
-import {remote,copySyncKey} from "./remote.js";export {copySyncKey};
+import {changes} from "./guardian-outbox.mjs";
+import {remote,copySyncKey,guardianSync} from "./remote.js";export {copySyncKey,guardianSync};
 import { upgrade, showcase } from "./sanctuary/model.mjs";
 import {owned} from "./heirlooms.mjs";
 function prepare(key,record){
@@ -36,6 +37,7 @@ if(initial?.game && read().game.version!==3)localStorage.setItem(slot,JSON.strin
 export let game = initial?.game ? initial.game : null,
   status = owner ? "Connecting" : "Local guest",
   conflict = null;
+let commands=initial?.commands||[];
 let rev = initial?.rev || 0,
   dirty = !!initial?.dirty,
   busy = false,
@@ -52,7 +54,12 @@ export function store(g) {
   g.sanctuary.lastSeen=now();
   g.companion=showcase(g);
   if(owner&&(g.chronicle||g.weekly||g.monthly))g.questWrite=crypto.randomUUID();
-  persist(g,!!owner);
+  const prior=commands;
+  if(owner&&guardianSync){
+    const previous=read()?.game;
+    commands=commands.concat(changes(previous?.divine,g.divine,previous,g));
+  }
+  try{persist(g,!!owner)}catch(e){commands=prior;throw e}
   game = g;
   serial++;
   dirty = !!owner;
@@ -63,7 +70,7 @@ export function store(g) {
 }
 function persist(snapshot=game,pending=dirty,revision=rev) {
   const next=crypto.randomUUID();
-  localStorage.setItem(slot, JSON.stringify({rev:revision,dirty:pending,stamp:next,game:snapshot}));
+  localStorage.setItem(slot, JSON.stringify({rev:revision,dirty:pending,stamp:next,game:snapshot,...(pending&&commands.length?{commands}:{})}));
   stamp=next;
 }
 function differentGeneration(current,incoming){
@@ -74,6 +81,7 @@ export function choiceBlocked(local){
   if(!conflict)return true;
   const cloud=conflict.game;
   if(differentGeneration(game,cloud))return local;
+  if(local&&guardianSync&&cloud?.divine&&missingRecords(cloud,game))return true;
   const keep=local?game:cloud,discard=local?cloud:game;
   return !!discard && owned(discard) && !keep?.awakening?.claim?.id;
 }
@@ -100,9 +108,14 @@ export async function sync() {
     if (dirty) {
       const pending=read();
       if((pending?.stamp||"")!==stamp)return location.reload();
-      let data = await api("save", { game:pending.game, rev });
+      const sent=pending.commands||[];
+      let data = await api("save", { game:pending.game, rev,...(sent.length?{commands:sent}:{}) });
       if ((read()?.stamp||"") !== stamp) return;
-      persist(id===serial?pending.game:read().game,id!==serial,data.rev);
+      const current=id===serial?pending.game:read().game;
+      if(data.reward&&id===serial){Object.assign(current,data.reward);Object.assign(game,data.reward)}
+      const prior=commands;
+      commands=commands.slice(sent.length);
+      try{persist(current,id!==serial,data.rev)}catch(e){commands=prior;throw e}
       rev=data.rev;
       dirty=id!==serial;
     } else {
@@ -138,7 +151,7 @@ export async function sync() {
         // Only acknowledge the exact pending snapshot, never a sibling edit.
         const pending=read()?.game;
         if(acknowledged(pending,latest,rev)){
-          persist(pending,false,latest.rev);
+          commands=[];persist(pending,false,latest.rev);
           rev=latest.rev;dirty=false;status="Synced";
           return;
         }
@@ -152,6 +165,22 @@ export async function sync() {
     busy = false;
   }
   if (dirty && status === "Pending") void sync();
+}
+export async function reserveTrial(hero,offer){
+  if(!guardianSync||!owner||!navigator.onLine)throw Error("Connect to confirm this trial.");
+  if(dirty&&!busy)await sync();
+  if(dirty||busy||conflict||hero!==game||stamp!==read()?.stamp)throw Error("Finish syncing before starting a trial.");
+  const before=stamp;
+  busy=true;
+  try{
+    const result=await api("guardian_start",{offer,rev});
+    if(before!==stamp||read()?.stamp!==before)throw Error("Your save changed. Sync to resume the trial.");
+    if(result.game?.divine?.active?.request!==offer.request)throw Error("Reservation unavailable. Sync and retry.");
+    const next={...hero,divine:result.game.divine,monthly:result.game.monthly};
+    persist(next,false,result.rev);
+    Object.assign(hero,next);rev=result.rev;status="Synced";
+    return hero.divine.active;
+  }finally{busy=false}
 }
 export async function switchUser(action, user, password) {
   let data = await api(action, { user, password }),
@@ -176,6 +205,7 @@ export function resolve(local) {
     localStorage.setItem(slot+".before-conflict."+stamp,JSON.stringify(read()));
     selected = prepare(slot,conflict).game;
   }
+  if(!local)commands=[];
   persist(selected,local,conflict.rev);
   game=selected;
   rev=conflict.rev;
