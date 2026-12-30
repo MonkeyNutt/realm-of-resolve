@@ -79,9 +79,11 @@ const dailyMode=new URLSearchParams(location.search).get("daily");
 const daily=dailyMode==="1"||dailyMode==="draw";
 const target=new URLSearchParams(location.search).get("enemy");
 const duelId=/^(?:[0-9]|[1-6][0-9]|7[01])$/.test(target)?Number(target):null;
+const chestParams=new URLSearchParams(location.search);
+const dailyTier=["normal","uncommon","rare","epic","legendary","hatch"].indexOf(chestParams.get("chest"));
 const polish=new URLSearchParams(location.search).get("polish");
 const rebalance=new URLSearchParams(location.search).get("rebalance");
-const slot=globalThis.demoSlot=duelId!==null?"enemy.preview":polish?"preview.polish":rebalance?"rebalance."+rebalance:archive?"preview.library."+archive:activity?"preview.activity."+activity:monthly?"preview.monthly."+monthly:weekly?"preview.weekly":dailyMode==="draw"?"preview.sample":daily?"preview.daily":guideMode?"awakening.guide."+guideMode:restoration?"awakening.restore."+restoration:light?"awakening.light."+light:steps?"awakening.steps":awakening?"awakening.preview":styling==="new"?"look.new":styling==="edit"?"look.edit":valley?"river.guest":duel?"duel."+duel:demo?"chapter."+story:guild?"guild."+guest:globalThis.localHouse?"house."+localHouse.id:boss?"phase3.boss."+boss[1]:"realm.guest";
+const slot=globalThis.demoSlot=dailyTier>=0?'preview.chest.'+dailyTier+'.'+(chestParams.get('sample')||1):duelId!==null?"enemy.preview":polish?"preview.polish":rebalance?"rebalance."+rebalance:archive?"preview.library."+archive:activity?"preview.activity."+activity:monthly?"preview.monthly."+monthly:weekly?"preview.weekly":dailyMode==="draw"?"preview.sample":daily?"preview.daily":guideMode?"awakening.guide."+guideMode:restoration?"awakening.restore."+restoration:light?"awakening.light."+light:steps?"awakening.steps":awakening?"awakening.preview":styling==="new"?"look.new":styling==="edit"?"look.edit":valley?"river.guest":duel?"duel."+duel:demo?"chapter."+story:guild?"guild."+guest:globalThis.localHouse?"house."+localHouse.id:boss?"phase3.boss."+boss[1]:"realm.guest";
 export function seed(game){
  if(awakening||styling==="new")return;
  // Disposable sample of today's pool. Never change the persistent preview hero.
@@ -128,6 +130,17 @@ export function seed(game){
    localStorage.setItem(slot,JSON.stringify({game,rev:1}));return;
  }
  const existing=JSON.parse(localStorage.getItem(slot)||"null");
+ if(dailyTier>=0){
+   const rolls=[[0,.85,.95,.99,.999,0][dailyTier],.999];
+   globalThis.dailyPreviewRng=()=>rolls.shift()??Math.random();
+   if(!existing){
+     game=S.upgrade(game);game.won=3;
+     if(dailyTier===5){
+       game.sanctuary.serial=1;
+       game.sanctuary.slots[0]={uid:1,id:0,tier:0,origin:0,source:"boss",found:Date.now()-7200000,start:Date.now()-7200000,end:Date.now()-100,paid:0};
+     }
+   }
+ }
  if(polish&&!existing){
    game=S.upgrade(game);
    Object.assign(game,{hair:2,dye:4,herbs:8,energy:95,won:6,potions:6,ether:4});

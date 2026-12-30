@@ -24,6 +24,9 @@ check(game().sanctuary.equipped==="2/0","equipped");
 const backup=Object.keys(localStorage).find(k=>k.includes("pre-sanctuary"));
 check(JSON.parse(localStorage.getItem(backup)).game.eggs===12,"backup");
 const tap=async x=>{click(x);await new Promise(r=>setTimeout(r,45))};
+// Exercise the migration fixture independently of town walking (covered in daily-chest-browser-test).
+const shortcut=document.createElement("button");
+shortcut.dataset.a="go pets";a(".valley").append(shortcut);
 await tap("go pets");await tap("san view:0/0");await tap("san equip:0/0");
 check(game().sanctuary.equipped==="0/0","saved equip");
 await tap("back");await tap("go dungeons");

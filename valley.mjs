@@ -6,13 +6,13 @@ import {precipitation} from "./villagers.mjs";
 const tall={
  size:[941,1672],gate:[179,696,63,76],moon:[655,174,49],
  falls:[[557,461,24,55],[457,537,32,79]],
- lamps:[[62,727],[304,727],[621,655],[774,769],[687,1183],[819,1183],[886,1173],[748,1103]],
+ lamps:[[62,727],[304,727],[621,655],[774,769]],
  windows:[[462,397],[481,377],[497,400],[448,388],[517,391],[610,550],[765,495],[809,497],[911,569],[852,433]],
 };
 const wide={
  size:[1672,941],gate:[369,395,53,61],moon:[1102,83,40],
  falls:[[929,222,28,59],[820,296,44,81]],
- lamps:[[260,413],[481,413],[1109,371],[1253,468],[1203,720],[1328,720],[1396,720],[1264,649]],
+ lamps:[[260,413],[481,413],[1109,371],[1253,468]],
  windows:[[815,144],[841,117],[853,160],[782,158],[882,159],[914,178],[1207,305],[1341,241],[1376,240],[1539,289],[1580,301],[1498,164]],
 };
 const plates=new Map();
@@ -33,6 +33,40 @@ function light(c,x,y,r,color){
 function pixel(c,x,y,w,h,color){
  c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),w,h);
 }
+// The old shortcut was painted into both plates. Grow a hedge behind
+// the chest before applying the same seasonal light as the surrounding trees.
+function clearing(c,layout){
+ const [x,y]=layout===wide?[646,394]:[386,631];
+ let seed=317;
+ const rand=()=>((seed=seed*16807%2147483647)/2147483647);
+ function oval(cx,cy,w,h,color){
+   for(let i=-h;i<=h;i++){
+     const r=Math.round(w*Math.sqrt(1-(i/h)**2));
+     pixel(c,cx-r,cy+i,r*2+1,1,color);
+   }
+ }
+ const leaf=["#142039","#123744","#126047","#388337","#86ac32","#c6d839"];
+ function shrub(a,b,r){
+   for(let k=0;k<5;k++){
+     const radius=r-2-k*3;
+     oval(a,b-k*4,radius,radius,leaf[k]);
+     for(let j=0;j<radius*4;j++){
+       const angle=rand()*6.28,d=radius*rand();
+       pixel(c,a+Math.sin(angle)*d,b-k*4+Math.cos(angle)*d,3+Math.floor(rand()*4),3,leaf[rand()<.6?k+1:Math.max(0,k-1)]);
+     }
+   }
+ }
+ oval(x,y-57,75,58,leaf[0]);
+ for(const [a,b,r] of [[-15,-83,30],[34,-88,31],[0,-96,31],[-46,-66,30],[50,-62,29],[-58,-48,23],[0,-46,41],[-45,-27,26],[46,-23,26],[-47,-9,21],[49,-9,21]])
+   shrub(x+a,y+b,r);
+ oval(x,y-4,68,19,"#24623e");
+ oval(x,y-8,61,16,"#192031");
+ oval(x,y-10,59,14,"#595168");
+ for(let i=-2;i<=2;i++)pixel(c,x+i*22,y-9,3,12,"#282638");
+ oval(x,y-16,59,13,"#dfc399");
+ oval(x,y-17,54,11,"#908493");
+ oval(x,y-17,44,9,"#514253");
+}
 // Relight once per weather change. Preserve the artwork's outlines, including
 // the skyline, and collect coordinates for moving light on the water.
 let cache;
@@ -42,6 +76,7 @@ function grade(img,layout,{phase,season,sky},key){
  canvas.width=w;canvas.height=h;
  const c=canvas.getContext("2d");
  c.drawImage(img,0,0,w,h);
+ clearing(c,layout);
  const frame=c.getImageData(0,0,w,h),d=frame.data;
  const night=phase===3,twilight=phase===0||phase===2,water=[],stars=[];
  let seed=1039;

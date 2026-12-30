@@ -51,7 +51,7 @@ function pick(weights, rng) {
   if (index < 0) throw Error("Invalid roll");
   return index;
 }
-function egg(s, origin, source, rng, now) {
+export function egg(s, origin, source, rng, now) {
   const tier = pick(config.chances,rng);
   const id = 3*pick(config.origins[origin],rng) + Math.floor(rng()*3);
   return {uid:++s.serial,origin,source,tier,id,found:now};

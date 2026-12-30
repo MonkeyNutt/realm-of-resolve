@@ -1,6 +1,7 @@
 // Quest progress travels with the hero. Never add the balances of two saves.
 export function missingRecords(current,next){
   if(!current||!next?.name)return false;
+  if(current.chest&&(next.chest||"")<current.chest)return true;
   if(current.divine){
     const a=current.divine,b=next.divine;
     if(!b||b.revision<a.revision||a.zone!==b.zone)return true;

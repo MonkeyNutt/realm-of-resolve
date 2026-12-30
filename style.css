@@ -1340,3 +1340,43 @@ button:focus-visible {outline:3px solid #ffe396;outline-offset:-4px}
 :is(#stick,#pad3,#pad4).dpad button[data-dir="3"]{grid-area:2/1;--angle:270deg}
 :is(#stick,#pad3,#pad4).dpad button[data-dir].pushed{background:#93612e;box-shadow:inset 0 4px #62351e;border-color:#ffe3a5}
 @media(max-width:380px){#estate #actions4 button{padding-inline:3px;font-size:15px}}
+
+/* Daily Chest */
+.coffer{display:block;position:relative;aspect-ratio:1;filter:drop-shadow(0 0 7px var(--light,#ffc048))}
+.coffer .itemStamp{position:absolute;inset:0;margin:0;width:100%;height:100%;filter:none}
+.coffer svg:first-of-type{clip-path:inset(0 0 50%);transition:transform .24s}
+.coffer svg:last-child{clip-path:inset(50% 0 0)}
+.coffer i{position:absolute;inset:46% 18% 44%;background:var(--light,#613921)}
+.cracked .coffer svg:first-of-type{transform:translateY(-7%) rotate(-5deg)}
+.cracked .coffer i{top:39%;box-shadow:0 0 24px 8px var(--light)}
+.opened .coffer svg:first-of-type{transform:translateY(-17%) rotate(-9deg)}
+.opened .coffer i{top:31%}
+.valley .dailyBox:disabled,#dailyLoot .breakSeal:disabled{opacity:1;filter:none;cursor:default}
+.dailyBox .coffer{position:absolute;height:87%;left:46%;translate:-50% 0;bottom:1%}
+.dailyBox.opened .coffer{filter:brightness(.75)}
+.waiting .coffer{animation:cofferSway 6.5s infinite}
+@keyframes cofferSway{0%,87%,100%{transform:none}90%,96%{transform:rotate(4deg)}93%,98%{transform:rotate(-4deg);filter:drop-shadow(0 0 13px #fff581)}}
+#dailyLoot{margin:auto;padding:0;width:min(94vw,450px);max-height:96dvh;color:#fff6d2;background:#131529;border:3px solid var(--light);box-shadow:0 0 0 4px #160f19,0 0 32px #000}
+#dailyLoot::backdrop{background:#050614cc}
+.supplyScene{text-align:center;padding:clamp(10px,3vh,24px) 10px;background:linear-gradient(#29253f,transparent)}
+#dailyTitle{font-size:15px;margin:0 0 10px}
+.supplyRank{color:var(--light);font-size:13px;line-height:1.4}
+#dailyLoot .breakSeal{display:block;margin:32px auto 0;padding:0;width:min(50vw,25dvh,168px);background:radial-gradient(closest-side,color-mix(in srgb,var(--light) 40%,transparent),transparent);border:none;box-shadow:none;touch-action:manipulation}
+.breakSeal .coffer{width:100%}
+.supplyScene .tapCount{font-size:10px;line-height:1.6}
+.supplyScene ul{display:grid;grid-template-columns:repeat(3,1fr);padding:0;margin:12px auto;gap:5px}
+.supplyScene ul:empty,.collectSupply[hidden]{display:none}
+.supplyScene li{display:grid;justify-items:center;align-items:center;gap:4px;min-width:0;background:#0e1021;border:2px solid #48435c;padding:6px 2px;font:14px/1.1 system-ui;overflow-wrap:anywhere}
+.supplyScene ul:has(> :nth-child(2):last-child),.supplyScene ul:has(> :nth-child(4):last-child){grid-template-columns:repeat(2,1fr)}
+.supplyScene li strong{color:var(--light)}
+.supplyScene li span{--dx:0px;--dy:-14vh;animation:prizeArc .58s calc(var(--i)*.09s) backwards}
+.supplyScene li:nth-child(3n+1) span{--dx:min(30vw,140px)}
+.supplyScene li:nth-child(3n) span{--dx:max(-30vw,-140px)}
+.supplyScene li:nth-child(n+4) span{--dy:calc(-14vh - 109px)}
+.supplyScene ul:is(:has(> :nth-child(2):last-child),:has(> :nth-child(4):last-child)) li span{--dx:min(22vw,104px)}
+.supplyScene ul:is(:has(> :nth-child(2):last-child),:has(> :nth-child(4):last-child)) li:nth-child(even) span{--dx:max(-22vw,-104px)}
+.supplyScene ul:has(> :nth-child(4):last-child) li:nth-child(3) span{--dy:calc(-14vh - 109px)}
+.supplyScene li .itemStamp{width:clamp(30px,6vh,48px);height:auto;margin:0}
+@keyframes prizeArc{0%{transform:translate(var(--dx),var(--dy)) scale(.25);opacity:0}33%{transform:translate(calc(var(--dx)*.5),calc(var(--dy) - 38px))}72%,100%{transform:none}86%{transform:translateY(-10px)}}
+#dailyLoot.quiet *{animation:none;transition:none}
+@media(prefers-reduced-motion:reduce){.waiting .coffer,.supplyScene *{animation:none;transition:none}}

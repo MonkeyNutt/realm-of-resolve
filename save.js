@@ -81,6 +81,7 @@ export function choiceBlocked(local){
   if(!conflict)return true;
   const cloud=conflict.game;
   if(differentGeneration(game,cloud))return local;
+  if(local&&cloud?.chest&&(game?.chest||'')<cloud.chest)return true;
   if(local&&guardianSync&&cloud?.divine&&missingRecords(cloud,game))return true;
   const keep=local?game:cloud,discard=local?cloud:game;
   return !!discard && owned(discard) && !keep?.awakening?.claim?.id;
@@ -165,6 +166,46 @@ export async function sync() {
     busy = false;
   }
   if (dirty && status === "Pending") void sync();
+}
+// A signed-in claim uses the existing revision-checked save. Do not expose a
+// speculative reward or let an older tab overwrite a successful claim.
+export async function claimSupply(hero,build){
+  const commit=async()=>{
+    if(owner&&dirty&&!busy)await sync();
+    if(conflict||busy||dirty||hero!==game||stamp!==(read()?.stamp||""))
+      throw Error("Finish syncing your save before opening the chest.");
+    if(owner&&!navigator.onLine)throw Error("Connect to open your daily chest.");
+    busy=true;
+    const before=stamp;
+    try{
+      if(owner){
+        const current=await api("load",{rev});
+        if(current.rev!==rev){location.reload();return false}
+      }
+      if(before!==stamp||before!==(read()?.stamp||""))throw Error("Save changed. Reload to continue.");
+      const next=build();
+      if(!next)return false;
+      next.sanctuary.lastSeen=now();
+      next.companion=showcase(next);
+      let revision=rev;
+      if(owner){
+        next.questWrite=crypto.randomUUID();
+        const saved=await api("save",{game:next,rev});
+        revision=saved.rev;
+        if(before!==stamp||before!==read()?.stamp){location.reload();return false}
+      }
+      persist(next,false,revision);
+      rev=revision;serial++;
+      Object.assign(hero,next);
+      return true;
+    }finally{busy=false}
+  };
+  try{
+    return await (navigator.locks?navigator.locks.request("daily:"+slot,commit):commit());
+  }catch(err){
+    if(owner)void sync();
+    throw err;
+  }
 }
 export async function reserveTrial(hero,offer){
   if(!guardianSync||!owner||!navigator.onLine)throw Error("Connect to confirm this trial.");

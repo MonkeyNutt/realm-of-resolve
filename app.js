@@ -1,4 +1,5 @@
 import {item,equipment} from "./items.mjs";
+import * as Supply from "./daily-chest.mjs";
 import * as Provisions from "./provisions.mjs";
 import * as Legacy from "./heirlooms.mjs";
 import * as Guide from "./guide-data.mjs";
@@ -306,6 +307,16 @@ ${faceControls(g)}
 <label>Outfit${swatches("outfit", A.cloth)}</label>
 ${btn("begin", "Choose activities  ›", "action")}</div></div></div>`;
 }
+const quietChest=()=>prefs.low||prefs.still||matchMedia("(prefers-reduced-motion: reduce)").matches;
+function showSupply(recover){
+  const receipt=g.dailySupply;
+  if(!receipt||receipt.day!==g.chest)return;
+  Supply.reveal(receipt,{fx,still:quietChest(),recover,finish(){
+    delete g.dailySupply;
+    try{save()}catch(err){g.dailySupply=receipt;throw err}
+    render();
+  }});
+}
 function hub() {
   let p = R.derived(g),
     r = g.run;
@@ -314,9 +325,9 @@ function hub() {
   return `<div class="hud">${list([r ? r.hp : p.hp, g.energy, g.gold, g.streak], (n, i) => `<span aria-label="${["HP", "Energy", "Gold", "Streak"][i]} ${n}">${icon(i)}${n}${i < 2 ? `<small>/${i ? 100 : p.hp}</small>` : ""}</span>`)}</div>
 <div class="valleyFrame"><div class="valley"><canvas id="river" aria-hidden="true"></canvas>
 ${hot("dungeons", r ? "Resume" : "Dungeons", "left", "violet")}
-${hot("town", "Town", "right", "blue")}
+${hot("town", "Town", "right", "blue",UI.ready(g.sanctuary)?"<sup>Hatch ready</sup>":"")}
 ${hot("board", "Quest Board", "low left", "", `<sup>${Math.min(3, g.done.length)}/3${g.curse ? " · Curse" : ""}</sup>`)}
-${hot("pets", UI.ready(g.sanctuary) ? "Hatch!" : "Sanctuary", "low right")}
+${Supply.shortcut(g,quietChest())}
 ${nav("character", sprite() + `<span class="name">${esc(g.name)} · Lv.${g.lv}</span>` + (g.sanctuary.equipped ? sprite("pet", 0, "petHere") : ""), "hot centerHero")}</div></div>
 <nav class="tabs">${list(["character", "inventory", "skills", "friends", "journal", "settings"], (s, i) => nav(s, icon(4 + i) + (s === "skills" ? "Skills" : titles[s])))}</nav>`;
 }
@@ -771,12 +782,6 @@ function view() {
     case "appearance": return appearance();
     case "journal":
       return Book.links(g)+nav("tracking","Guild quests") + (
-        btn(
-          "chest",
-          g.chest === g.day ? "Chest opened" : "Open daily chest",
-          "primary",
-          g.chest === g.day,
-        ) +
         nav("records", "Your statistics") +
         nav("hall", "Titles & achievements") +
         nav("bestiary", "Bestiary") +
@@ -1412,15 +1417,21 @@ async function handle(action) {
       Guide.discover(g,"home");
       g.room[n] = (g.room[n] + 1) % 9;
       break;
-    case "chest":
-      if (g.chest !== g.day) {
-        g.chest = g.day;
-        g.potions++;
-        g.dust++;
-        fx("chest");
-        toast("+1 potion · +1 dust","potion");
-      }
-      break;
+    case "chest":{
+      if(screen!=="hub"||!g.day||g.chest>=g.day)return;
+      const trigger=$(".dailyBox");
+      trigger.disabled=true;
+      try{
+        const claimed=await S.claimSupply(g,()=>{
+          const time=now();
+          if(g.day!==R.today(g,new Date(time)))return null;
+          return Supply.roll(g,time);
+        });
+        if(claimed){render();showSupply(false)}
+        else checkDate();
+      }finally{if(trigger.isConnected)trigger.disabled=false}
+      return;
+    }
     case "low":
       prefs.low=!prefs.low;localStorage.setItem("sound",JSON.stringify(prefs));break;
     case "textSound":
@@ -1580,7 +1591,8 @@ if (Monthly.sync(g,now())||newDay||newWeek) {
   save();
 }
 render();
-if(globalThis.guidePreview)openGuide();
+if(screen==="hub"&&g.dailySupply?.day===g.chest&&g.dailySupply)showSupply(true);
+else if(globalThis.guidePreview)openGuide();
 else if(globalThis.legacyGallery)startEnding("gallery");
 else if(screen==="hub"&&g.awakening?.checkpoint==="rewards"&&Legacy.owned(g))startEnding("rewards");
 else if(screen==="hub"&&g.awakening?.checkpoint==="restoration")startEnding("film");
