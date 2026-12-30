@@ -12,6 +12,7 @@ exclude:
   - handoff.html
   - guardian-lab.mjs
   - guardian-postgres-check.mjs
+  - field-guide.html
   - guardian-review
   - preview.mjs
   - quest-preview.mjs

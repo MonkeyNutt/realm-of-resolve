@@ -1,208 +1,393 @@
-// Original native-resolution roaming and battle poses. Palette ramps run shadow to highlight.
-const ramps=[
- ["#284437","#53873b","#9aca52","#e4f792"],["#514869","#8f81a3","#cfbed1","#fff5cb"],
- ["#244647","#258269","#99cc35","#e4fa69"],["#244274","#438ac1","#8ae3f9","#eeffff"],
- ["#652543","#a5382f","#fc7132","#ffda65"],["#3b2666","#7550aa","#b487e6","#ffe977"]
-];
-const kinds=[
- "slime imp bat bug wolf guard bow mage beast giant stag king",
- "bat guard bug beast wolf guard ghost mage giant king ghost lord",
- "slime snake bug slime wolf guard bow mage beast giant snake hydra",
- "bat guard bat beast wolf guard bow mage beast giant stag titan",
- "slime imp bat bug wolf guard bow mage beast giant bat demon",
- "bat guard snake bug wolf guard bow mage dragon king dragon dragon"
-].map(s=>s.split(" "));
-const ink="#130f23",white="#fff7cc",gold="#ffbf4b",steel="#afbacf";
-function brush(c){
- function box(x,y,w,h,k){c.fillStyle=k;c.fillRect(Math.round(x),Math.round(y),w,h)}
- function disc(x,y,w,h,k){
-   for(let j=-h;j<=h;j++){const n=Math.round(w*Math.sqrt(1-j*j/(h+.3)**2));box(x-n,y+j,n*2+1,1,k)}
+// Original 40 × 36 pixel poses. The same stamps supply the field and combat
+// sprites, with a separate one-pixel eye pass on the small map portraits.
+const cast=[
+ "slime imp bat beetle wolf spear powder mushroom boar hammer elk king",
+ "bat knight spider rat wolf watcher bell scribe casket keeper reaper lord",
+ "slime serpent wasp toad lynx briar bow mushroom turtle matron orchid hydra",
+ "bat knight moth mole wolf warden bow oracle bear titan elk giant",
+ "slime imp moth beetle wolf spear bow flame boar golem phoenix demon",
+ "bat knight serpent beetle lion royal bow storm drake crown wyrm elder"
+].flatMap(row=>row.split(" "));
+const hues=[
+ "88c94b 77ae4c 9362b7 e99c29 60757e 7eb251 96b646 c34d39 838e99 8b775a 9acbad 8fa434",
+ "857791 a086b4 c79377 98607a b4a79b 68c1bd 66b0c1 9069af 8c5861 b9997a 7957a6 9665ca",
+ "73bc32 339b71 c6b333 73944b 2b9588 658146 489c76 9560ae 719457 a87e52 d366a5 3b997a",
+ "67b9e0 678dd2 8cd5dc 998aba 779dcc 6699b2 6693be 6eadce 7096c4 547cba 70cdbf 658dc9",
+ "f66829 df4938 bd5848 884656 8d4951 984444 ba513f ea6432 884952 ac5543 ff873b b34049",
+ "7945a3 9272b9 41a3aa cf8e33 ca8845 705294 4565a2 5683c1 4b9eb5 8960a8 6c4596 7749aa"
+].join(" ").split(" ");
+const ink="#130f22",light="#fff5d1",gold="#ffbb40",bone="#ecd6ad",iron="#90a0b9";
+const sparks=["#ffda57","#64ffed","#d4ff4e","#a3faff","#ff932e","#ffda6b"];
+const cache=new Map();
+const tones=new Map();
+function shade(hex,d){
+ const key=hex+d;
+ if(!tones.has(key)){
+   const s=hex.slice(1).match(/../g).map((v,i)=>Math.max(12,Math.min(255,parseInt(v,16)+d*(i===2?.65:1))));
+   tones.set(key,"rgb("+s.join(",")+")");
  }
- function line(x,y,a,b,k,size=1){
-   const n=Math.max(1,Math.abs(a-x),Math.abs(b-y));
-   for(let i=0;i<=n;i++)box(x+(a-x)*i/n,y+(b-y)*i/n,size,size,k);
+ return tones.get(key);
+}
+function pose(id,beat,phase,shield){
+ const el=document.createElement("canvas");el.width=40;el.height=36;
+ const c=el.getContext("2d");c.translate(20,34);
+ const w=Math.floor(id/12),k=cast[id],skin="#"+hues[id],boss=id%12===11;
+ const accent=phase===2?"#ff465b":sparks[w],eye=phase===2?"#fff26e":w===1?"#58ffe4":w===3?"#67ffff":"#ffec74";
+ const trim=w===3?"#c4f8ff":w===1?bone:gold;
+ const is=(...a)=>a.includes(k);
+ const both=f=>{f(-1);f(1)};
+ const eyes=[];
+ const box=(x,y,a,b,col)=>{c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y),a,b)};
+ const dot=(x,y,col)=>box(x,y,1,1,col);
+ function line(x,y,u,v,col,d=1){
+   const n=Math.max(1,Math.abs(u-x),Math.abs(v-y));
+   for(let i=0;i<=n;i++)box(x+(u-x)*i/n,y+(v-y)*i/n,d,d,col);
  }
- return {box,disc,line};
+ function rod(x,y,u,v,col,d=1){
+   line(x-1,y-1,u-1,v-1,ink,d+2);line(x,y,u,v,col,d);
+ }
+ // Facets shade from the upper left, with reflected light along the base.
+ function facet(x,y,a,b,col,round=false){
+   for(let j=-b;j<=b;j++){
+     const t=Math.abs(j)/(b+.3);
+     const r=Math.round(a*(round?Math.sqrt(1-t*t):1-Math.max(0,t-.52)*.98));
+     for(let i=-r;i<=r;i++){
+       const f=j/b+i/a*.45;
+       const v=Math.abs(i)===r||Math.abs(j)===b?ink:
+         j===b-1?shade(col,-32):f>.58||i>=r-1?shade(col,-70):f>.08?shade(col,-36):f<-.83?shade(col,59):col;
+       dot(x+i,y+j,v);
+     }
+   }
+   if(a>3&&b>3)box(x-a+2,y-2,2,1,shade(col,73));
+ }
+ function spike(x,y,u,v,col,width=3){
+   const n=Math.max(Math.abs(u-x),Math.abs(v-y),1);
+   for(let i=0;i<=n;i++){
+     const r=Math.round(width*(1-i/n)),a=x+(u-x)*i/n,b=y+(v-y)*i/n;
+     box(a-r,b-r,r*2+1,r*2+1,ink);
+   }
+   for(let i=0;i<n;i++){
+     const r=Math.max(0,Math.round(width*(1-i/n))-1),a=x+(u-x)*i/n,b=y+(v-y)*i/n;
+     box(a-r,b-r,r*2+1,r*2+1,i>n*.6?light:col);dot(a-r,b-r,shade(col,45));
+   }
+ }
+ function jewel(x,y,col=accent){
+   box(x-1,y-1,3,3,ink);box(x,y-2,1,5,col);box(x-1,y,3,1,col);dot(x,y-1,light);
+ }
+ function gaze(x,y,dir,col=eye){
+   box(x-2,y-1,5,3,ink);line(x,y-1,x+dir*2,y-2,ink);
+   box(x-1,y,3,1,col);dot(x,y+1,col);dot(x+dir,y,light);eyes.push([x,y,col]);
+ }
+ function feet(x,col){
+   facet(x,-4,3,4,col);facet(x-1,-2,4,2,col);
+   for(const a of [-3,-1,1])dot(x+a,-1,bone);
+ }
+ function crown(x,y){
+   both(d=>spike(x+5*d,y,x+7*d,y-5,gold,2));spike(x,y,x,y-6,gold,2);
+   box(x-6,y,13,3,ink);box(x-6,y,13,1,light);box(x-5,y+1,11,1,gold);jewel(x,y,"#ef426b");
+ }
+ function flame(x,y,s,col){
+   spike(x,y,x+beat*2,y-s,col,3);spike(x-2,y,x-4,y-s+3,col,2);
+   box(x-1,y-2,2,3,"#fff58c");dot(x+beat,y-s-2,col);
+ }
+ function wing(d,feather=false){
+   const dy=beat*2;
+   for(let j=0;j<4;j++){
+     const end=feather?-16+j*3+dy:-17+dy+j*2;
+     spike((8+j)*d,-20+dy,(18-j*3)*d,end,feather?skin:shadeWing,4);
+   }
+   rod(4*d,-15,12*d,-26+dy,skin,2);rod(12*d,-26+dy,18*d,-21+dy,skin);
+   spike(12*d,-25+dy,14*d,-29+dy,trim,2);
+   for(let i=0;i<3;i++)line(12*d,-24+dy,(16-i*4)*d,-18+dy+i*2,feather?gold:skin);
+ }
+ const shadeWing=["#543252","#503757","#643458","#5373aa","#9c382b","#583677"][w];
+ function flower(x,y){
+   for(const [u,v] of [[0,-2],[-2,0],[2,0],[0,2]])facet(x+u,y+v,2,2,"#e671b2",true);
+   jewel(x,y,gold);
+ }
+ function cap(x,y){
+   facet(x,y,10,6,skin,true);facet(x,y+2,13,4,skin,true);
+   box(x-9,y+4,19,1,bone);
+   for(const [i,j] of [[-7,0],[1,-3],[5,1],[-2,1]])box(x+i,y+j,2,2,light);
+ }
+ function jaw(x,y,a,col){
+   facet(x,y,a,6,col);both(d=>gaze(x+3*d,y,d));
+   box(x-3,y+3,7,2,ink);
+   for(const i of [-3,2])box(x+i,y+3,1,2,bone);
+ }
+ if(is("slime","toad")){
+   both(d=>facet(9*d,-5,5,4,skin,true));
+   facet(0,-10,11,10,skin,true);facet(0,-5,10,5,skin,true);
+   for(let i=-1;i<=1;i++)facet(i*6,-3,5,3,skin,true);
+   if(k==="toad"){
+     both(d=>{facet(6*d,-16,5,5,skin,true);gaze(6*d,-16,d);box(d*9,-9,2,2,accent)});
+     facet(0,-7,8,4,"#dbbf73");box(-8,-10,17,1,ink);box(-5,-9,11,1,ink);
+   }else{
+     if(w===4){for(const x of [-6,5,0])flame(x,-18,x?8:12,skin)}
+     else if(w===0){rod(0,-18,3,-23,"#579642");facet(6,-24,4,2,"#8dda46");facet(-3,-22,4,2,"#6db83f")}
+     else for(let i=0;i<4;i++)facet(-9+6*i,-20-i%2*5+beat,2,2,accent,true);
+     both(d=>gaze(4*d,-11,d));box(-2,-7,5,2,ink);dot(-1,-7,bone);
+     box(-7,-15,3,2,light);dot(-8,-12,light);
+   }
+ }else if(is("bat","moth","phoenix","beetle","wasp","spider")){
+   if(is("bat","phoenix")){
+     both(d=>wing(d,k==="phoenix"));
+     if(k==="phoenix"){
+       for(const i of [-1,0,1])spike(i*3,-14,i*7,-2-Math.abs(i)*3,"#ff6631",4);
+       flame(0,-24,7,"#ff5c24");
+     }
+     facet(0,-14,5,7,skin);
+     both(d=>{spike(4*d,-21,7*d,-29,skin,3);spike(4*d,-21,6*d,-26,shadeWing,2)});
+     jaw(0,-18,7,skin);
+     if(k==="phoenix")spike(0,-16,0,-11,gold,3);
+     else if(w===1)facet(0,-12,3,2,bone);
+     else jewel(0,-22);
+   }else{
+     const flying=is("moth","wasp");
+     both(d=>{
+       for(let j=0;j<(k==="spider"?4:3);j++){
+         const x=d*(13-j),y=-18+5*j+beat*d;
+         rod(4*d,-14+j*2,x,y,skin);rod(x,y,x+d*3,y+6,trim);
+       }
+       if(flying){
+         facet(d*11,-21+beat*2,7,7,k==="moth"?skin:"#ceedbf");
+         facet(d*10,-10+beat,5,5,skin,true);jewel(d*12,-20+beat*2);
+         rod(3*d,-22,7*d,-29,trim);
+       }
+     });
+     facet(0,-17,flying?4:9,flying?10:9,skin,true);
+     if(is("beetle","spider")){
+       line(0,-25,0,-11,ink);
+       both(d=>{line(d*6,-20,d*6,-14,trim);spike(d*5,-9,d*8,-3,trim,2)});
+       if(k==="spider"){facet(0,-25,4,5,bone);flame(0,-29,3,gold)}
+       else if(w===0)jewel(0,-20);
+       else spike(0,-21,0,-31,trim,3);
+     }else for(let j=0;j<3;j++)box(-3,-22+j*3,7,1,ink);
+     jaw(0,flying?-14:-11,6,skin);
+     if(k==="spider")both(d=>box(d*4,-14,2,1,eye));
+   }
+ }else if(is("serpent","orchid","hydra","wyrm","drake","elder")){
+   if(is("drake","elder"))both(d=>wing(d));
+   if(id===62){
+     for(let j=0;j<7;j++)facet(7+j,-9-j*3,4,3,skin,true);
+     spike(13,-27,17,-32,trim);spike(13,-27,9,-32,trim);
+   }
+   if(k==="wyrm"){
+     facet(0,-21,11,11,"#f2b852",true);facet(0,-21,9,9,"#392747",true);
+   }
+   facet(1,-6,13,5,skin,true);
+   facet(-2,-4,11,4,skin,true);
+   for(let j=0;j<6;j++)line(j*3-9,-5,j*3-7,-3,trim);
+   const hydra=k==="hydra";
+   for(const d of hydra?[-1,1,0]:[0]){
+     const x=hydra?12*d:-5,y=hydra?d?-17:-24:-21;
+     for(let i=0;i<=9;i++){
+       const u=Math.round(x*i/9+3*Math.sin(i*.5)),v=Math.round(-7+(y+7)*i/9);
+       facet(u,v,4,4,skin,true);box(u-2,v,3,1,trim);dot(u+3,v,accent);
+     }
+     if(k==="orchid")both(s=>flower(x+7*s,y-3));
+     else both(s=>spike(x+4*s,y-3,x+6*s,y-(boss?9:7),trim,2));
+     jaw(x,y,hydra?6:7,skin);jewel(x,y-4);
+     if(!hydra){
+       spike(x+5,y-3,x+13,y-9,trim);
+       facet(x-5,y+4,5,3,skin);box(x-9,y+4,2,1,ink);
+       if(is("serpent","orchid"))line(x-6,y+6,x-9+beat,y+10,"#ff5074");
+       else{box(x-8,y+6,8,1,ink);for(let i=0;i<3;i++)box(x-7+i*3,y+6,1,2,light)}
+     }
+   }
+   if(k==="drake"){
+     both(d=>{feet(9*d,skin);facet(10*d,-6,4,3,"#d1e6ff",true)});
+     for(let i=0;i<3;i++)line(8,-19,16,-23+i*4,light);
+   }
+   if(k==="elder"){
+     for(let j=0;j<4;j++)spike(7+j*2,-9,10+j*2,-18+j*2,gold,2);
+     both(d=>feet(d*9,skin));crown(-5,-27);
+     for(let j=0;j<3;j++)line(6,-17,17,-22+4*j,gold);
+     line(-13,-22,-7,-24,ink,2);box(-11,-22,3,1,"#ff6871");
+     spike(-6,-17,-3,-12,light,2);
+   }
+ }else if(is("wolf","rat","boar","bear","mole","elk","turtle","lynx","lion")){
+   const small=is("mole","rat"),cat=is("lion","lynx"),tall=k==="elk";
+   const h=tall?16:small?10:13;
+   if(tall)for(const x of [-8,-4,6,10])rod(x,-17,x,-4,skin,2);
+   if(k==="rat"){rod(8,-6,16,-10,"#e7a394");rod(16,-10,14,-16,"#e7a394")}
+   else if(!is("bear","mole","turtle","boar")){
+     spike(10,-10,17,-21+beat,skin,4);spike(15,-17,18,-24+beat,trim,2);
+   }
+   for(const x of [-9,-4,6,11])feet(x,skin);
+   facet(3,-h,12,small?6:8,skin,true);
+   if(k==="turtle"){
+     facet(4,-15,12,10,"#4f8251");
+     for(const i of [-1,0,1])facet(4+6*i,-15,4,5,skin);
+     both(d=>spike(5+d*6,-21,5+d*9,-29,accent));
+   }else for(let j=0;j<4;j++){
+     const x=2+3*j;
+     if(w===4)flame(x,-h-4,8-j,"#f05226");
+     else if(is("bear","boar")||id===4)spike(x,-h-5,x+3,-h-12+j,trim);
+     else line(x,-h-4,x+2,-h-1,w===1?bone:shade(skin,-68),2);
+   }
+   const x=-7,y=-(h+(tall?3:1));
+   if(is("lion","wolf","bear"))for(let i=0;i<10;i++){
+     const a=i*.628;spike(x+Math.round(6*Math.cos(a)),y+Math.round(6*Math.sin(a)),x+Math.round(10*Math.cos(a)),y+Math.round(10*Math.sin(a)),k==="lion"?"#b6482f":skin,3);
+   }
+   both(d=>{
+     if(tall){
+       const u=x+7*d;
+       const antler=w===3?"#82fdeb":light;
+       rod(x+4*d,y-4,u,y-10,antler,2);
+       line(u,y-9,u+d,y-13,antler,2);
+       line(u,y-8,u+4*d,y-12,antler);line(u,y-9,u-3*d,y-12,antler);
+     }else if(is("rat","bear"))facet(x+6*d,y-6,3,3,w===1?"#c68993":skin,true);
+     else if(!is("mole","turtle"))spike(x+4*d,y-4,x+8*d,y-(cat?13:10),skin,3);
+   });
+   jaw(x,y,8,id===16?bone:skin);
+   facet(x-3,y+4,k==="boar"?6:4,3,k==="mole"?"#ea8c94":k==="boar"?iron:bone);
+   box(x-6,y+2,4,2,ink);
+   if(k==="boar")both(d=>spike(x-3+4*d,y+5,x-3+7*d,y,light,2));
+   if(k==="mole")for(let j=0;j<3;j++)spike(2+j*3,-6,j*3,-1,bone,2);
+   if(tall||cat)jewel(x,y-4);
+   if(tall)for(let i=0;i<4;i++)dot(3+i*2,-19+i%2*3,light);
+   if(k==="boar"){
+     box(-15,y+3,8,4,"#c08072");for(const i of [-14,-10])box(i,y+4,2,2,ink);
+     both(d=>spike(-11+4*d,y+5,-11+7*d,y-1,bone,2));
+   }
+   if(k==="wolf"){
+     for(const i of [0,1,2])spike(-3+i*3,y-4,1+i*4,y-10+i,skin,2);
+     if(w===1)for(let i=0;i<3;i++)line(4+i*3,-17,3+i*3,-11,bone);
+     if(w===4)box(-13,y+3,5,1,accent);
+   }
+   if(k==="lion"){
+     for(let j=0;j<6;j++)spike(-13+j*3,-10,-14+j*4,-4+j%2,"#c04e2a",2);
+     crown(-7,-21);
+   }
+ }else{
+   const mage=is("scribe","oracle","mushroom","storm","flame","reaper","bell","matron");
+   const heavy=boss||is("hammer","titan","golem","keeper","casket","crown","warden");
+   const metal=w===3?"#86ceef":w===4?"#694258":w===5?"#9885bd":iron;
+   const armor=heavy?metal:skin,h=heavy?-21:-18;
+   if(k==="demon")both(d=>wing(d));
+   if(k==="storm")for(const x of [-11,10]){line(x,-27,x-3,-22,accent,2);line(x-3,-22,x+2,-22,light);line(x+2,-22,x-1,-17,accent)}
+   if(mage){
+     for(let j=0;j<13;j++){
+       const radius=4+Math.floor(j/3);
+       box(-radius-1,-15+j,radius*2+3,1,ink);
+       box(-radius,-15+j,radius*2+1,1,skin);
+       box(1,-15+j,radius,1,shade(skin,-47));dot(-radius+1,-15+j,trim);
+     }
+     for(let i=-1;i<=1;i++)spike(i*5,-6,i*6,-1,skin,3);
+   }else both(d=>feet((heavy?6:4)*d,armor));
+   facet(0,-11,heavy?9:6,7,armor);
+   for(let j=0;j<3;j++){line(-4,-14+j*3,0,-12+j*3,trim);line(0,-12+j*3,4,-14+j*3,trim)}
+   box(-5,-6,11,2,ink);box(-1,-6,3,2,gold);
+   both(d=>{
+     const x=(heavy?10:7)*d;
+     facet(x,-10+beat*d,heavy?4:3,5,armor);
+     facet(x,-15,heavy?5:3,heavy?4:3,skin);
+     if(heavy||is("briar","royal","imp"))spike(x+d*2,-17,x+d*5,-23,trim,2);
+     facet(x,-8+beat*d,3,3,skin);
+   });
+   if(is("imp","spear","powder","king","oracle","matron","bow")){
+     both(d=>{spike(d*6,h,d*14,h-5,skin,4);line(d*7,h,d*11,h-3,"#e88268")});
+   }
+   if(is("giant","demon","warden","imp","golem","royal","titan")||id===61)
+     both(d=>{spike(6*d,h-3,(heavy?11:9)*d,h-10,trim);spike(8*d,h-5,13*d,h-7,trim,2)});
+   const skull=is("lord","keeper","scribe","reaper");
+   const mask=is("knight","spear","warden","royal","titan","watcher","golem","hammer","briar","casket");
+   facet(0,h,heavy?9:7,7,mask?metal:skin);
+   if(skull){
+     facet(0,h+1,6,5,bone);box(-3,h+4,7,3,bone);
+     for(let i=-2;i<=2;i+=2)box(i,h+5,1,2,ink);
+     box(-1,h+3,2,1,ink);
+   }else if(mage||k==="bow")facet(0,h+1,6,5,"#372441",true);
+   else if(mask){
+     box(-7,h-1,15,4,ink);box(-1,h-6,3,10,trim);
+     for(const x of [-4,-2,2,4])box(x,h+3,1,3,ink);
+   }else{
+     box(-4,h+3,9,2,ink);both(d=>spike(d*4,h+5,d*5,h+1,bone,2));
+   }
+   both(d=>gaze(d*(heavy?4:3),h+1,d));
+   if(is("lord","king","crown"))crown(0,h-6);
+   if(is("mushroom","matron"))cap(0,h-5);
+   if(is("oracle","storm","scribe","bow","reaper")){
+     for(let j=0;j<7;j++){
+       const x=Math.floor((6-j)*.65);
+       box(x-j-1,h-11+j,2*j+3,1,ink);box(x-j,h-11+j,2*j+1,1,skin);
+       box(x-j,h-11+j,1,1,trim);
+     }
+     jewel(0,h-5);
+   }
+   if(k==="flame"||w===4&&k==="imp")flame(0,h-5,8,"#ff6733");
+   if(k==="giant")for(let j=-2;j<=2;j++)spike(j*2,h+5,j*3,h+14-Math.abs(j)*2,"#a9ecff",2);
+   if(k==="titan")both(d=>facet(13*d,-9,5,6,skin));
+   if(k==="knight")spike(0,h-6,5,h-12,skin,3);
+   if(is("watcher","storm","crown"))jewel(0,h-4);
+   if(is("bow")){
+     rod(-11,-22,-16,-14,trim);rod(-16,-14,-11,-5,trim);
+     line(-11,-22,-11,-5,bone);rod(-16,-14,-4,-14,iron);spike(-14,-14,-19,-14,accent,2);
+   }else if(k==="imp"){
+     rod(-12,-4,-14,-24,gold);line(-17,-23,-11,-23,gold);
+     for(let j=0;j<3;j++)spike(-17+j*3,-23,-17+j*3,-28-j%2*2,trim,1);
+     rod(9,-6,16,-11,skin);spike(16,-11,15,-16,skin);
+   }else if(is("powder","bell")){
+     if(k==="powder"){box(-6,-24,13,2,"#de453b");spike(5,-24,11,-29,"#cb3643")}
+     facet(-10,-9,5,5,k==="bell"?gold:"#443651");
+     if(k==="bell"){box(-16,-6,13,2,gold);jewel(-10,-4)}
+     else {rod(-10,-14,-12,-17,bone);flame(-12,-17,4,gold)}
+   }else if(k==="demon"){
+     both(d=>{spike(11*d,-10,18*d,-29,iron,3);line(12*d,-11,17*d,-26,accent);rod(8*d,-13,15*d,-10,gold)});
+   }else if(!is("titan","golem")){
+     rod(-12,-2,-14,-23,"#985833",2);
+     if(is("spear","royal"))spike(-14,-23,-14,-32,iron,3);
+     else if(k==="reaper"){spike(-13,-25,-4,-29,bone,3);spike(-7,-28,-1,-23,bone,2)}
+     else if(mage||is("lord","watcher")){
+       facet(-14,-24,4,4,trim);jewel(-14,-24,accent);
+       if(k==="matron")flower(-14,-24);
+       if(k==="flame")flame(-14,-26,5,gold);
+     }else if(is("knight","crown","keeper"))spike(-13,-12,-15,-31,iron,3);
+     else {facet(-14,-23,5,5,metal);box(-18,-25,9,2,trim);jewel(-14,-23)}
+   }
+   if(is("briar","royal","warden","knight","casket")||k==="king"&&shield){
+     const r=k==="king"?7:5;
+     facet(11,-11,r,k==="casket"?11:8,trim);
+     facet(11,-11,r-1,k==="casket"?10:7,skin);
+     if(k==="casket"){box(10,-18,2,14,bone);box(7,-15,8,2,bone)}
+     else jewel(11,-11);
+   }
+   if(k==="scribe"){
+     facet(9,-8,5,4,bone);line(9,-11,9,-5,ink);line(6,-9,8,-9,ink);line(10,-8,12,-8,ink);
+   }
+   if(k==="reaper")for(let i=0;i<3;i++)rod(10,-8,13+i*2,-17+i*4,"#aa8fe7");
+   if(k==="royal")crown(0,-24);
+   if(k==="briar")for(let i=0;i<3;i++)spike(15,-7-4*i,19,-10-4*i,"#9ab435",2);
+   if(k==="oracle")both(d=>jewel(9*d,-24+beat));
+   if(k==="bow"&&w===4)flame(-15,-17,6,accent);
+   if(k==="bow"&&w===5)both(d=>spike(5*d,-25,11*d,-30,gold,2));
+   if(k==="golem")for(let i=-1;i<=1;i++)flame(i*6,-24,6,accent);
+ }
+ if(phase===2){
+   for(let j=0;j<9;j++){
+     const x=-17+j*4,y=-4-(j*7+beat*2+30)%28;
+     box(x,y,1,2,accent);dot(x,y,light);
+   }
+ }
+ return {el,eyes};
 }
 export function monster(c,id,x,y,t,large=false,phase=1,shield=true){
- const w=Math.floor(id/12),n=id%12,kind=kinds[w][n],p=ramps[w];
- const [dark,mid,base,glint]=p,eye=phase===2?"#ff5937":n>=8?gold:white;
- const beat=Math.round(Math.sin(t/210+id)),wing=beat*(n===10?5:2);
- const is=(...types)=>types.includes(kind);
- c.save();c.translate(Math.round(x),Math.round(y));
- const {box,disc,line}=brush(c);
+ const beat=Math.round(Math.sin(t/240+id));
+ const key=[id,beat,phase,shield].join(":");
+ if(!cache.has(key))cache.set(key,pose(id,beat,phase,shield));
+ const {el,eyes}=cache.get(key);
+ const float=["bat","moth","wasp","phoenix","bell","reaper","storm","wyrm"].includes(cast[id]);
+ c.save();c.imageSmoothingEnabled=false;c.translate(Math.round(x),Math.round(y));
  if(!large){
-   disc(0,0,8,2,"#100d1f99");
-   c.translate(0,beat-9);
-   for(const d of [-1,1]){
-     if(is("bat","bug","dragon","demon"))for(let i=0;i<7;i++)box(d*(5+i),-4-i+wing,2,11-i,i%2?mid:base);
-     if(is("wolf","imp","stag","beast","king","guard"))line(3*d,-4,6*d,-9,base,2);
-     if(!is("slime","bat","snake","ghost"))box(d*4-1,4,4,4,dark);
+   c.fillStyle="#100d1f99";c.fillRect(-7,-2,14,3);
+   c.translate(0,float?beat-2:0);
+   c.drawImage(el,-10,-17,20,18);
+   for(const [u,v,col] of eyes){
+     const a=Math.floor(u/2),b=Math.floor(v/2);
+     c.fillStyle=ink;c.fillRect(a-1,b-1,3,2);
+     c.fillStyle=col;c.fillRect(a,b,1,1);
    }
-   const radius=is("slime","beast")?8:6;
-   disc(0,0,radius,7,ink);disc(0,0,radius-1,6,mid);disc(-1,-2,radius-2,4,base);
-   if(is("mage","ghost","bow"))for(let i=0;i<7;i++)box(-i,-10+i,i*2+1,1,dark);
-   box(-5,-2,10,4,ink);box(-4,-1,2,2,eye);box(2,-1,2,2,eye);
-   if(n>=9)for(let j=-1;j<=1;j++)box(j*4-1,-9,3,4,gold);
-   if(is("guard","bow","king","giant","titan","lord"))line(7,6,9,-7,steel,2);
-   if(n===10)box(9,wing-7,2,2,white);
-   if(n===2||n===4)box(-4,-6,8,2,glint);
-   if(n===7)disc(7,-3,2,2,glint);
-   if(n===3||n===8)for(let i=0;i<3;i++)box(-5+i*4,3,2,2,gold);
-   if(id===71||id===35){
-     for(const d of [-1,1]){line(d*3,3,d*9,-6,mid,3);disc(d*9,-6,3,3,base);box(d*9-1,-6,2,1,ink)}
-   }
-   c.restore();return;
- }
- const hover=is("bat","ghost","bug")||kind==="dragon"&&phase===2;
- c.translate(0,beat*(hover?3:1)-(hover?9:0));
- function scale(x,y,a,b,color=base){
-   disc(x,y,a+2,b+2,ink);disc(x,y,a,b,dark);
-   disc(x-1,y-1,a-1,b-1,mid);disc(x-2,y-3,Math.max(1,a-3),Math.max(1,b-3),color);
-   box(x-Math.floor(a/2),y-b+1,Math.max(2,Math.floor(a/2)),2,glint);
- }
- function horn(x,y,d,len){
-   for(let i=0;i<len;i++){
-     const a=Math.round((len-i)*.42),b=x+d*Math.round(Math.sin(i/len*2)*len*.55);
-     box(b-a,y-i,2*a+2,2,ink);box(b-a+1,y-i,2*a,1,i%4?gold:white);
-   }
- }
- function head(x,y,size){
-   scale(x,y,size,size-2);
-   for(const d of [-1,1]){
-     const a=x+d*Math.floor(size*.47);
-     disc(a,y,4,3,ink);box(a-2,y,4,2,eye);
-     line(a-4*d,y-2,a+3*d,y-5,dark,2);
-     box(a-1,y+6,2,4,white);
-   }
-   box(x-4,y+4,8,2,ink);
- }
- if(n>=9||phase===2)for(let j=0;j<12;j++){
-   const a=j*2.4+t/850;
-   box(33*Math.cos(a),-30+31*Math.sin(a),2,3,eye);
- }
- if(is("dragon","bat","demon","bug")){
-   for(const d of [-1,1]){
-     for(let i=0;i<29;i++){
-       const x=d*(9+i),top=-40-i*.65+wing;
-       box(x,top,1,Math.floor(27-i*.45+4*Math.sin(i*.48)),ink);
-       box(x,top+2,1,Math.floor(22-i*.48+4*Math.sin(i*.48)),i%8<2?base:dark);
-     }
-     line(8*d,-40,37*d,-59+wing,base,2);
-   }
- }
- if(id===71){
-   // Side-on elder with a coil, swept wing bones and a narrow spined neck.
-   for(let j=0;j<19;j++){
-     const a=j*.27;
-     scale(19+13*Math.sin(a),-17-12*Math.cos(a),4,4);
-   }
-   scale(7,-17,18,12);
-   for(let j=0;j<9;j++){
-     const x=1-j*2+Math.round(3*Math.sin(j/2));
-     scale(x,-18-j*3,8,6);
-     box(x+5,-21-j*3,4,3,gold);
-   }
-   horn(-16,-49,1,17);horn(-6,-52,1,12);
-   scale(-17,-46,13,10);
-   scale(-28,-40,10,6);
-   line(-36,-38,-18,-38,ink,2);
-   for(let x=-34;x<=-22;x+=5)box(x,-39,2,4,white);
-   line(-25,-46,-12,-50,ink,4);box(-21,-45,5,2,eye);
-   for(const x of [-6,12]){scale(x,-7,7,5);for(let j=0;j<3;j++)box(x-7+j*4,-5,3,4,white)}
-   for(let j=0;j<4;j++)line(8,-30,34,-55+j*9+wing,glint,2);
-   c.restore();return;
- }
- if(is("hydra","snake")){
-   scale(0,-9,23,8);
-   for(const d of kind==="hydra"?[-1,1,0]:[0]){
-     const x=d*23,y=-50+Math.abs(d)*12+wing;
-     for(let j=0;j<10;j++)scale(x*j/10+Math.sin(j*.6)*4,-12+(y+12)*j/10,6,5);
-     horn(x+3,y-5,1,9);head(x,y,10);
-   }
- }else if(is("slime")){
-   scale(0,-12,26,11);scale(0,-22,19,18);
-   for(const x of [-8,6]){disc(x,-22,4,6,ink);box(x-2,-25,3,3,eye)}
-   for(const x of [-15,0,14])disc(x,-7,6,3,base);
-   disc(-17,-43+wing,4,4,glint);disc(-8,-51-wing,2,2,white);
- }else if(is("wolf","beast","stag")){
-   line(15,-18,31,-33+wing,ink,7);line(16,-18,32,-33+wing,base,4);
-   for(const x of [-15,-6,9,19])scale(x,-7,5,6);
-   scale(3,-21,23,12);scale(-9,-26,14,15);
-   for(const d of [-1,1]){
-     horn(-17+7*d,-40,d,kind==="stag"?21:10);
-     if(kind==="stag")line(-17+12*d,-49,-17+24*d,-59,gold,3);
-   }
-   head(-16,-34,12);scale(-25,-28,7,4);box(-33,-31,5,4,ink);
- }else{
-   const big=is("titan","giant","king","demon"),b=big?17:12;
-   for(const d of [-1,1]){
-     if(!hover)scale(9*d,-6,7,5);
-     scale((b+3)*d,-26+beat*d,7,big?13:8);
-     if(big)scale((b+1)*d,-36,10,7,steel);
-   }
-   scale(0,-23,b,b+1);
-   for(let j=0;j<4;j++)line(-b+4,-29+j*4,b-4,-29+j*4,dark,2);
-   if(is("guard","bow","lord","king","titan","giant","mage")){
-     line(-29,-5,-32,-49,ink,5);line(-28,-6,-31,-48,gold,2);
-     if(kind==="bow")for(let i=-15;i<=15;i++)box(-30-Math.round(8*Math.cos(i/10)),-29+i,2,2,gold);
-     else if(kind==="mage")scale(-30,-50,7,7,eye);
-     else {box(-37,-55,15,13,ink);box(-35,-53,12,9,steel);box(-35,-53,3,9,white)}
-   }
-   for(const d of [-1,1])if(is("demon","dragon","titan","imp","bat","bug"))horn(9*d,-47,d,14);
-   head(0,-41,b);
-   if(is("king","lord")){
-     box(-13,-57,26,6,gold);
-     for(let i=-2;i<=2;i++)horn(i*5,-55,Math.sign(i),i%2?6:10);
-     disc(0,-55,3,3,"#ef4546");
-   }
-   if(is("mage","ghost"))for(let j=0;j<17;j++)box(-j,-66+j,j*2+2,2,j===15?gold:mid);
-   if(kind==="guard"){box(-14,-54,29,10,steel);box(-2,-58,5,20,gold)}
- }
- if(n===5||n===8){
-   scale(16,-23,n===8?10:6,11,steel);
-   disc(16,-23,4,5,gold);
- }
- if(id===11){
-   for(const d of [-1,1]){
-     for(let i=0;i<12;i++)box((17+i)*d,-45-i,2,12-i,base);
-     box(8*d,-34,3,6,white);
-   }
-   if(shield){
-     disc(21,-21,15,18,ink);disc(21,-21,13,16,steel);disc(21,-21,11,14,"#753e36");
-     for(let x=14;x<=29;x+=5)box(x,-31,2,21,"#502738");
-     scale(21,-21,6,6,gold);
-   }else{
-     line(-29,-45,-17,-60,white,4);line(-26,-44,-14,-56,steel,5);
-   }
- }
- if(id===23){
-   disc(0,-41,13,11,white);box(-8,-36,17,9,white);
-   for(const x of [-7,6]){disc(x,-42,5,4,ink);box(x-1,-42,3,2,"#b784ff")}
-   for(let x=-5;x<=6;x+=4)box(x,-31,2,4,ink);
- }
- if(id===47){
-   for(let j=-3;j<=3;j++)line(j*4,-35,j*3,-18-Math.abs(j)*3,glint,4);
-   if(phase===1)for(const x of [-24,23])scale(x,-32,10,12,steel);
- }
- if(n===2)for(const d of [-1,1]){line(d*5,-51,d*13,-62,glint,2);disc(d*13,-62,2,2,eye)}
- if(n===3||n===8)for(let j=0;j<3;j++)disc(-5+6*j,-20,2,2,gold);
- if(n===4)for(let j=0;j<4;j++)line(1+4*j,-31,4+4*j,-25,glint,2);
- if(n===7)gemMark(0,-54);
- function gemMark(x,y){disc(x,y,4,4,gold);disc(x,y,2,2,white)}
- if(id===59){
-   for(const d of [-1,1]){
-     line(14*d,-11,35*d,-43,ink,5);
-     line(14*d+1,-11,35*d+1,-43,steel,3);
-     line(14*d+2,-11,35*d+2,-43,eye,1);
-     line(13*d,-22,24*d,-14,gold,3);
-   }
-   for(const d of [-1,1]){
-     horn(13*d,-48,d,phase===2?21:14);
-     line(4*d,-39,13*d,-43,eye,2);
-   }
-
- }
- if(phase===2)for(let i=0;i<9;i++)box(i*8-33,-((t/23+i*17)%60),2,5,eye);
+ }else c.drawImage(el,-40,-68+beat*(float?3:1),80,72);
  c.restore();
 }

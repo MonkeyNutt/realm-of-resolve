@@ -5,9 +5,7 @@
 #estate button:hover {color:#ffda87}
 #estate #subtitle {color:#e5caaa;text-align:center}
 .floor4 {flex:0 1 auto;min-height:0;width:min(100%,792px);aspect-ratio:264/236;display:grid;place-items:center;overflow:hidden}
-.floor4 canvas {width:100%;height:100%;object-fit:fill;min-height:0;max-width:calc((100dvh - 205px)*1.11864);max-height:calc(100dvh - 205px);touch-action:none}
-#pad4{border:3px solid #c49d71;background:#272640;padding:21px;touch-action:none;border-radius:50%}
-#pad4 i{display:block;width:32px;height:32px;background:#c49d71;border-radius:50%;pointer-events:none}
+.floor4 canvas {width:100%;height:100%;object-fit:fill;min-height:0;max-width:calc((100dvh - 236px)*1.11864);max-height:calc(100dvh - 236px);touch-action:none}
 #actions4 {display:grid;gap:3px;grid-template-columns:1fr 1fr}
 #drawer:not([hidden]){position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:min(94%,510px);max-height:88%;background:#17182f;box-shadow:0 0 0 3px #281a26,0 0 0 5px #d79c55,0 0 0 100vmax #080717a8;display:flex;flex-direction:column;overflow:hidden}
 #drawer header{padding:9px;background:#101126;border-bottom:2px solid #845833}

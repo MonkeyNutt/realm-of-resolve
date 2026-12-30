@@ -1,3 +1,4 @@
+import {dpad} from "./dpad.mjs";
 import {records,readBook} from "./resolve-book.mjs";
 import {monument,collect} from "./monuments.mjs";
 import {ground,build,stops,sky as cosmos,living as celestial} from "./sanctum-art.mjs";
@@ -24,9 +25,10 @@ const canvas=()=>Object.assign(document.createElement("canvas"),{width:48,height
 
 export function mount(root,state,g,openPage,still,save,fx) {
   const events=new AbortController(),on=(el,type,fn)=>el.addEventListener(type,fn,{signal:events.signal});
-  root.innerHTML='<div id="eve"><canvas aria-label="Ever-Eve walking map"></canvas><header><button id="leave"></button><b></b><button id="guide">Guide</button></header><div id="stick"><i></i></div><button id="act">A</button><div id="hint" role="status"></div></div>';
+  root.innerHTML='<div id="eve"><canvas aria-label="Ever-Eve walking map"></canvas><header><button id="leave"></button><b></b><button id="guide">Guide</button></header><div id="stick"></div><button id="act">A</button><div id="hint" role="status"></div></div>';
   const el=root.firstChild,view=el.querySelector("canvas"),ctx=view.getContext("2d"),player=canvas(),pet=canvas();
   const find=s=>el.querySelector(s),stick=find("#stick"),keys=new Set();
+ let resetPad;
   let book,reading=false,opening=null;
   function finishGlass(){
     opening=null;el.classList.remove("opening");
@@ -44,7 +46,7 @@ export function mount(root,state,g,openPage,still,save,fx) {
     skip.id="skipGlass";skip.textContent="Skip";skip.onclick=finishGlass;
     el.append(skip);skip.focus();
   }
-  let room,p,follower,targets,layer,scale,cx,cy,path=[],goal,axis=[0,0],pointer,frame,last=0,up=false,side=0,lock=false,timer;
+  let room,p,follower,targets,layer,scale,cx,cy,path=[],goal,axis=[0,0],frame,last=0,up=false,side=0,lock=false,timer;
   let climate=weather(g),people=schedule(g),updated=0;
   const almanac=document.createElement("button");
   almanac.id="climate";
@@ -61,8 +63,8 @@ export function mount(root,state,g,openPage,still,save,fx) {
   const taps=new Map();
   function clear(){
     taps.clear();
-    keys.clear();axis=[0,0];pointer=null;path=[];goal=null;
-    stick.firstChild.style.transform="";
+    keys.clear();axis=[0,0];path=[];goal=null;
+    resetPad?.();
   }
   function passage(replay=false){
     clear();reading=true;
@@ -242,17 +244,8 @@ export function mount(root,state,g,openPage,still,save,fx) {
     keys.add(k);
   });
   on(window,"keyup",e=>keys.delete(e.key.toLowerCase()));
-  function drag(e){
-    if(e.pointerId!==pointer)return;
-    const b=stick.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2,d=Math.hypot(x,y);
-    axis=d<6?[0,0]:[x/d,y/d];
-    stick.firstChild.style.transform="translate("+axis[0]*24+"px,"+axis[1]*24+"px)";
-  }
-  on(stick,"pointerdown",e=>{pointer=e.pointerId;stick.setPointerCapture(pointer);drag(e)});
-  on(stick,"pointermove",drag);
-  on(stick,"lostpointercapture",clear);
-  on(stick,"pointercancel",clear);
-  function tick(time){
+  resetPad=dpad(stick,on,v=>{axis=v});
+ function tick(time){
     frame=requestAnimationFrame(tick);
     if(opening!==null&&time-opening>=3200)finishGlass();
     if(opening!==null)clear();

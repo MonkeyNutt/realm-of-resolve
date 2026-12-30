@@ -77,9 +77,11 @@ const monthly=new URLSearchParams(location.search).get("monthly");
 const weekly=new URLSearchParams(location.search).get("weekly")==="1";
 const dailyMode=new URLSearchParams(location.search).get("daily");
 const daily=dailyMode==="1"||dailyMode==="draw";
+const target=new URLSearchParams(location.search).get("enemy");
+const duelId=/^(?:[0-9]|[1-6][0-9]|7[01])$/.test(target)?Number(target):null;
 const polish=new URLSearchParams(location.search).get("polish");
 const rebalance=new URLSearchParams(location.search).get("rebalance");
-const slot=globalThis.demoSlot=polish?"preview.polish":rebalance?"rebalance."+rebalance:archive?"preview.library."+archive:activity?"preview.activity."+activity:monthly?"preview.monthly."+monthly:weekly?"preview.weekly":dailyMode==="draw"?"preview.sample":daily?"preview.daily":guideMode?"awakening.guide."+guideMode:restoration?"awakening.restore."+restoration:light?"awakening.light."+light:steps?"awakening.steps":awakening?"awakening.preview":styling==="new"?"look.new":styling==="edit"?"look.edit":valley?"river.guest":duel?"duel."+duel:demo?"chapter."+story:guild?"guild."+guest:globalThis.localHouse?"house."+localHouse.id:boss?"phase3.boss."+boss[1]:"realm.guest";
+const slot=globalThis.demoSlot=duelId!==null?"enemy.preview":polish?"preview.polish":rebalance?"rebalance."+rebalance:archive?"preview.library."+archive:activity?"preview.activity."+activity:monthly?"preview.monthly."+monthly:weekly?"preview.weekly":dailyMode==="draw"?"preview.sample":daily?"preview.daily":guideMode?"awakening.guide."+guideMode:restoration?"awakening.restore."+restoration:light?"awakening.light."+light:steps?"awakening.steps":awakening?"awakening.preview":styling==="new"?"look.new":styling==="edit"?"look.edit":valley?"river.guest":duel?"duel."+duel:demo?"chapter."+story:guild?"guild."+guest:globalThis.localHouse?"house."+localHouse.id:boss?"phase3.boss."+boss[1]:"realm.guest";
 export function seed(game){
  if(awakening||styling==="new")return;
  // Disposable sample of today's pool. Never change the persistent preview hero.
@@ -113,6 +115,18 @@ export function seed(game){
    Chapter.record(game);
  }
  if(styling==="edit")delete game.expression;
+ if(duelId!==null){
+   game=S.upgrade(game);
+   const world=Math.floor(duelId/12),species=duelId%12;
+   game.won=6;game.energy=100;game.lv=world*5+2;
+   game.stats.forEach(stat=>stat.lv=world*2+4);
+   D.start(game,world,73,X.floor,X.width);
+   const r=game.run;
+   r.floor=species===11?5:species===9?3:1;X.floor(r);
+   const foe=X.enemy(r,species,r.foes[0].pos,species===9);
+   r.foes=[foe];X.encounter(game,foe);
+   localStorage.setItem(slot,JSON.stringify({game,rev:1}));return;
+ }
  const existing=JSON.parse(localStorage.getItem(slot)||"null");
  if(polish&&!existing){
    game=S.upgrade(game);
@@ -329,7 +343,7 @@ export async function enter(){
    b.dataset.a="go residence";document.querySelector("#app").append(b);b.click();
    return;
  }
- if(duel||boss||location.hash==="#explore"){
+ if(duelId!==null||duel||boss||location.hash==="#explore"){
    document.querySelector('[data-a="go dungeons"]').click();
    await new Promise(resolve=>setTimeout(resolve,50));
    const resume=document.querySelector('[data-a="resume"]');

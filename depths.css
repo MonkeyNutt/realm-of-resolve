@@ -4,12 +4,11 @@
 #depth header {position:absolute;inset:0 0 auto;padding-top:max(8px,env(safe-area-inset-top))}
 #depth aside,#exit3 {position:absolute;background:#15162de6;padding:5px 10px;left:50%;transform:translateX(-50%);width:max-content;max-width:100%;color:#ffe2a5;text-align:center}
 #depth aside {top:calc(64px + env(safe-area-inset-top))}
-#exit3 {bottom:calc(115px + env(safe-area-inset-bottom))}
+#exit3 {bottom:calc(141px + env(safe-area-inset-bottom))}
 #depth footer,#pad3 {position:absolute;bottom:max(14px,env(safe-area-inset-bottom))}
 #depth footer {right:10px;display:flex;gap:4px}
 #depth button,#duel button {padding:6px 10px;font:18px body}
-#pad3 {left:12px;background:#21223fbb;border:3px solid #ffe7aeab;border-radius:50%;padding:24px;touch-action:none}
-#pad3 i {display:block;width:36px;height:36px;background:#ffe7aeaa;border-radius:50%;pointer-events:none}
+#pad3 {left:12px}
 #pack:not([hidden]) {position:absolute;inset:10%;display:flex;flex-direction:column;gap:10px;overflow:auto;background:#17182f;padding:16px;border:2px solid #f2c678}
 #duel {display:flex;flex-direction:column;overflow:auto;padding-top:env(safe-area-inset-top);background:#14142b}
 #duel header {width:min(100%,760px);margin:auto}
@@ -25,7 +24,7 @@
 .arrive canvas {animation:enter3 .35s}
 .elite canvas {animation:enter3 .55s}
 .regal canvas {animation:enter3 .8s;filter:drop-shadow(0 0 12px #e48452)}
-@keyframes enter3 {from{transform:scale(1.4);filter:brightness(2.2)}to{transform:scale(1)}}
+@keyframes enter3 {from{transform:scale(1.09);filter:brightness(1.7)}to{transform:scale(1)}}
 @media(max-height:500px) and (orientation:landscape){
  #duel {display:grid;grid-template-columns:48% 52%;grid-template-rows:auto 1fr}
  #duel header {grid-column:1;grid-row:1}
@@ -37,7 +36,7 @@
   #pad3 {left:auto;right:max(12px,env(safe-area-inset-right))}
   #depth footer {right:auto;left:max(10px,env(safe-area-inset-left))}
 }
-@media(max-width:370px){#depth button,#duel button{font-size:16px;padding-inline:6px}}
+@media(max-width:370px){#depth button,#duel button{font-size:16px;padding-inline:6px}#depth footer{max-width:calc(100% - 144px);flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){#duel canvas{animation:none}}
 
 #depth #radar {top:100px;right:10px;width:81px;height:69px;pointer-events:none;background:#141729aa;border:1px solid #dba96966}

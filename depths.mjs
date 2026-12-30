@@ -1,3 +1,4 @@
+import {dpad} from "./dpad.mjs";
 import {item} from "./items.mjs";
 import {equipped,trail as legacyTrail} from "./heirlooms.mjs";
 import {pose,point,overlay,moveLabel} from "./combat.mjs";
@@ -105,10 +106,11 @@ export function roam(root,g,{save,render,toast,still,fx,lesson}){
  const on=(el,event,fn)=>el.addEventListener(event,fn,{signal:abort.signal});
  root.innerHTML=`<section id="depth"><canvas aria-label="Dungeon floor"></canvas>
  <header><b>${lesson?"The First Light":name+" · "+r.floor+"/5"}</b>${btn("back","Pause")}</header>
- <aside></aside><canvas id="radar" width="81" height="69" aria-label="Explored paths"></canvas><div id="pad3"><i></i></div><footer><button id="sneak"></button><button id="waitTurn">Wait</button><button id="supplies">Bag</button></footer>
+ <aside></aside><canvas id="radar" width="81" height="69" aria-label="Explored paths"></canvas><div id="pad3"></div><footer><button id="sneak"></button><button id="waitTurn">Wait</button><button id="supplies">Bag</button></footer>
  <div id="exit3"></div><div id="pack" hidden></div></section>`;
  const q=s=>root.querySelector(s),el=q("canvas"),c=el.getContext("2d"),actor=canvas(),pet=canvas();
  let layer=terrain(r),frame,last=0,scale=1,origin,from=X.xy(r.pos),trail=from,start=-500,path=[],axis=[0,0],up=false,side=0;
+ let resetPad;
  let tapKey="";
  const keys=new Set(),pad=q("#pad3"),pack=q("#pack");
  function status(){
@@ -131,7 +133,7 @@ export function roam(root,g,{save,render,toast,still,fx,lesson}){
      return [dest.y===p.y?"":dest.y<p.y?"North":"South",dest.x===p.x?"":dest.x<p.x?"West":"East"].join(" ");
    }
  }
- function stop(){tapKey="";keys.clear();axis=[0,0];path=[];pad.firstChild.style.transform=""}
+ function stop(){tapKey="";keys.clear();axis=[0,0];path=[];resetPad?.()}
  on(window,"blur",stop);
  on(window,"keydown",e=>{
    if(pack.hidden&&["arrowup","arrowdown","arrowleft","arrowright","w","a","s","d"].includes(e.key.toLowerCase())){
@@ -182,14 +184,7 @@ export function roam(root,g,{save,render,toast,still,fx,lesson}){
    }
    path=route(X.xy(r.pos),{x,y},pass)||[];
  });
- function drag(e){
-   const b=pad.getBoundingClientRect(),dx=e.clientX-b.left-b.width/2,dy=e.clientY-b.top-b.height/2,n=Math.max(1,Math.hypot(dx,dy));
-   axis=n<6?[0,0]:[Math.round(dx/n),Math.round(dy/n)];
-   pad.firstChild.style.transform="translate("+dx*23/n+"px,"+dy*23/n+"px)";
- }
- on(pad,"pointerdown",e=>{pad.setPointerCapture(e.pointerId);path=[];drag(e)});
- on(pad,"pointermove",e=>{if(pad.hasPointerCapture(e.pointerId))drag(e)});
- on(pad,"lostpointercapture",stop);
+ resetPad=dpad(pad,on,(v,name)=>{axis=v;if(name){path=[];tapKey="arrow"+name;last=0}},true);
  function tick(time){
    frame=requestAnimationFrame(tick);
    if(!pack.hidden||lesson?.paused())return;

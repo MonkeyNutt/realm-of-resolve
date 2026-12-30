@@ -1006,10 +1006,9 @@ input[type="checkbox"] {
 #eve .sign { position:absolute; transform:translate(-50%,-50%); min-height:30px; padding:3px 7px; background:#542e29; white-space:nowrap; font:18px body }
 #eve .sign:before { content:""; position:absolute; left:12%; top:-10px; width:76%; height:9px; border-inline:3px solid #301d21 }
 #stick,#act { position:absolute; bottom:max(20px,env(safe-area-inset-bottom)); border-radius:50%; touch-action:none; z-index:2 }
-#stick { left:20px; background:#17143399; border:3px solid #ffe3aa99; padding:24px }
-#stick i { display:block; border-radius:50%; width:36px; height:36px; background:#ffecc8aa; pointer-events:none }
+#stick {left:16px}
 #act { right:20px; width:64px; height:64px; font:22px pixel }
-#hint { position:absolute; bottom:130px; left:50%; transform:translateX(-50%); width:min(84%,410px); text-align:center; pointer-events:none }
+#hint { position:absolute; bottom:150px; left:50%; transform:translateX(-50%); width:min(84%,410px); text-align:center; pointer-events:none }
 #hint:not(:empty) { padding:8px }
 
 @media(max-width:430px){#eve .sign{font-size:15px;padding-inline:4px} #eve header button{font-size:11px;padding:5px}}
@@ -1330,3 +1329,14 @@ button:focus-visible {outline:3px solid #ffe396;outline-offset:-4px}
 .fallLoss{padding:12px;background:#151325;border:1px solid #644057}
 .fallLoss b{color:#ffc887}
 .fallLoss small{display:block;margin-top:8px}
+
+:is(#stick,#pad3,#pad4).dpad{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);width:clamp(108px,30vw,126px);aspect-ratio:1;flex:none;touch-action:none;user-select:none;border-radius:0;-webkit-touch-callout:none}
+.dpad:before{content:"";grid-area:2/2;background:radial-gradient(circle,#9b7552 12%,#29263c 15% 28%,#15182c 30%,#29263c 35%)}
+:is(#stick,#pad3,#pad4).dpad button[data-dir]{--angle:0deg;padding:0;display:grid;place-items:center;width:100%;height:100%;min-height:0;min-width:0;touch-action:none;border:2px solid #c19765;border-bottom:0;border-radius:5px 5px 0 0;box-shadow:inset 0 3px #66607a,inset 0 0 0 2px #232137,0 -2px #120e20;background:linear-gradient(#45445f,#29263c);transform:rotate(var(--angle))}
+.dpad button:before{content:"";width:17px;height:12px;background:#ffe5a4;clip-path:polygon(0 75%,20% 75%,20% 50%,32% 50%,32% 25%,43% 25%,43% 0,57% 0,57% 25%,68% 25%,68% 50%,80% 50%,80% 75%,100% 75%,100% 100%,0 100%)}
+:is(#stick,#pad3,#pad4).dpad button[data-dir="0"]{grid-area:1/2}
+:is(#stick,#pad3,#pad4).dpad button[data-dir="1"]{grid-area:2/3;--angle:90deg}
+:is(#stick,#pad3,#pad4).dpad button[data-dir="2"]{grid-area:3/2;--angle:180deg}
+:is(#stick,#pad3,#pad4).dpad button[data-dir="3"]{grid-area:2/1;--angle:270deg}
+:is(#stick,#pad3,#pad4).dpad button[data-dir].pushed{background:#93612e;box-shadow:inset 0 4px #62351e;border-color:#ffe3a5}
+@media(max-width:380px){#estate #actions4 button{padding-inline:3px;font-size:15px}}

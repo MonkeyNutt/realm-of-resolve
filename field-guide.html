@@ -1,0 +1,36 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Field guide · Local preview</title>
+<style>
+@font-face{font-family:body;src:url(text.woff2)}*{box-sizing:border-box}body{font:20px body;background:#100e20;color:#eee5d7;max-width:1100px;margin:auto;padding:14px}h1,h2{color:#ffd78d;margin:18px 0 8px}h1{font-size:32px}h2{font-size:24px}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(142px,45%),1fr));gap:8px}
+a,button{font:inherit;color:inherit;text-decoration:none;cursor:pointer;border:2px solid #56486b;background:#29233e;padding:6px;text-align:center}a:hover,button:hover{border-color:#ffd47e}a{display:grid;justify-items:center;background:radial-gradient(ellipse at center,#363151,#1e1c34)}canvas{width:min(100%,160px);image-rendering:pixelated}nav{display:flex;flex-wrap:wrap;gap:6px}button[aria-pressed=true]{color:#ffd47e}small{color:#b8abcd}
+</style>
+<small>REALM OF RESOLVE · LOCAL PREVIEW</small>
+<h1>Dungeon field guide</h1>
+<p>Choose an enemy to fight in a fresh guest encounter. Use the browser Back button to return.</p>
+<nav><button id="scale" aria-pressed="false">Show field sprites</button><button id="rage" aria-pressed="false">Show boss phase 2</button><a href="./#explore">Explore</a><a href="./#town">Ever-Eve</a></nav>
+<main></main>
+<script type="module">
+import {monster} from "./monsters.mjs";
+import {names} from "./expedition.mjs";
+import {worlds} from "./dungeon.js";
+const all=[],root=document.querySelector("main");
+let large=true,phase=1;
+for(const [i,w] of worlds.entries()){
+ const h=document.createElement("h2"),s=document.createElement("section");h.textContent=w[0];root.append(h,s);
+ for(let j=0;j<12;j++){
+   const id=i*12+j,a=document.createElement("a"),el=document.createElement("canvas");
+   el.width=88;el.height=80;a.href="./?enemy="+id;a.append(el,names[id]);s.append(a);all.push(el);
+ }
+}
+function draw(time){
+ for(const [id,el] of all.entries()){
+   const c=el.getContext("2d");c.clearRect(0,0,88,80);
+   c.save();if(!large)c.scale(3,3);
+   const stage=id%12===11?phase:1;
+   monster(c,id,large?44:15,large?75:23,time,large,stage,stage===1);c.restore();
+ }
+}
+const scale=document.querySelector("#scale"),rage=document.querySelector("#rage");
+scale.onclick=()=>{large=!large;scale.textContent=large?"Show field sprites":"Show battle sprites";scale.setAttribute("aria-pressed",!large);draw(0)};
+rage.onclick=()=>{phase=3-phase;rage.textContent="Show boss phase "+(3-phase);rage.setAttribute("aria-pressed",phase===2);draw(0)};
+draw(0);if(!matchMedia("(prefers-reduced-motion: reduce)").matches)setInterval(()=>{if(!document.hidden)draw(performance.now())},160);
+</script></html>

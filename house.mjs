@@ -1,3 +1,4 @@
+import {dpad} from "./dpad.mjs";
 import {cabinet,adjust} from "./provisions.mjs";
 import * as H from "./residence.mjs";
 import {painter,px,py} from "./interior.mjs";
@@ -16,12 +17,13 @@ export function enter(root,g,session,{save,go,leave,toast,still,network,decorate
  let p,pets=[],panel="",filter="",category="All",fav=false,friend="",check=0,pending=false;
  root.innerHTML=`<section id="estate"><header><b></b>${btn("rooms","Rooms")}</header>
  <small id="subtitle"></small><div class="floor4"><canvas width="264" height="236" aria-label="Walkable residence"></canvas></div>
- <footer><div id="pad4"><i></i></div><div id="actions4"></div></footer><div id="drawer" hidden></div></section>`;
+ <footer><div id="pad4"></div><div id="actions4"></div></footer><div id="drawer" hidden></div></section>`;
  const q=k=>root.querySelector(k),el=q("#estate"),view=q("canvas"),draw=painter(view),drawer=q("#drawer"),pad=q("#pad4");
+ let resetPad;
  const pieces=()=>h.pieces.filter(a=>a.room===room);
  const blocked=(x,y)=>pieces().find(a=>a.x===x&&a.y===y);
  const open=(x,y)=>H.inside(x,y)&&!blocked(x,y);
- function stop(){path=[];axis=[0,0];keys.clear();pad.firstChild.style.transform=""}
+ function stop(){path=[];axis=[0,0];keys.clear();resetPad?.()}
  function header(){
    q("b").textContent=h.name;
    q("#subtitle").textContent=guest?"Visiting · "+H.rooms[room]:H.tiers[s.tier]+" · "+H.rooms[room];
@@ -219,13 +221,7 @@ export function enter(root,g,session,{save,go,leave,toast,still,network,decorate
  });
  on(window,"keyup",e=>keys.delete(e.key.toLowerCase()));
  on(window,"blur",stop);
- function drag(e){
-   const b=pad.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2,d=Math.max(Math.hypot(x,y),1);
-   axis=d<5?[0,0]:[x/d,y/d];pad.firstChild.style.transform="translate("+axis[0]*20+"px,"+axis[1]*20+"px)";
- }
- on(pad,"pointerdown",e=>{pad.setPointerCapture(e.pointerId);path=[];drag(e)});
- on(pad,"pointermove",e=>{if(pad.hasPointerCapture(e.pointerId))drag(e)});
- on(pad,"lostpointercapture",stop);
+ resetPad=dpad(pad,on,v=>{axis=v;if(v[0]||v[1])path=[]});
  function tick(t){
    frame=requestAnimationFrame(tick);
    const dt=Math.min(.05,(t-last)/1000);last=t;
