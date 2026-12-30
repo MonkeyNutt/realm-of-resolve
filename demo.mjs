@@ -121,7 +121,7 @@ export function seed(game){
    game.worn[5]=item("Briar blade",5,1,0);
    game.worn[1]=item("Briar tunic",1,1,0);
    X.journal(game).book[0]={wins:2,tests:[]};
-   if(rebalance==="danger"){
+   if(rebalance==="danger"||rebalance==="defeat"){
      D.start(game,0,73,X.floor,X.width);
      const r=game.run;
      r.hp=1;r.gold=45;r.bottles.potions=1;

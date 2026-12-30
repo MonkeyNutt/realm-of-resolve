@@ -3,7 +3,7 @@ import {fresh} from "./rules.js";
 import * as X from "./expedition.mjs";
 import * as D from "./dungeon.js";
 import {upgrade} from "./sanctuary/model.mjs";
-import {adjust,remaining} from "./provisions.mjs";
+import {adjust,remaining,defeat} from "./provisions.mjs";
 import {replica} from "./supabase-local.mjs";
 import {randomBytes} from "node:crypto";
 
@@ -27,6 +27,12 @@ assert.equal(escaped.gold,before.gold+40);assert.equal(escaped.x,before.x+12);
 assert.equal(escaped.depth,before.depth);assert.equal(escaped.won,0);
 assert.equal(escaped.sanctuary.vault.length,1);assert.equal(escaped.potions,12);assert.equal(escaped.ether,12);
 assert.equal(escaped.workshop.stock[0],3);assert(!D.finish(escaped,"retreat"));
+const trap=structuredClone(before);
+assert(enter(trap));
+trap.run.hp=1;trap.run.tiles[trap.run.pos+1]="!";
+trap.run.foes=[];trap.run.gold=21;
+X.step(trap,1);
+assert(!trap.run);assert.equal(defeat(trap).gold,21);assert.equal(defeat(trap).enemy,undefined);
 const {db,request}=await replica();
 try{
  const token=randomBytes(32).toString("hex");

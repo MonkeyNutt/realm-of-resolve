@@ -1313,3 +1313,11 @@ button:focus-visible {outline:3px solid #ffe396;outline-offset:-4px}
 .supplyLine strong{min-width:1.2em;text-align:center;color:#ffe3a0}
 .supplyLine button,#estate .supplyLine button{width:42px;min-height:44px;padding:0;font-size:22px}
 .mist{color:#dcc8ff;text-shadow:0 0 9px #b6a6ff;white-space:nowrap}
+
+.fallen{text-align:center;display:grid;gap:10px}
+.fallen svg{width:100%;border:1px solid #895068}
+.fallen h2{color:#ff9b94;font-size:1.35rem;text-shadow:0 3px #522039;margin:0}
+.fallen p{margin:0;line-height:1.5}
+.fallLoss{padding:12px;background:#151325;border:1px solid #644057}
+.fallLoss b{color:#ffc887}
+.fallLoss small{display:block;margin-top:8px}

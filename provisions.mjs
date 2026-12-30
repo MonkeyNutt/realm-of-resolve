@@ -30,7 +30,11 @@ export function cabinet(g,button){
   return '<div class="provisions"><div class="line"><b>'+(g.run?"In the field":"Potion loadout")+'</b><span>'+total+' / 5</span></div>'+
     controls+'<small>'+(g.run?"Finish the expedition to change your pack.":"Choose from your house cabinet. Drinking in battle costs a turn. Unused bottles return home.")+'</small></div>';
 }
+// Session-only summary. The saved deadline remains authoritative.
+const reports=new WeakMap();
+export const defeat=g=>reports.get(g);
 export function depart(g,r){
+  reports.delete(g);
   r.pack=loadout(g);
   r.bottles={potions:0,ether:0};
   for(const key of kinds)g[key]-=r.pack[key];
@@ -39,5 +43,11 @@ export function depart(g,r){
 }
 export function unpack(g,r,death){
   for(const key of kinds)g[key]+=r.pack[key]+(death?0:r.bottles[key]);
-  if(death)(g.dungeonRest??={})[r.world]=now()+1800000;
+  if(death){
+    (g.dungeonRest??={})[r.world]=now()+1800000;
+    reports.set(g,{world:r.world,floor:r.floor,gold:r.gold,xp:r.xp,gear:r.items.length,
+      eggs:r.finds.length,materials:r.herbs+Object.values(r.cargo||{}).reduce((n,v)=>n+v,0),
+      bottles:r.bottles.potions+r.bottles.ether,returned:r.pack.potions+r.pack.ether,
+      enemy:r.foes.find(e=>e.pos===r.fight)?.species});
+  }
 }

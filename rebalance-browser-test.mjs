@@ -13,12 +13,17 @@ await runBrowser(false,async({assert,size,visit,click,ready,wait,js,shot,errors}
  await visit("?rebalance=test");await action("resume");await click("#supplies");
  await action("retreat");await action("yes");
  const hero=await state();assert(!hero.run);assert.equal(hero.energy,90);assert.equal(hero.potions,10);
- await visit("?rebalance=test&place=house#house");await click('[data-home="chest"]');await click('[data-home="cabinet"]');
+ await visit("?rebalance=test&place=house#house");await ready("#estate canvas");await wait(300);await shot("home");
+ await js(`(()=>{const c=document.querySelector("#estate canvas"),b=c.getBoundingClientRect();
+   c.dispatchEvent(new PointerEvent("pointerdown",{clientX:b.left+b.width*198/264,clientY:b.top+b.height*160/236}))})()`);
  await click('[data-home="bottle:0"]');await fits();await shot("cabinet");
  assert.equal((await state()).potionPlan.potions,2);
  await size(1280,800);await visit("?rebalance=test");await action("start 5");await fits();await shot("desktop");
  await size(375,812);await visit("?rebalance=danger");await action("resume");
  await action("cast fight");await action("act -1");await wait(2100);
+ await ready(".fallen");await shot("defeat");await fits();
+ assert(await js("document.querySelector('.fallLoss').textContent.includes('45 gold')"));
+ await action("leaveFall dungeons");await ready(".mist");
  assert(!(await state()).run);assert.equal((await state()).gold,250);
  await visit("?rebalance=danger");await ready(".mist");await action("start 0");
  assert(await js("document.querySelector('[data-a=\"depart 0\"]').disabled"));

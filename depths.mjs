@@ -146,7 +146,7 @@ export function roam(root,g,{save,render,toast,still,fx,lesson}){
      trail=from;from=a;start=time;up=b.y<a.y;side=Math.sign(b.x-a.x);
      if(changes)layer=terrain(r);
    }
-   if(msg&&msg!=="Battle")toast(msg);
+   if(msg&&msg!=="Battle"&&(g.run||!r.pack))toast(msg);
    if(msg)fx(msg==="Battle"?"portal":"chest");
    save();
    if(!g.run||r.fight){render();return}

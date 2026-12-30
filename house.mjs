@@ -62,7 +62,7 @@ export function enter(root,g,session,{save,go,leave,toast,still,network,decorate
      '<h3>Finishes</h3><small>Tap to cycle each finish.</small><div class="benchGrid">'+list(H.finishes,(v,i)=>btn("finish:"+i,v+" · "+H.themes[h.style[i]]))+'</div>');
  }
  function chest(){
-   show("Storage chest",btn("cabinet","Potion cabinet")+'<input id="find4" placeholder="Search furnishings" aria-label="Search furnishings" value="'+esc(filter)+'">'+
+   show("Storage chest",'<input id="find4" placeholder="Search furnishings" aria-label="Search furnishings" value="'+esc(filter)+'">'+
      '<select id="groups4" aria-label="Category">'+list([...new Set(["All",...Object.values(H.items).map(a=>a[1])])],v=>'<option '+(v===category?"selected":"")+'>'+v+'</option>')+'</select>'+
      btn("fav",fav?"Show all":"Favorites only")+btn("arrange","Arrange trophies in hall",h.unlocked<=8)+
      '<div id="results4"></div>');
@@ -91,7 +91,14 @@ export function enter(root,g,session,{save,go,leave,toast,still,network,decorate
        text+="<h3>From your bag</h3>"+(list(g.gear,(it,j)=>!it.displayed&&H.fits(kind,it.slot)?btn("mount:"+i+":"+j,it.name+" · "+tiers[it.tier]):"")||"No matching equipment in your bag.");
      }
    }
+   if(kind==="cabinet"&&!guest)return openCabinet(a);
    show(H.title(a),text);
+ }
+ function openCabinet(a){
+   const id=h.pieces.indexOf(a);
+   show("Potion cabinet",cabinet(g,(n,label,off)=>btn("bottle:"+n,label,off))+
+     btn("move:"+id,a.room<0?"Place here":"Move cabinet")+
+     (a.room<0?"":btn("turn:"+id,"Rotate")+btn("put:"+id,"Store")));
  }
  function interact(a){
    if(a?.kind)return inspect(a);
@@ -151,9 +158,9 @@ export function enter(root,g,session,{save,go,leave,toast,still,network,decorate
    if(op==="upgrade")return go("wood");
    if(op==="legacy")return go("house");
    if(op==="settings")return settings();
-   if(op==="cabinet"||op==="bottle"){
-     if(op==="bottle"&&adjust(g,i))save();
-     return show("Potion cabinet",cabinet(g,(n,label,off)=>btn("bottle:"+n,label,off)));
+   if(op==="bottle"){
+     if(adjust(g,i))save();
+     return openCabinet(h.pieces.find(p=>p.kind==="cabinet"));
    }
    if(op==="chest")return chest();
    if(op==="piece")return inspect(a);

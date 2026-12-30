@@ -8,7 +8,7 @@ export const themes=["Hearth","Moonrise","Wildwood","Rosewood"];
 export const finishes=["Floor","Walls","Rug","Lights","Windows","Roof","Door","Garden","Banners"];
 export const messages=["Signed the guestbook","Admired your home","Beautiful trophy collection","Your companions are adorable","Love the decor"];
 export const items={
- chest:["Cedar chest","Storage"],mirror:["Gilded mirror","Utility","wardrobe"],books:["Oak bookcase","Utility","bestiary"],
+ cabinet:["Potion cabinet","Utility"],chest:["Cedar chest","Storage"],mirror:["Gilded mirror","Utility","wardrobe"],books:["Oak bookcase","Utility","bestiary"],
  bed:["Canopy bed","Furniture"],table:["Farmhouse table","Furniture"],chair:["Carved chair","Furniture"],
  fire:["Hearth","Furniture"],plant:["Potted fern","Garden"],lamp:["Lantern","Lights"],banner:["Royal banner","Decor"],
  nest:["Companion nest","Companions"],anvil:["Smith's bench","Utility","studio"],rack:["Weapon rack","Displays"],
@@ -41,6 +41,14 @@ export function home(g){
  }
  function grant(key,kind,extra={}){
    if(!h.pieces.some(a=>a.key===key))h.pieces.push({...position(kind,0,0,-1),key,...extra});
+ }
+ // Append once so existing furniture indices and favorites stay valid.
+ if(!h.pieces.some(a=>a.kind==="cabinet")){
+   const piece=position("cabinet",0,0,-1);
+   h.pieces.push(piece);
+   if(!place(h,piece,0,8,5)){
+     for(let i=0;i<88;i++)if(place(h,piece,0,i%11,Math.floor(i/11)))break;
+   }
  }
  for(const d of g.guildLife?.decor||[])grant("guild:"+d.key,d.kind,{world:d.world});
  if(g.total>=30)grant("medal","medal");

@@ -206,6 +206,7 @@ function go(next, replace = false) {
   if (next === "friends" || next === "privacy") refresh();
 }
 function back() {
+  if(screen==="defeat")return go("hub");
   if(!question&&screen==="board"&&activeGoals?.back())return;
   if(!question&&screen==="story"&&!C.state(g).pages[sceneId])return confirmBox("Read later?","This scene will stay in your Journal.",()=>go(history.pop()||"hub",true),"Read later");
   if (question) {
@@ -413,6 +414,32 @@ function dungeons(){
   <small>Extract at the stairs to clear a floor. Retreat between battles to keep your haul. Defeat costs this run’s loot and closes that dungeon for 30 minutes.</small>
   ${r?card(`<b>${D.worlds[r.world][0]} · Floor ${r.floor}</b><p>${r.hp} HP · ${r.gold} gold · ${r.items.length} gear · ${r.xp} XP at risk</p>${row(btn("resume","Resume run","primary")+btn("retreat","Retreat","warn",!!(r.pack&&r.fight)))}`):""}
   ${list(D.worlds,([name,,,,boss,col],i)=>btn("start "+i,`<div class="line">${sprite("codex",i*12+11,"tiny")}<div class="grow"><span style="color:${col}">${name}</span><br><small>${boss} · 5 floors</small></div>${i>g.won?"Locked":mist(i)||"Prepare"}</div>`,"",!!r||i>g.won))}`;
+}
+function defeatScreen(){
+  const d=Provisions.defeat(g),timer=mist(d.world);
+  const loot=[[d.gold,"gold"],[d.xp,"XP"],[d.gear,"gear"],[d.materials,"material","materials"],
+    [d.eggs,"egg","eggs"],[d.bottles,"sealed bottle","sealed bottles"]]
+    .filter(([n])=>n).map(([n,one,many])=>n+" "+(n===1?one:many||one)).join(" · ");
+  return `<div class="fallen">
+    <svg viewBox="0 0 160 44" shape-rendering="crispEdges" aria-hidden="true">
+      <defs><linearGradient id="dusk" x2="0" y2="1"><stop stop-color="#19172e"/><stop offset="1" stop-color="#c35d69"/></linearGradient></defs>
+      <path fill="url(#dusk)" d="M0 0H160V44H0Z"/>
+      <circle fill="#ffbf96" cx="80" cy="23" r="15"/>
+      <path fill="#63344f" d="M0 8L30 31L41 21L62 36H105L124 18L138 30L160 9V44H0Z"/>
+      <path fill="#34233e" d="M0 16L21 32H36V25H40V18H43V14H46V28H50V34L66 38H100L114 33V23H117V20H120V26H125V16H128V33L160 17V44H0Z"/>
+      <path fill="#171428" d="M0 29L37 39H57L75 33H88L106 39H128L160 30V44H0Z"/>
+      <path fill="#2e1d37" d="M78 36V18H72V14H78V4H83V14H89V18H83V36Z"/>
+      <path fill="#ffe49d" d="M79 5H82V8H79ZM73 15H88V17H73Z"/>
+      <path fill="#fff3e3" d="M79 18H82V34H79Z"/><path fill="#9496c3" d="M81 18H82V34H81Z"/>
+      <path fill="#bd3154" d="M78 11H83V14H77L70 18L64 16L57 19L63 13H70Z"/>
+    </svg>
+    <h2>Defeated</h2><b>${D.worlds[d.world][0]} · Floor ${d.floor}</b>
+    <small>${d.enemy==null?"Fell to a spike trap":"Fell in battle against "+X.names[d.enemy]}</small>
+    <div class="fallLoss"><b>Expedition losses</b><p>${loot||"No loot collected"}</p>
+    <small>Stored gold and gear are safe. ${d.returned?d.returned+" unused "+(d.returned===1?"bottle returned":"bottles returned")+" to your cabinet.":""}</small></div>
+    <p>${timer?"The Pale Hunger lingers<br>Reopens in "+timer:"The passage is open again."}</p>
+    ${btn("leaveFall dungeons","View dungeons","action")}${btn("leaveFall hub","Return to hub")}
+  </div>`;
 }
 function prepareDungeon(){
   const i=destination,[name,,,,boss,col]=D.worlds[i],p=R.derived(g),j=X.journal(g);
@@ -794,7 +821,12 @@ function render(keep = false) {
     return;
   }
   if (!question && ["map", "battle"].includes(screen))
-    screen = g.run ? (g.run.fight ? "battle" : "map") : "hub";
+    screen = g.run ? (g.run.fight ? "battle" : "map") : Provisions.defeat(g)?"defeat":"hub";
+  if(screen==="defeat"){
+    app.innerHTML='<div class="scrim"><section class="panel" aria-label="Defeated"><div class="inside">'+defeatScreen()+'</div></section></div>';
+    music("dungeons",g);
+    return;
+  }
   if(!question&&g.run?.expedition&&screen==="map"){
     stopTown=Depths.roam(app,g,{save,render,toast,fx,still:prefs.still||matchMedia("(prefers-reduced-motion: reduce)").matches});
     music(screen,g);
@@ -948,7 +980,7 @@ async function fight(n) {
     }finally{
       cast="";render();
     }
-    if(out.msg){toast(out.msg);celebrate(out.msg)}
+    if(out.msg&&screen!=="defeat"){toast(out.msg);celebrate(out.msg)}
     return;
   }
   let out = D.act(g, n);
@@ -1207,6 +1239,10 @@ async function handle(action) {
     case "pack":
       if(screen==="prepare"&&Provisions.adjust(g,n)){save();render(true)}
       return;
+    case "leaveFall":
+      if(screen!=="defeat")return;
+      history=[];
+      return go(b==="dungeons"?"dungeons":"hub",true);
     case "depart":
       if(screen!=="prepare"||destination!==n)return;
       if (!D.start(g,n,undefined,X.floor,X.width)) return;
@@ -1562,7 +1598,7 @@ setInterval(() => {
   }
 }, 10000);
 setInterval(()=>{
-  if(!question&&["dungeons","prepare"].includes(screen)){
+  if(!question&&["dungeons","prepare","defeat"].includes(screen)){
     for(const el of app.querySelectorAll("[data-rest]")){
       const seconds=Provisions.remaining(g,+el.dataset.rest);
       if(!seconds){render(true);break}

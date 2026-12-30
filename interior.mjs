@@ -95,6 +95,20 @@ export function painter(el){
        box(i*2-6,-a-3,2,a,"#fa6233");box(i*2-6,-a/2-3,2,Math.ceil(a/2),shine);
      }
      aura(0,-6,29,"#ff992b");break;
+   case "cabinet":
+     frame(-9,-26,19,26,oak);frame(-10,-28,21,3,brass);
+     box(-8,-24,17,18,ink);
+     for(const y of [-17,-8]){
+       box(-8,y,17,2,oak);box(-8,y,17,1,brass);
+       for(const i of [-5,0,5]){
+         const red=(i===0)===(y===-8);
+         box(i-1,y-6,3,1,brass);box(i,y-5,1,2,shine);
+         box(i-1,y-4,3,4,red?"#ff5272":"#41bcff");
+         box(i-1,y-1,3,1,red?"#ac284c":"#3262b3");box(i-1,y-3,1,2,"#fff9dc");
+       }
+     }
+     frame(-7,-5,15,4,dark);box(-1,-4,3,1,brass);
+     gem(0,-28,3,"#ff4671");break;
    case "books":
      frame(-10,-26,21,27,oak);
      for(let j=0;j<3;j++)for(let i=0;i<5;i++)frame(-8+i*4,-24+j*8,3,6,swatches[(j+i)%4]);break;
