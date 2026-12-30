@@ -5,7 +5,7 @@ const rims = ["ecdfbf","8cec91","66dcff","df8cff","ffe58e"];
 function tint(hex,delta) {
   return [0,2,4].map(i=>Math.max(0,Math.min(255,parseInt(hex.slice(i,i+2),16)+delta)).toString(16).padStart(2,"0")).join("");
 }
-export function render(name,tier,size=96,time=0,action=0) {
+export function render(name,tier,size=96,time=0,action=0,pose=null) {
   const scale=size/48, hi=scale===2, data=new Uint8ClampedArray(size*size*4);
   const accent=rims[tier], divine=tier===4, epic=tier===3;
   const pulse=Math.sin(time), blink=time%6.28>5.91;
@@ -74,7 +74,7 @@ export function render(name,tier,size=96,time=0,action=0) {
     }
   }
   const original=({mosscap,wolf,elder})[name];
-  if(original)original(ctx);else family(Number(name),ctx);
+  if(pose)walkingPet(ctx,pose);else if(original)original(ctx);else family(Number(name),ctx);
   if(tier>=3) {
     star(5,15+pulse*2,1);
     star(40,9-pulse*2,1.25);
@@ -318,10 +318,14 @@ const newPalettes = [
   ["e9b94d", "a56632", "fff18a"], ["49c3b5", "276b7e", "9bfbef"], ["6667bb", "30315e", "e2ceff"],
 ];
 
+function coat(n,t){
+ const base=newPalettes[n][0];
+ return t===4?["","fff3c9","","f7e6cd","e1d2ab","f2e2bd","518fc5","56b698","63837d","eee2ff","8df1db","b0cbe3","766594","9c5d39","b77844","f6e3ad","89ffff"][n]:t===3?tint(base,-20):base;
+}
 function family(n,ctx) {
  const {accent,divine,epic,t,pulse,blink,action,time,hi,shift,star,jewel}=ctx;
  const [base,d,light]=newPalettes[n];
- const b=divine?["","fff3c9","","f7e6cd","e1d2ab","f2e2bd","518fc5","56b698","63837d","eee2ff","8df1db","b0cbe3","766594","9c5d39","b77844","f6e3ad","89ffff"][n]:epic?tint(base,-20):base;
+ const b=coat(n,t);
  const w=ivory,g=gold,k=ink,l=t>=2?accent:light,r=divine?"fff4bf":epic?"dc74ff":"ff6944";
  let flipped=false;
  function both(fn){fn(); flipped=true; fn(); flipped=false;}
@@ -703,3 +707,172 @@ function family(n,ctx) {
 }
 
 export const artKey=id=>({0:"mosscap",2:"wolf",17:"elder"})[id]??id;
+
+// Map sprites use the same scan converter, outlines and rarity palettes as portraits.
+// Profiles face right. The display layer reflects the complete pose for left.
+function walkingPet({p,o,line,shift,star,t,accent,blink,divine},{id:n,face,step}){
+ const side=face==="side",back=face==="up",lift=Math.abs(step);
+ const b=n===0?["b34735","629239","28748a","77389e","4c519a"][t]:
+   n===2?["858695","51684a","526b75","514675","dddbea"][t]:
+   n===17?["50458d","454499","3d4493","453187","40347f"][t]:coat(n,t);
+ const d=tint(b,-48),l=t?accent:newPalettes[n][2],pale=tint(b,43);
+ const eye=(x,y)=>{
+   if(blink)return line(ink,x-2,y,x+2,y,2);
+   o(ink,x,y,1.6,2.3);line(white,x-1,y-2,x,y-2);
+ };
+ const eyes=(x,y)=>{if(!back){eye(x+5,y);if(!side)eye(x-5,y)}};
+ const feet=(x,w,c)=>{
+   for(const s of [-1,1]){
+     const u=x+s*w+step*s;
+     o(c,u,38-Math.max(0,s*step)*3,3,4);
+   }
+ };
+ const fly=[3,5,16,17].includes(n);
+ const hop=n===7||n===9||n===6;
+ if(!fly&&![4,6,8,15].includes(n)){
+   const stride=side?8:6;
+   feet(side?25:24,stride,d);
+ }
+ shift(0,-lift*(fly?3:hop?4:1),()=>{
+   const x=side?30:24;
+   switch(n){
+    case 0:{
+      const spot=["ffce76","d8df80","80f0ed","ffa3cb","ffcd68"][t];
+      o("edc98b",24,31,10,9);
+      if(back||side){
+        o("48603b",side?17:24,33,6,6);
+        line(gold,side?14:21,32,side?19:26,32,2);
+      }
+      if(!back){eye(29,31);if(!side)eye(19,31);o(gold,side?35:14,36,2,2)}
+      o("6b3527",24,24,18,4);
+      p(b,"0525 0717 1211 1807 2907 3609 4117 4325 3326 1825");
+      for(const [u,v,r] of [[13,19,3],[24,12,4],[35,20,3]])o(spot,u,v,r,r-1);
+      if(t>0)p(l,"2408 1902 2404 3002 2808");
+      break;
+    }
+    case 3:{
+      const wing=()=>{
+        p(b,"2227 0910 0412 0619 1126 0629 0937 1735 2329");
+        o(d,12,19,4,4);line(ivory,11,19,13,19,2);o(l,13,31,2,2);
+      };
+      o(d,x,28,4,10);
+      if(!side)shift(0,-step*4,()=>{
+        p(b,"2627 3910 4412 4219 3726 4229 3937 3135 2529");
+        o(d,36,19,4,4);line(ivory,35,19,37,19,2);o(l,35,31,2,2);
+      });
+      line(d,x-3,18,x-8,9,2);line(d,x+3,18,x+8,9,2);
+      o(b,x,20,8,7);eyes(x,20);
+      shift(side?5:0,-step*4,wing);
+      break;
+    }
+    case 4:{
+      for(const s of [-1,1])for(let i=0;i<3;i++){
+        const u=24+s*(19-i*3),y=24+i*4+step*(i%2?2:-2);
+        line(ink,23,30,u,y,3);line(ink,u,y,u+s,36+i,3);line(pale,u,y,u+s,32+i);
+      }
+      o(b,side?18:24,back?29:24,12,11);
+      o(ivory,side?15:24,back?31:20,5,4);
+      o(b,x,back?19:32,9,7);eyes(x,32);
+      if(!back)line(l,x,35,x+2,35,2);
+      break;
+    }
+    case 6:
+      o(b,24,29,16+lift,12-lift*2);
+      line(d,24,19,27,10,2);p(l,"2614 2910 3608 3214");
+      o(white,16,24,3,2);o(l,35,33,2,2);eyes(x,29);
+      break;
+    case 7:
+      o(d,24,33,17,7);o(b,24,28,14,10);
+      for(const u of side?[32]:[15,33]){o(b,u,21,6,6);if(!back)eye(u+1,21)}
+      for(const u of back?[18,25,33]:[13,19])o(l,u,back?28:32,2,2);
+      if(!back)line(ink,x-5,30,x+6,30,2);
+      break;
+    case 8:
+      o(b,23,36,14,5);
+      for(const [u,v] of side?[[22,21],[36,24],[30,12]]:[[10,23],[38,23],[24,14]]){
+        const y=v+(u%3?step:-step);
+        line(d,23,35,u,y,5);line(b,23,34,u,y,3);
+        o(l,u-2,y,7,7);o(b,u,y,6,5);
+        if(!back)eye(u+3,y);
+      }
+      break;
+    case 9:case 11:case 12:{
+      if(n===12&&side){line(d,21,36,8,30,3);o(l,8,26,3,5)}
+      if(n===11)for(const u of [11,36])o(d,u,31,6,9);
+      o(b,23,32,n===11?14:10,9);
+      if(n===9){
+        for(const s of [-1,1]){
+          const u=side?23+s*4:24+s*7;
+          o(b,u,14,4,10);line(l,u-1,6,u-1,12,3);
+        }
+      }else if(n===11){
+        p(l,side?"2520 1515 1406 2112 2820":"2019 0914 0705 1511 2317");
+        p(l,"2819 3914 4105 3311 2517");
+      }else{
+        p(b,"2227 0513 0824 1428");if(!side)p(b,"2627 4313 4024 3428");
+        for(const u of [x-5,x+5])o(l,u,15,2,5);
+      }
+      o(b,x,24,10,9);
+      if(n===11&&!back)o(d,x,26,8,6);
+      eyes(x,24);
+      if(n===9&&(back||side))o(white,side?12:24,35,4,4);
+      if(n===12&&back)o(l,24,35,3,5);
+      break;
+    }
+    default:{
+      const cat=n===10,canine=n===2||n===13,horse=n===5;
+      const winged=[1,5,14,16,17].includes(n);
+      const mane=n===2?["d6c6aa","8ba454","9eb6c1","a170d9","fff4da"][t]:
+        n===17?["9983c7","57bcac","68ccfc","c171ee","f5d184"][t]:l;
+      const tail=()=>{
+        if(cat)o(pale,side?12:22,32,4,4);
+        else shift(0,step*2,()=>{
+          p(b,side?"2236 1236 0629 0419 1127 2129":"2630 2929 3136 3837 4132 4039 3243 2338");
+          line(mane,side?6:39,side?24:37,side?9:36,side?28:39,2);
+        });
+      };
+      if(side)tail();
+      o(b,side?22:24,31,side?12:10,8);
+      if(n===15)o(b,23,37,13,4);
+      const wing=()=>{
+        shift(0,step*3,()=>{
+          p(horse?ivory:d,"2628 2009 0610 1115 0517 1221 0926 1625 1929");
+          line(mane,11,13,22,24,2);
+        });
+      };
+      if(winged&&!side){
+        wing();shift(0,step*3,()=>{
+          p(horse?ivory:d,"2228 2809 4210 3715 4317 3621 3926 3225 2929");
+          line(mane,37,13,26,24,2);
+        });
+      }
+      const head=()=>{
+        if(n===15)p(gold,side?"2217 1810 2509 2703 3109 3706 3517":"1617 1306 2009 2403 2809 3506 3217");
+        else{
+          const horn=canine||cat||horse?b:mane;
+          p(horn,side?"2419 1706 3014":"1619 1306 2416");
+          p(horn,side?"3016 3207 3719":"3219 3506 2416");
+        }
+        if(n===2||n===17||horse)o(mane,x-3,22,11,10);
+        o(b,x,21,10,9);
+        if(cat){line(d,x-4,14,x-3,18,2);line(d,x+1,13,x+1,17,2)}
+        if(!back){
+          o(horse?ivory:pale,side?38:x,26,side?5:6,4);
+          if(cat||canine||horse)line(ink,side?41:x-1,24,side?43:x+1,24,2);
+          eyes(x,20);
+          if(n===13||n===14)line(l,x-3,18,x+1,22,2);
+        }else line(mane,22,19,25,28,3);
+      };
+      if(back){head();o(b,24,32,10,7);tail()}
+      else head();
+      if(winged&&side)wing();
+      if(n===17)star(17,28,2,white);
+      if(n===13||n===14)line(l,side?15:20,32,side?19:24,35,2);
+      if(n===16)line(l,side?14:22,13,side?18:25,17,2);
+      if(n===2&&!back)line("b9ccde",x-2,30,x-4,35,2);
+    }
+   }
+   if(t>0)star(11,17,divine?3:2);
+   if(t>=2)star(37,32,2);
+ });
+}

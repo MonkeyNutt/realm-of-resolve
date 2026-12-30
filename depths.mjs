@@ -10,7 +10,7 @@ import * as R from "./rules.js";
 import * as W from "./workshop.mjs";
 import {monster} from "./monsters.mjs";
 import {route} from "./walk.mjs";
-import {drawPet} from "./sanctuary/display.mjs";
+import {drawPet,followPose} from "./sanctuary/display.mjs";
 
 const btn=(action,label,off=false)=>`<button data-a="${action}" ${off?"disabled":""}>${label}</button>`;
 const safe=s=>s.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll('"',"&quot;");
@@ -109,7 +109,7 @@ export function roam(root,g,{save,render,toast,still,fx,lesson}){
  <aside></aside><canvas id="radar" width="81" height="69" aria-label="Explored paths"></canvas><div id="pad3"></div><footer><button id="sneak"></button><button id="waitTurn">Wait</button><button id="supplies">Bag</button></footer>
  <div id="exit3"></div><div id="pack" hidden></div></section>`;
  const q=s=>root.querySelector(s),el=q("canvas"),c=el.getContext("2d"),actor=canvas(),pet=canvas();
- let layer=terrain(r),frame,last=0,scale=1,origin,from=X.xy(r.pos),trail=from,start=-500,path=[],axis=[0,0],up=false,side=0;
+ let layer=terrain(r),frame,last=0,scale=1,origin,from=X.xy(r.pos),trail=X.xy(r.trail??r.pos+1),start=-500,path=[],axis=[0,0],up=false,side=0;
  let resetPad;
  let tapKey="";
  const keys=new Set(),pad=q("#pad3"),pack=q("#pack");
@@ -146,7 +146,7 @@ export function roam(root,g,{save,render,toast,still,fx,lesson}){
    const msg=lesson?lesson.walk(d):X.step(g,d);
    if(g.run&&r.pos!==old){
      const a=X.xy(old),b=X.xy(r.pos);
-     trail=from;from=a;start=time;up=b.y<a.y;side=Math.sign(b.x-a.x);
+     if(start>=0)trail=from;from=a;start=time;up=b.y<a.y;side=Math.sign(b.x-a.x);
      if(changes)layer=terrain(r);
    }
    if(msg&&msg!=="Battle"&&(g.run||!r.pack))toast(msg);
@@ -201,7 +201,10 @@ export function roam(root,g,{save,render,toast,still,fx,lesson}){
    const t=still?1200:time,f=still?1:Math.min(1,(time-start)/145),dest=X.xy(r.pos);
    const lerp=(a,b)=>({x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f});
    A.hero(actor,g,t,up,side,f<1&&!g.aura?Math.round(Math.sin(t/75)*4):0);
-   if(g.sanctuary.equipped)drawPet(pet,g.sanctuary.equipped,t,{quiet:true});
+   if(g.sanctuary.equipped){
+     const pose=followPose(pet,from.x-trail.x,from.y-trail.y,t,still||f>=1);
+     drawPet(pet,g.sanctuary.equipped,t,{quiet:true,...pose});
+   }
    origin=drawMap(c,r,layer,actor,g.sanctuary.equipped?pet:null,lerp(from,dest),start<0?X.xy(r.trail??r.pos+1):lerp(trail,from),t,lesson);
  }
  status();frame=requestAnimationFrame(tick);

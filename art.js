@@ -990,7 +990,7 @@ export function mapArt(el, g, t) {
     let pet = document.createElement("canvas");
     pet.width = pet.height = 48;
     let main = c;
-    drawPet(pet,g.sanctuary.equipped,t,{quiet:g.sanctuary.quiet,fx:g.sanctuary.fx});
+    drawPet(pet,g.sanctuary.equipped,t,{quiet:g.sanctuary.quiet,fx:g.sanctuary.fx,face:({1:'right','-1':'left',[W]:'down',[-W]:'up'})[r.pos-r.trail]||'down'});
     c = main;
     w = el.width;
     h = el.height;

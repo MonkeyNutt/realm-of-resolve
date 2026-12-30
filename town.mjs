@@ -12,7 +12,7 @@ import {schedule,drawResident,sky,climateLabel} from "./villagers.mjs";
 import {scenery} from "./village.mjs";
 import {route,slide} from "./walk.mjs";
 import {hero} from "./art.js";
-import {drawPet} from "./sanctuary/display.mjs";
+import {drawPet,followPose} from "./sanctuary/display.mjs";
 
 const places=["Item Shop","Alchemy","Guild","Sanctuary","My House","Hall of Heroes","Blacksmith","Carpenter"].map((name,id)=>({
   name,id,x:id%2?6:-6,y:[4,4,-4,-4,12,12,-12,-12][id],
@@ -276,8 +276,11 @@ export function mount(root,state,g,openPage,still,save,fx) {
       side=Math.abs(mx)>=Math.abs(my)-.00001?Math.sign(mx):0;
       up=my<0;
     }
-    const gap=dist(p,follower);
-    if(gap>1.15)slide(follower,(p.x-follower.x)*step/gap,(p.y-follower.y)*step/gap,open);
+    const gap=dist(p,follower),fx0=follower.x,fy0=follower.y;
+    if(gap>1.4){
+      const pace=Math.min(step,gap-1.4)/gap;
+      slide(follower,(p.x-follower.x)*pace,(p.y-follower.y)*pace,open);
+    }
     if(gap>3)follower={...p};
     const w=innerWidth,h=innerHeight;
     scale=Math.max(w<410&&h>500?2:1,Math.floor(Math.min(w/205,h/260)));
@@ -342,7 +345,7 @@ export function mount(root,state,g,openPage,still,save,fx) {
       drawResident(ctx,{npc:room.host??1,x:1.6,y:-.2},ms);
       ctx.restore();
     }
-    const companion=()=>{if(g.sanctuary.equipped){drawPet(pet,g.sanctuary.equipped,ms,{quiet:true});ctx.save();if(room?.sanctum){ctx.shadowColor="#ffdc91";ctx.shadowBlur=5}sprite(pet,follower,22);ctx.restore()}};
+    const companion=()=>{if(g.sanctuary.equipped){drawPet(pet,g.sanctuary.equipped,ms,{quiet:true,...followPose(follower,follower.x-fx0,follower.y-fy0,ms,still)});ctx.save();if(room?.sanctum){ctx.shadowColor="#ffdc91";ctx.shadowBlur=5}sprite(pet,follower,22);ctx.restore()}};
     if(follower.y<=p.y)companion();
     if(g.divine?.aura==="might"){
       const ember=still?0:ms;

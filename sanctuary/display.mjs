@@ -2,16 +2,28 @@ import {render,artKey} from "./art.mjs";
 const cache=new Map();
 const skies=["#476044","#686381","#408675","#678abf","#883c46","#444192","#994462","#224e81","#bc6634","#46457b","#267160","#53587d"];
 export function valid(k){return typeof k==="string"&&/^(?:[0-9]|1[0-7])\/[0-4]$/.test(k)}
+// Keep heading on the transient map actor, never on the saved companion.
+export function followPose(actor,dx,dy,ms,still=false){
+ const moving=Math.hypot(dx,dy)>.0001;
+ if(moving){
+   const horizontal=actor.face==="left"||actor.face==="right";
+   if(Math.abs(dx)>Math.abs(dy)*(horizontal?.88:1.12))actor.face=dx<0?"left":"right";
+   else actor.face=dy<0?"up":"down";
+ }
+ return {face:actor.face||"down",step:moving&&!still?[1,0,-1,0][Math.floor(ms/95)%4]:0};
+}
 export function drawPet(canvas,k,ms,options={},action=0){
  const c=canvas.getContext("2d"),size=canvas.width;
  c.clearRect(0,0,size,size);
  if(!valid(k))return;
  const [id,tier]=k.split("/").map(Number);
- const tick=Math.floor(ms/110)%32, stamp=[k,size,tick].join("-");
+ const tick=Math.floor(ms/110)%32, face=options.face,step=options.step||0;
+ const pose=face?{id,face:["left","right"].includes(face)?"side":face,step}:null;
+ const stamp=[k,size,tick,pose?.face,step].join("-");
  let frame=cache.get(stamp);
  if(!frame||action){
   frame=document.createElement("canvas");frame.width=frame.height=size;
-  const bytes=render(artKey(id),tier,size,tick*.2,action);
+  const bytes=render(artKey(id),tier,size,tick*.2,action,pose);
   frame.getContext("2d").putImageData(new ImageData(bytes,size,size),0,0);
   if(!action){if(cache.size>=256)cache.delete(cache.keys().next().value);cache.set(stamp,frame)}
  }
@@ -47,7 +59,10 @@ export function drawPet(canvas,k,ms,options={},action=0){
   }
   rect(0,41,48,7,color);rect(0,43,48,5,"#1415288c");
  }
- c.restore();c.drawImage(frame,0,0);
+ c.restore();
+ c.save();
+ if(face==="left"){c.translate(size,0);c.scale(-1,1)}
+ c.drawImage(frame,0,0);c.restore();
  if(quiet)return;
  c.save();c.scale(size/48,size/48);
  const layer=(seed,col,count)=>{

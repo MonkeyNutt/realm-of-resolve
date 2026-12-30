@@ -162,7 +162,8 @@ export function painter(el){
    }
    const layers=pieces.map(a=>[a.y,()=>furniture(a,t,h.style)]);
    for(const a of pets)layers.push([a.y,()=>{
-     drawPet(pet,a.id,a.rest?1100:t,{quiet:true},a.play>performance.now()?1:0);
+     const play=a.play>performance.now();
+     drawPet(pet,a.id,a.rest?1100:t,play||a.rest?{quiet:true}:{quiet:true,...a.pose},play?1:0);
      const y=py(a.y);
      c.drawImage(pet,Math.round(px(a.x)-12),Math.round(y-(a.rest?9:16)),24,a.rest?16:24);
      if(a.rest){c.fillStyle=shine;c.font="9px monospace";c.fillText("z",px(a.x)+5,y-9)}

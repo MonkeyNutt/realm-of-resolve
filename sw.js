@@ -1,5 +1,5 @@
 const prefix = "resolve-" + self.registration.scope + "::";
-const version = prefix + "daily-chest-2";
+const version = prefix + "pet-directions-1";
 const shell = ["./daily-chest.mjs","./dpad.mjs","./items.mjs","./provisions.mjs","./guardian-outbox.mjs","./domains.mjs","./life.mjs","./honors.mjs","./patterns.mjs","./domain-art.mjs","./might.mjs","./might-art.mjs","./sentinel-record.mjs","./sentinel.mjs","./sentinel-ui.mjs","./sentinel-art.mjs","./divine.mjs","./monuments.mjs","./sanctum.mjs","./sanctum-art.mjs","./calling.mjs","./resolve-book.mjs","./archive-art.mjs","./quest-sync.mjs","./activity.mjs","./monthly.mjs","./weekly.mjs","./weekly-ui.mjs","./reset.js","./remote.js","./config.js",
   "./",
   "./index.html",

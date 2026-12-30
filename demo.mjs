@@ -80,10 +80,12 @@ const daily=dailyMode==="1"||dailyMode==="draw";
 const target=new URLSearchParams(location.search).get("enemy");
 const duelId=/^(?:[0-9]|[1-6][0-9]|7[01])$/.test(target)?Number(target):null;
 const chestParams=new URLSearchParams(location.search);
+const petDemo=chestParams.get("follower");
+const followerDemo=S.species.findIndex((_,i)=>String(i)===petDemo);
 const dailyTier=["normal","uncommon","rare","epic","legendary","hatch"].indexOf(chestParams.get("chest"));
 const polish=new URLSearchParams(location.search).get("polish");
 const rebalance=new URLSearchParams(location.search).get("rebalance");
-const slot=globalThis.demoSlot=dailyTier>=0?'preview.chest.'+dailyTier+'.'+(chestParams.get('sample')||1):duelId!==null?"enemy.preview":polish?"preview.polish":rebalance?"rebalance."+rebalance:archive?"preview.library."+archive:activity?"preview.activity."+activity:monthly?"preview.monthly."+monthly:weekly?"preview.weekly":dailyMode==="draw"?"preview.sample":daily?"preview.daily":guideMode?"awakening.guide."+guideMode:restoration?"awakening.restore."+restoration:light?"awakening.light."+light:steps?"awakening.steps":awakening?"awakening.preview":styling==="new"?"look.new":styling==="edit"?"look.edit":valley?"river.guest":duel?"duel."+duel:demo?"chapter."+story:guild?"guild."+guest:globalThis.localHouse?"house."+localHouse.id:boss?"phase3.boss."+boss[1]:"realm.guest";
+const slot=globalThis.demoSlot=followerDemo>=0?'preview.follower.'+followerDemo:dailyTier>=0?'preview.chest.'+dailyTier+'.'+(chestParams.get('sample')||1):duelId!==null?"enemy.preview":polish?"preview.polish":rebalance?"rebalance."+rebalance:archive?"preview.library."+archive:activity?"preview.activity."+activity:monthly?"preview.monthly."+monthly:weekly?"preview.weekly":dailyMode==="draw"?"preview.sample":daily?"preview.daily":guideMode?"awakening.guide."+guideMode:restoration?"awakening.restore."+restoration:light?"awakening.light."+light:steps?"awakening.steps":awakening?"awakening.preview":styling==="new"?"look.new":styling==="edit"?"look.edit":valley?"river.guest":duel?"duel."+duel:demo?"chapter."+story:guild?"guild."+guest:globalThis.localHouse?"house."+localHouse.id:boss?"phase3.boss."+boss[1]:"realm.guest";
 export function seed(game){
  if(awakening||styling==="new")return;
  // Disposable sample of today's pool. Never change the persistent preview hero.
@@ -220,6 +222,11 @@ export function seed(game){
  if(globalThis.localHouse){
    game=residenceFixture(game,localHouse.id);
  }
+ if(followerDemo>=0){
+   game=S.upgrade(game);game.won=6;game.energy=100;
+   for(let i=0;i<18;i++)for(let t=0;t<5;t++)game.sanctuary.owned[i+"/"+t]={count:1,discovered:Date.now()};
+   game.sanctuary.equipped=followerDemo+"/2";
+ }
  if(valley){
    game=S.upgrade(game);
    game.sanctuary.owned["0/0"]={count:1,discovered:Date.now()};
@@ -281,7 +288,7 @@ export function seed(game){
    game=S.upgrade(game);
    game.won=6;game.energy=100;game.potions=12;
    game.sanctuary.owned["0/0"]={count:1,discovered:Date.now()};
-   game.sanctuary.equipped="0/0";
+   if(followerDemo<0)game.sanctuary.equipped="0/0";
    if(boss){
      const w=Number(boss[1]);
      game.stats.forEach(stat=>stat.lv=3+w*2);

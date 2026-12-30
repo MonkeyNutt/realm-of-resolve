@@ -1,3 +1,4 @@
+import {followPose} from "./sanctuary/display.mjs";
 import {dpad} from "./dpad.mjs";
 import {cabinet,adjust} from "./provisions.mjs";
 import * as H from "./residence.mjs";
@@ -240,10 +241,12 @@ export function enter(root,g,session,{save,go,leave,toast,still,network,decorate
        const dest=a.follow?{x:Math.round(p.x),y:Math.round(p.y)}:{x:Math.floor(Math.random()*11),y:Math.floor(Math.random()*7)};
        a.path=open(dest.x,dest.y)?route(a,dest,open)||[]:[];
      }
+     const previousX=a.x,previousY=a.y;
      if(!a.rest&&a.path?.length){
        const x=a.path[0].x-a.x,y=a.path[0].y-a.y,d=Math.hypot(x,y);
        if(d<dt*1.7)Object.assign(a,a.path.shift());else if(d)slide(a,dt*1.7*x/d,dt*1.7*y/d,open);
      }
+     a.pose=followPose(a,a.x-previousX,a.y-previousY,t,still||own.quiet);
    }
    draw.draw(h,room,g,p,pets,still||own.quiet?1200:t,editing);
  }
