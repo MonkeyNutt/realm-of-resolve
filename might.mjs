@@ -21,7 +21,7 @@ export const might=[
   return {name,title,id:name.toLowerCase(),rank:ranks[rank],seal:"Seal of the "+title,color,intro,hp,xp,gold,attacks,greeting,win,rise,
     specials:[signature,second,third].filter(Boolean),phases:rank===5?3:rank>=3?2:1};
 });
-export const playable=a=>a?.stat===0&&!!might[a.rank];
+export const playable=a=>Number.isInteger(a?.stat)&&a.stat>=0&&a.stat<7&&!!might[a.rank];
 export function stage(b){
   return Math.min(might[b.rank||0].phases-1,Math.floor((b.max-b.boss)*might[b.rank||0].phases/b.max));
 }

@@ -1,14 +1,21 @@
+import {domains,roster as all,forms} from "../domains.mjs";
+import {life} from "../life.mjs";
 import {might} from "../might.mjs";
 import {loadFigure,sizes} from "../might-art.mjs";
 import {roster as original,prepare,render,veil} from "./actors.mjs";
 import {hero} from "../art.js";
 const $=s=>document.querySelector(s);
 const view=location.search.slice(1);
-const roster=view==="might"?[original[0],...might.slice(1).map(m=>({...m,n:sizes[m.id],domain:"Might",attack:m.specials[0]}))]:
+const sector=domains.findIndex(d=>d.toLowerCase()===view);
+const roster=sector>=2?all[sector].map((m,i)=>original.find(o=>o.id===m.id)||{...m,n:i===5?256:192,domain:domains[sector],attack:m.specials[0]}):
+  view==="primordials"?forms.flatMap((pair,i)=>[all[i][5].id,...pair].map((id,j)=>original.find(o=>o.id===id)||{...all[i][5],id,name:all[i][5].name+" "+(j+1),n:j?320:256,domain:domains[i],attack:"Phase "+(j+1)})):
+  view==="life"?life.map((m,i)=>i===1?original.find(a=>a.id==="thornmaw"):{...m,n:i===5?256:192,domain:"Life",attack:m.specials[0]}):
+  view==="seasons"?["ydraeth","heartwood","genesis"].map((id,i)=>({id,name:["Ydraeth","Heartwood","Genesis"][i],domain:"Life",rank:"VI",title:["First Living Thing","Winter of Ages","First Spring"][i],color:["#65eb91","#ffb370","#9efaff"][i],attack:"Form "+(i+1)+" / 3",n:i?320:256})):
+  view==="might"?[original[0],...might.slice(1).map(m=>({...m,n:sizes[m.id],domain:"Might",attack:m.specials[0]}))]:
   view==="forms"?["azhurak","starbone","sundering"].map((id,i)=>({id,name:["Azhurak","Starbone","Sundering"][i],domain:"Might",rank:"VI",title:["Worldbreaker","Celestial Skeleton","Shattered World"][i],color:["#ffe29a","#8eaaff","#ff7e61"][i],attack:"Form "+(i+1)+" / 3",n:i?320:256})):original;
 if(roster!==original){
-  $("header small").textContent=view==="forms"?"AZHURAK / TRANSFORMATION REVIEW":"MIGHT / DOMAIN REVIEW";
-  $("#strip").style.gridTemplateColumns="repeat("+roster.length+",1fr)";
+  $("header small").textContent=sector>=2?view.toUpperCase()+" / DOMAIN REVIEW":view==="primordials"?"PRIMORDIALS / ALL 21 STAGES":view==="life"?"LIFE / DOMAIN REVIEW":view==="seasons"?"YDRAETH / TRANSFORMATION REVIEW":view==="forms"?"AZHURAK / TRANSFORMATION REVIEW":"MIGHT / DOMAIN REVIEW";
+  $("#strip").style.gridTemplateColumns="repeat("+Math.min(7,roster.length)+",1fr)";
 }
 const stage=$("#stage"),quiet=$("#quiet"),shadow=$("#shadow"),mature=$("#mature"),scale=$("select");
 let index=0,mode=location.hash==="#compare"?"sheet":"study",time=0,last=0,paused=false,actors=[];

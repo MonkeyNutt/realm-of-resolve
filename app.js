@@ -457,6 +457,7 @@ function battle() {
 function statCard() {
   let p = R.derived(g);
   return `<div class="line">${sprite("hero", 0, "big")}<div class="grow"><b>${esc(g.name)}</b><br>${R.classes[g.role][0]} Lv.${g.lv}<br><em>${g.title}</em>${bar(g.x, g.lv * 50)}<small>${g.x}/${g.lv * 50} Adventurer XP</small></div></div>
+${divineProfile(publicHonors(g.divine,true))}
 <div>HP ${p.hp} · MP ${p.mp} · Attack ${p.atk} · Magic ${p.magic} · Armor ${p.armor} · Speed ${p.speed.toFixed(1)}<br>Crit ${Math.round(100 * p.crit)}% · Dodge ${Math.round(100 * p.dodge)}%</div>
 ${g.curse ? '<span class="warn">Curse of Neglect · Complete three quests today</span>' : ""}
 ${row(nav("guild", "Guild") + nav("skills", "Skills") + nav("hall", "Titles"))}
@@ -578,9 +579,21 @@ async function refresh() {
   }
   if (["friends", "privacy"].includes(screen)) render();
 }
+import {roster as divineRoster,publicHonors} from "./domains.mjs";
+function divineProfile(p){
+  if(!p||!Number.isInteger(p.count)||p.count<1||p.count>42)return "";
+  const seals=(Array.isArray(p.seals)?p.seals:[]).slice(0,3).map(k=>{
+    const m=Number.isInteger(k)&&divineRoster.flat()[k];
+    return m?'<img src="divine/'+m.id+'-portrait.png" alt="'+esc(m.seal)+'">':"";
+  });
+  const frame=["Celestial Bronze","Celestial Silver","Celestial Gold"].indexOf(p.border)+1;
+  const sky=["Starfall","Beyond the Stars"].indexOf(p.background)+1;
+  return '<div class="publicSeals frame'+frame+' sky'+sky+'">'+esc(p.title||"Divine Guardians")+" / "+p.count+" of 42 / "+Number(p.mastered||0)+" mastered"+seals.join("")+"</div>";
+}
 function profile(v) {
   if (!v) return "Sync your hero first.";
   return `<div class="line">${sprite("friend", 0, "big")}<div class="grow"><b>${esc(v.name)}</b><br>${R.classes[v.role][0]} ${v.lv ? "Lv." + v.lv : ""}<br>${esc(v.title)}${valid(v.companion?.variant) ? sprite("friendPet",0,"tiny")+Sanctuary.species[parseInt(v.companion.variant)]+" · "+rarity(Number(v.companion.variant.split("/")[1])) : ""}</div></div>
+${divineProfile(v.divine)}
 ${v.streak != null ? card("Streak · " + v.streak + " days") : ""}
 ${v.lv ? card("Deepest floor " + v.depth + " · " + v.won + "/6 regions · " + v.bosses + " bosses<br>" + v.achievements.join(" · ")) : ""}
 ${v.stats ? card(v.stats.map((s, i) => R.stats[i] + " " + s.lv).join(" · ")) : ""}

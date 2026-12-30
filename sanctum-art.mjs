@@ -289,12 +289,21 @@ function kindle(c,t,progress){
   }
   c.restore();
 }
-export function restoreForge(canvas,t){
+export function restoreForge(canvas,t,id=0){
   const c=canvas.getContext("2d"),{oval,glow}=pen(c);
   c.clearRect(0,0,112,112);c.save();c.translate(56,78);
   glow(0,-23,54,"#ff5b2988");
   oval(0,3,50,16,gold);oval(0,2,49,15,stone);
-  effigy(c,0,"#ff7937");kindle(c,t,Math.min(1,t*.7));c.restore();
+  effigy(c,id,islands[id].color);if(!id)kindle(c,t,Math.min(1,t*.7));else awakenIsland(c,t,id);c.restore();
+}
+function awakenIsland(c,t,id){
+  const {glow,star,line}=pen(c),color=islands[id].color;
+  glow(0,-35,36,color+"66");
+  for(let i=0;i<36;i++){
+    const a=i*PI/18+t*.45,d=35+sin(a*(id+2))*4;
+    star(d*cos(a),-29+d*sin(a),i%6?1:3,i%6?color:sun);
+  }
+  for(const s of [-1,1])line(2*s,-46,5*s,-46,sun,2);
 }
 export function living(c,t,victories=[]){
   const {r,oval,line,star,glow}=pen(c);
@@ -319,7 +328,7 @@ export function living(c,t,victories=[]){
       if(t%6<.42){line(42,-92,25,-72,color,2);line(25,-72,38,-72,color,2);line(38,-72,16,-48,color,2)}
     }
     if(id===5)for(let j=0;j<6;j++)line(j*16-48,-65+sin(t+j)*7,j*16-32,-65+sin(t+j+1)*7,color);
-    if(id===0&&victories.filter(v=>v.stat===0).length===6)kindle(c,t,1);
+    if(victories.filter(v=>v.stat===id).length===6){if(id)awakenIsland(c,t,id);else kindle(c,t,1)}
     for(const v of victories)if(v.stat===id){
       const u=v.rank*7-17;
       glow(u,-5,8,v.unassisted?gold:color);

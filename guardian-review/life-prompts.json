@@ -1,0 +1,12 @@
+{
+  "direction": "Professional hand-pixeled 16-bit high fantasy RPG boss sprite atlas on transparent background, wide landscape 2:1. EXACTLY TWO separate isolated illustrations of the SAME original character side by side. Strict equal square cells. LEFT HALF: standalone FULL BODY enemy battle sprite from tip to toe, including all extremities, horns, hands and props, centered at 25% image width. RIGHT HALF: matching much larger separately drawn close-up dialogue portrait of the head and upper shoulders only, deliberate bust crop, centered at 75% image width. Keep a wide transparent gap through middle, empty margins, absolutely nothing cut off at canvas edges, neither drawing crosses the center. Exquisite faithful pixel art like premium late 90s Japanese fantasy boss sprites at native 160 pixels per cell enlarged nearest neighbor. Visible individual square pixels, stepped pixel contours, crisp dark ink outline, well controlled palette with detailed color clusters, rich dramatic material shading, highlights, legibility at small sizes. No text or typography or UI, no frames or separators, no landscape, no platform, no ground shadow, no soft glow outside sprite, no blur or smooth digital painting. Character: ",
+  "designs": {
+    "elaris": "Gentle antlered feminine forest spirit in flowering ivory robes, crown of pink magnolias, emerald leaf mantle, glowing seed cupped in hands",
+    "nymara": "Regal aquatic goddess with translucent turquoise fins, flowing water hair, long fluid fishtail, two tiny spectral pink jellyfish floating around her",
+    "veskar": "Sinister skeletal plague doctor with long ivory beak mask, black flowers growing from ribs, poison lime butterflies, black shovel staff and tattered violet cloak",
+    "aurellion": "Majestic pure white phoenix with emerald flames and long luminous trailing feathers, sweeping raised wings, golden talons",
+    "ydraeth": "Ancient nurturing massive tree dragon quadruped carrying a living ecosystem of green trees waterfalls pink blooms on its back. Long ivory antlers, mossy serpentine neck, kind amber eyes, luminous heart",
+    "heartwood": "Dying primordial tree dragon, sweeping ivory antlers, skeletal face made of splitting dark petrified bark, bare dead branches on its back, falling orange leaves and a brilliant green sapling sprouting from hollow heart",
+    "genesis": "Reborn celestial prehistoric tree dragon spreading enormous feathered leaf wings, ivory antlers, radiant opal scales, rose and emerald nebula foliage on its back, golden halo, luminous heart"
+  }
+}

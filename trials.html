@@ -1,0 +1,34 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Divine Guardians · Local preview</title>
+<style>
+@font-face{font-family:body;src:url("text.woff2")}
+*{box-sizing:border-box}body{margin:auto;max-width:1160px;padding:22px;color:#fff2ce;background:radial-gradient(ellipse at top,#372451,transparent 50%) fixed,#090919;font:20px body,Georgia,serif}
+header{text-align:center;padding:32px 0 20px}h1{font:small-caps bold clamp(32px,6vw,66px) Georgia;margin:8px;color:#ffdf95;text-shadow:0 4px #412647}
+small{color:#c2bfdf}header small{letter-spacing:.15em}p{color:#ddd5ed;line-height:1.4;max-width:660px;margin:14px auto}
+nav{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+a{color:inherit;text-decoration:none}nav a{padding:10px 18px;background:#39294d;border:1px solid #bd9365;border-radius:4px}
+section{margin-top:30px}h2{font:small-caps bold 26px Georgia;color:var(--h);margin:0}section>div{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px}
+main{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+main a{position:relative;border:1px solid color-mix(in srgb,var(--h),#171327 65%);padding:6px;text-align:center;background:radial-gradient(circle at 50% 36%,color-mix(in srgb,var(--h),#171327 69%),#111024 64%);border-radius:5px}
+img{width:100%;aspect-ratio:1;object-fit:contain;image-rendering:pixelated}
+b,main small{display:block;color:var(--h);font-size:18px}main small{color:#d0cede;font-size:15px}
+a:is(:focus-visible,:hover){outline:2px solid #fff2ba;background-color:#483151}
+footer{padding:40px 0;text-align:center}
+@media(max-width:850px){main{grid-template-columns:repeat(3,1fr)}body{padding:14px}h2{font-size:21px}}
+@media(max-width:460px){main{grid-template-columns:repeat(2,1fr)}header{padding:10px 0}section>div{flex-wrap:wrap}body{font-size:17px}}
+</style>
+<header><small>REALM OF RESOLVE · LOCAL PREVIEW</small><h1>Divine Guardians</h1><p>Choose a Guardian to visit their monument. Select a completed Endeavor and confirm your trial. Every encounter has its own local guest save.</p>
+<nav><a href="handoff.html">Two-device test</a><a href="./?archive=ascendant">42 seals · Honors & ending</a><a href="./?archive=sanctum">Explore the Sanctum</a><a href="http://127.0.0.1:48257/guardian-review/?primordials#compare">21 transformations</a></nav></header>
+<script type="module">
+import {roster,domains,colors,virtues,arenas} from "./domains.mjs";
+for(const [i,row] of roster.entries()){
+ const s=document.createElement("section");s.style.setProperty("--h",colors[i]);
+ s.innerHTML='<div><h2>'+domains[i]+' · '+virtues[i]+'</h2><a href="http://127.0.0.1:48257/guardian-review/?'+domains[i].toLowerCase()+'#compare">Art study ↗</a></div><main></main>';
+ for(const m of row){
+  const a=document.createElement("a");a.href="./?archive="+m.id;
+  a.innerHTML='<img alt="" src="divine/'+m.id+'.png"><b>'+m.name+'</b><small>'+m.rank+'</small>';
+  s.lastChild.append(a);
+ }
+ document.body.insertBefore(s,document.querySelector("footer"));
+}
+</script>
+<footer>Local guest heroes only · No live rewards</footer></html>

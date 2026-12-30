@@ -28,7 +28,7 @@ export async function loadFigure(id,url="divine/"){
     }
     return {x:p+x*k,y:p+y*k,angle,part:part.canvas};
   });
-  const offset={ghoruun:17,seraphyne:14,mordrakk:14,solkaris:20,azhurak:12,starbone:11,sundering:15}[id]||0;
+  const offset={voltrion:16,infinity:14,iris:12,division:12,balance:8,thetwinflames:11,kismet:9,reverse:14,aetherion:15,omnyth:16,zephriel:18,sylphara:12,orwyn:10,luneth:15,thessara:12,ilyndra:10,vaelith:13,caldira:12,pendrith:10,axiom:14,drazhul:15,piphras:10,moirath:10,meliora:15,corvane:16,belladrya:11,caeloria:10,elaris:20,nymara:14,veskar:10,aurellion:12,ydraeth:9,heartwood:10,genesis:7,ghoruun:17,seraphyne:14,mordrakk:14,solkaris:20,azhurak:12,starbone:11,sundering:15}[id]||0;
   return function(t,a=0){
     frame.clearRect(0,0,n,n);frame.imageSmoothingEnabled=false;
     frame.save();frame.translate(round(offset*k),0);

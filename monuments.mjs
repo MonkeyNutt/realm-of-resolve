@@ -1,6 +1,8 @@
 import {journal,practice,recover} from "./sentinel-record.mjs";
 import {trial} from "./sentinel-ui.mjs";
-import {might,playable} from "./might.mjs";
+import {roster,guardian,domains,forms} from "./domains.mjs";
+import {collection} from "./honors.mjs";
+import {playable} from "./might.mjs";
 import {start} from "./sentinel.mjs";
 import {summary,quote,commit,guardians,ranks} from "./divine.mjs";
 import {islands,stops} from "./sanctum-art.mjs";
@@ -24,9 +26,17 @@ export function collect(g,save,hint){
     }
   }catch{hint("Could not save Favor. Revisit the Sanctum to retry.")}
 }
-const previewOther=false;
-const art={...might.map(m=>m.id),7:"thornmaw",13:"raikora",21:"malachar",26:"kronvek",35:"nihlyx",41:"equinox"};
-// Locked silhouettes only. Later roster phases replace the remaining cutouts with battle art.
+async function prepareArt(stat,rank){
+  const ids=[roster[stat][rank].id,...(rank===5?forms[stat]:[])];
+  if(!ids.includes("valthor"))ids.push("valthor");
+  try{
+    await Promise.all(ids.flatMap(id=>["","-portrait"].map(suffix=>{
+      const img=new Image();img.src="divine/"+id+suffix+".png";return img.decode();
+    })));
+  }catch{throw Error("Could not load this Guardian. Reconnect and retry. Your opportunity is safe.")}
+}
+const art={...roster.flat().map(m=>m.id),7:"thornmaw",13:"raikora",21:"malachar",26:"kronvek",35:"nihlyx",41:"equinox"};
+// Undiscovered Guardians are silhouettes of their battle sprites.
 function silhouette(parent,id,still){
   const box=document.createElement("div");
   box.className="omen";parent.append(box);
@@ -89,7 +99,7 @@ export function monument(el,target,still,g,save,leave){
   dlg.onkeydown=e=>e.stopPropagation();
   function fight(id,replay=null){
     dlg.remove();
-    trial(el,g,patch=>store(g,save,patch),still,id,()=>leave("might"),replay);
+    trial(el,g,patch=>store(g,save,patch),still,id,()=>leave(islands[stat]||stops[7]),replay);
   }
   function restore(slot){
     const d=g.divine,record=d[slot];
@@ -102,8 +112,8 @@ export function monument(el,target,still,g,save,leave){
   function rematches(v,ledger){
     const card=add("section","");card.className="returnTrial";
     const icon=add("img","",card);
-    icon.src="divine/"+might[v.rank].id+"-portrait.png";icon.alt=v.seal;
-    add("strong",might[v.rank].name,card);
+    icon.src="divine/"+guardian(v).id+"-portrait.png";icon.alt=v.seal;
+    add("strong",guardian(v).name,card);
     add("small",v.unassisted?"Mastered \u00b7 Unshaken":"Seal earned \u00b7 Mastery available",card);
     if(ledger.practice){
       const p=ledger.practice;
@@ -114,7 +124,7 @@ export function monument(el,target,still,g,save,leave){
       const intro=document.createElement("input");intro.type="checkbox";label.prepend(intro);
       button("Free rematch",()=>{
         try{
-          const patch=practice(g,intro.checked,undefined,v.rank);
+          const patch=practice(g,intro.checked,undefined,v.rank,v.stat);
           store(g,save,patch);fight(patch.divine.practice.request);
         }catch(e){draw(null,e.message)}
       },card).className="rematch";
@@ -124,6 +134,7 @@ export function monument(el,target,still,g,save,leave){
     button("Victory replay",()=>fight(v.request,"victory"),clips).className="replayWin";
   }
   function draw(selection=null,error=""){
+    const prev=dlg.querySelector(".divineCollection"),opened=prev?.open,scroll=dlg.scrollTop;
     dlg.replaceChildren();dlg.scrollTop=0;
     dlg.classList.toggle("confirming",!!selection);
     const at=now(),s=summary(g,at),{ledger,eligible,available,favor,wins,total,cost}=s;
@@ -137,8 +148,10 @@ export function monument(el,target,still,g,save,leave){
     if(ledger.pending)button("View victory",()=>fight(ledger.pending));
     if(active){
       add("p","Reserved \u00b7 "+active.guardian+"\n"+active.accomplishment.name+" \u00b7 "+active.cost+" \u00b7 "+active.period);
-      const resume=button("Resume encounter",()=>{
+      const resume=button("Resume encounter",async()=>{
         if(playable(active)&&!owner){
+          try{await prepareArt(active.stat,active.rank)}catch(e){return draw(null,e.message)}
+          if(!resume.isConnected)return;
           if(active.log&&!active.battle)return restore("active");
           if(!active.battle)return draw(null,"This reservation needs its original checkpoint.");
           return fight(active.request);
@@ -151,9 +164,9 @@ export function monument(el,target,still,g,save,leave){
       resume.className="resume";
       if(!owner&&active.log)button("Recover saved turn",()=>restore("active")).className="recover";
     }
-    const won=victories.filter(v=>playable(v)&&v.seal&&v.battle);
-    const first=won.find(v=>v.rank===ledger.practice?.rank)||won.at(-1);
-    if(!selection&&first&&(stat===0||stat==null&&ledger.practice)&&(ledger.practice||rank===6||won.length===1&&stat===0&&!cost))rematches(first,ledger);
+    const won=victories.filter(v=>v.stat===(stat??ledger.practice?.stat)&&playable(v)&&v.seal&&v.battle);
+    const first=ledger.practice?won.find(v=>v.request===ledger.practice.original):won.at(-1);
+    if(!selection&&first&&(ledger.practice||rank===6||won.length===1&&!cost))rematches(first,ledger);
     if(stat==null){
       add("p",total+" / 42 victories \u00b7 "+victories.filter(v=>v.unassisted).length+" unassisted");
       const list=add("section","");list.className="domains";
@@ -165,7 +178,9 @@ export function monument(el,target,still,g,save,leave){
       goals.open=true;
       for(const m of s.progress)add("div",m.label+" \u00b7 "+m.count+(m.next?" / "+m.next:" \u00b7 Complete"),goals);
       add("small","One Favor per threshold. Spend at most one per month after your Blessing.",goals);
-      add("p","Mastery titles and cosmetics unlock through Guardian victories.",fold("Honors"));
+      collection(dlg,ledger,patch=>{store(g,save,{divine:{...ledger,...patch,revision:ledger.revision+1}});draw()},still);
+      if(total===42)list.before(dlg.querySelector(".divineCollection"));
+      if(opened){dlg.querySelector(".divineCollection").open=true;requestAnimationFrame(()=>dlg.scrollTop=scroll)}
       if(!owner)add("small","Local hero \u00b7 Back up your progress before changing devices.");
     }else{
       const n=stat*6+rank;
@@ -182,12 +197,15 @@ export function monument(el,target,still,g,save,leave){
         add("p","Spend 1 "+cost+" for "+s.period+"? This reserves the goal permanently. No exchange or expiry.");
         const after=cost==="Blessing"&&s.extra&&favor>0&&total<41;
         add("small",after?"After victory, 1 Favor start remains with a different goal.":"No further new starts this month.");
-        const confirm=button("Confirm battle",()=>{
+        const confirm=button("Confirm battle",async()=>{
           confirm.disabled=true;
           try{
             if(owner)throw Error("Cloud confirmation requires the verified online service.");
+            confirm.textContent="Preparing arena...";
+            await prepareArt(stat,rank);
+            if(!confirm.isConnected||!dlg.open)return;
             const reserved=commit(g,now(),selection,patch=>{
-              if(playable(patch.divine.active))patch.divine.active=journal({...patch.divine.active,battle:start(g,selection.request,rank)});
+              if(playable(patch.divine.active))patch.divine.active=journal({...patch.divine.active,battle:start(g,selection.request,rank,stat)});
               store(g,save,patch);
             });
             if(playable(reserved))return fight(reserved.request);
@@ -198,7 +216,7 @@ export function monument(el,target,still,g,save,leave){
         button("Cancel",()=>draw()).focus({preventScroll:true});
         return;
       }
-      const blocked=rank===6?"Domain complete. No further cost.":stat!==0&&!previewOther?"This Guardian awaits a later phase.":owner?"Cloud confirmation requires the verified online service.":active?"Finish the reserved encounter before starting another.":!matched.length?"Complete an on-time "+target.stat+" Endeavor to qualify.":!cost?"No further starts this month.":null;
+      const blocked=rank===6?"Domain complete. No further cost.":owner?"Cloud confirmation requires the verified online service.":active?"Finish the reserved encounter before starting another.":!matched.length?"Complete an on-time "+target.stat+" Endeavor to qualify.":!cost?"No further starts this month.":null;
       if(blocked)add("p",blocked);
       else add("p","Choose an accomplishment \u00b7 1 "+cost);
       for(const q of matched){
@@ -208,19 +226,20 @@ export function monument(el,target,still,g,save,leave){
         });
         b.disabled=!!blocked;b.className="offering";
       }
-      if(stat===0&&victories.some(v=>v.seal&&playable(v))){
+      if(won.length){
         if(first?.masteryDate)add("small","Unshaken since "+new Date(first.masteryDate).toLocaleDateString());
         add("small","Divine Ascension \u00b7 Sealed rights: "+won.length+" / 6");
         const rights=fold("Divine Ascension / Update 4");
         add("p","Helmet / Chest / Legs / Boots / Cape / Weapon\nEach seal reserves one future item. All six guarantee the set. No piece has been drawn yet.",rights);
       }
-      if(first&&stat===0){
-        if(ledger.volcanic)button(ledger.aura?"Remove volcanic aura":"Equip volcanic aura",()=>{
-          store(g,save,{divine:{...ledger,aura:ledger.aura?null:"might",revision:ledger.revision+1}});draw();
+      if(first&&stat!=null){
+        const aura=domains[stat].toLowerCase();
+        if(rank===6)button((ledger.aura===aura?"Remove ":"Equip ")+aura+" aura",()=>{
+          store(g,save,{divine:{...ledger,aura:ledger.aura===aura?null:aura,revision:ledger.revision+1}});draw();
         });
         if(!ledger.practice&&rank!==6&&!(won.length===1&&!cost))rematches(first,ledger);
         if(!ledger.practice)for(const v of won.filter(v=>v!==first)){
-          const group=fold(might[v.rank].name+" - free rematch");
+          const group=fold(guardian(v).name+" - free rematch");
           rematches(v,ledger);group.append(dlg.lastChild);
         }
       }

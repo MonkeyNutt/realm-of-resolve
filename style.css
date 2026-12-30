@@ -1270,3 +1270,33 @@ button:focus-visible {outline:3px solid #ffe396;outline-offset:-4px}
 #eve #celestial .returnTrial .rematch {width:92%;border-color:#ffe399;background:#65391e}
 #sentinel[data-kind] .field:after {content:"Free rematch";position:absolute;top:54px;left:3%;background:#170e29de;color:#ffcf74;font:16px body;padding:3px 8px}
 #sentinel[data-kind="Replay"] .field:after {content:"Replay"}
+
+.divineCollection select{max-width:55%;font:inherit;color:#ffe9b3;background:#201735;padding:5px}
+.divineCollection label{display:flex;align-items:center;justify-content:space-between;padding:4px}
+ :is(#celestial.monument,.ascension) :is(.sealGrid,.constellation){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#eve #celestial.monument .sealGrid button{width:100%;min-width:0;padding:3px;overflow-wrap:anywhere}
+.sealGrid button[aria-pressed=true]{border-color:#ffda83;box-shadow:inset 0 0 18px #e99d36aa}
+.sealGrid img,.constellation img,.publicSeals img{display:block;width:100%;aspect-ratio:1;image-rendering:pixelated}
+.sealGrid small{font-size:14px}
+.publicSeals{display:flex;align-items:center;flex-wrap:wrap;gap:5px;background:linear-gradient(115deg,#301950,#101631);padding:8px;border:2px solid #efbd79}
+.publicSeals img{width:40px}
+.ascension{box-sizing:border-box;color:#ffeec2;text-align:center;width:min(94vw,630px);max-height:94dvh;padding:18px;border:4px double #ffda8a;background:radial-gradient(ellipse at 50% 25%,#463168,#110d25 70%)}
+.ascension::backdrop{background:#080417de}
+.ascension p{white-space:pre-wrap}
+#celestial.monument .ascension .constellation{max-width:min(70dvh,100%);margin:auto;grid-template-columns:repeat(7,minmax(0,1fr))}
+.constellation img{border-radius:50%}
+.constellation span{grid-column:1/-1;font-size:1.24em;letter-spacing:.15em}
+.horizon{grid-column:1/-1;width:min(40vw,26dvh);aspect-ratio:1;margin:32px auto;border-radius:50%;background:#110f25;box-shadow:inset 10px 0 0 #fff5b6,-12px 0 50px #ffd179,14px 0 80px #b669ff}
+.ascension[data-chapter="4"] .horizon{transform:scale(.2);box-shadow:0 0 30px #e7a0ff}
+@media(prefers-reduced-motion:no-preference){
+  .ascension:not(.still) .constellation>*{animation:wakenSeal .85s ease-out both}
+}
+@keyframes wakenSeal{from{opacity:0;translate:0 10px;filter:brightness(2)}to{opacity:1;translate:0 0}}
+
+.publicSeals.frame0{border-color:transparent}
+.publicSeals.frame1{border-color:#cd8558}
+.publicSeals.frame2{border:4px double #deedfd}
+.publicSeals.frame3{border:5px double #ffdc77;box-shadow:inset 0 0 16px #d2985144}
+.publicSeals.sky1,.publicSeals.sky2{background:radial-gradient(1px 1px at 7px 5px,#ffd,transparent) 0 0/23px 17px,radial-gradient(2px 2px at 11px 12px,#fdc,transparent) 0 0/47px 30px,linear-gradient(120deg,#181543,#51245f,#192760);text-shadow:1px 2px #0d0a25}
+@media(prefers-reduced-motion:no-preference){.publicSeals.sky2{animation:skyDrift 12s linear infinite}}
+@keyframes skyDrift{to{background-position:23px 17px,47px 30px,0 0}}

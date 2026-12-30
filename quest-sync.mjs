@@ -8,6 +8,12 @@ export function missingRecords(current,next){
       if(a[list].some(item=>!b[list]?.some(r=>r[key]===item[key]&&
         (list==="grants"||r.goal===item.goal&&r.period===item.period&&r.cost===item.cost))))return true;
     }
+    if(a.endingSeen&&!b.endingSeen)return true;
+    if(a.victories.some(v=>v.entitlement&&!b.victories.some(w=>w.request===v.request&&
+      w.stat===v.stat&&w.rank===v.rank&&w.seal===v.seal&&w.entitlement?.id===v.entitlement.id&&
+      (!v.entitlement.claimed||w.entitlement.claimed))))return true;
+    if(a.active?.log&&b.active?.request===a.active.request&&
+       a.active.log.actions.some((x,i)=>b.active.log?.actions[i]!==x))return true;
     if(a.victories.some(v=>v.unassisted&&!b.victories.some(w=>w.request===v.request&&w.unassisted)))return true;
     if(a.active&&b.active?.request===a.active.request&&
       (a.active.battle?.turn>b.active.battle?.turn||a.active.battle?.assisted&&!b.active.battle?.assisted))return true;

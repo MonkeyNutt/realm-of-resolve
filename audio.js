@@ -146,6 +146,18 @@ setInterval(() => {
     if(library==="sentinel-silence"||ctx.currentTime<last+.235)return;
     last=ctx.currentTime;
     const step=beat++%32,base=[-12,-17,-9,-14][step>>3],v=prefs.music;
+    if(library.startsWith("sentinel-domain-")){
+      const n=Number(library.slice(-1)),pattern=[
+        [],[0,7,16,19,14,7,12,16],[12,15,19,22,24,19,15,10],[0,19,10,15,7,22,10,12],
+        [0,12,7,12,3,15,10,15],[0,13,10,19,6,12,17,10],[0,7,12,15,16,12,7,19]
+      ][n];
+      const note=base+pattern[step%8];
+      if(step%4===0)tone(base-5,.85,v*.55,"sine",0,true);
+      tone(note,n===4?.15:.58,v*.47,n===2||n===4?"triangle":"sine",0,true);
+      if(n===1||n===6||step%3===0)tone(note+12,.49,v*.26,"sine",.09,true);
+      if(n===2)tone(note+7,.11,v*.21,"triangle",.12,true);
+      return;
+    }
     if(step%4===0||step%8===3){
       tone(-22,.26,v*1.1,"sine",0,true);tone(-29,.32,v,"triangle",.04,true);
       tone(base,.57,v*.69,"triangle",0,true);tone(base+7,.51,v*.42,"triangle",0,true);
@@ -244,5 +256,5 @@ export function sentinelSound(name,rank=0){
   const v=prefs.fx;
   if(name==="voice"){tone(-11,.3,v*.6,"triangle");tone(-4,.35,v*.45,"sine",.09);return}
   const pitches={entry:[-19,-12,7,19],titan:[14,9,3,-17,-22],hit:[-7,-20],ward:[2,14,21],seal:[0,7,12,19,24]}[name];
-  pitches.forEach((pitch,i)=>tone(pitch+[0,-7,5,-4,7,-12][rank],name==="hit"?.21:1.2,v*.72,i%2?"triangle":"sine",i*(name==="hit"?.04:.13)));
+  pitches.forEach((pitch,i)=>tone(pitch+[0,-7,5,-4,7,-12][rank%6]+[0,2,5,3,-2,1,7][Math.floor(rank/6)],name==="hit"?.21:1.2,v*.72,i%2?"triangle":"sine",i*(name==="hit"?.04:.13)));
 }

@@ -284,6 +284,37 @@ export function hero(el, g, t = 0, back = false, side = 0, stride = 0, swing = n
   }
   let idle = Math.round(Math.sin(t / 370) * 0.65);
   oval(24, 45, 15, 2, "#10102580");
+  const aura=g.divine?.aura;
+  if(aura){
+    const palette={might:"#ff834a",life:"#78fab6",tempest:"#78ddff",wisdom:"#c7a1ff",order:"#ffcf77",fate:"#ff90e6",harmony:"#ffe7bc",equilibrium:"#ffffc5"};
+    const hue=palette[aura],time=t/870;
+    c.save();
+    if(aura==="equilibrium"){
+      for(const side of [-1,1]){
+        c.fillStyle=side<0?"#fff8cf":"#4d3983";
+        for(let j=0;j<8;j++)c.fillRect(23+side*(10+j*1.5),16-j,2,16+j%3);
+      }
+      oval(24,6,7,6,hue);oval(24+Math.round(Math.sin(time)),6,5,5,"#181229");
+    }
+    for(let j=0;j<14;j++){
+      const a=time+j*6.283/14,x=Math.round(24+19*Math.cos(a)),y=Math.round(26+17*Math.sin(a));
+      c.fillStyle=hue;
+      if(aura==="life"){
+        c.fillRect(x,y,2,1);if(j%4===0){c.fillStyle="#ff93c2";c.fillRect(x,y-1,1,3)}
+      }else if(aura==="order"){
+        c.fillRect(x,y,2,2);c.fillRect(y-2,Math.round(26+8*Math.cos(a)),1,1);
+      }else if(aura==="tempest"){
+        if(j%3===0)for(let k=0;k<7;k++)c.fillRect(x+(k%3)-1,y+k,1,2);
+      }else if(aura==="might"){
+        c.fillRect(x,Math.round(45-(j*13+time*12)%31),2,2);
+      }else{
+        if((aura==="harmony"||aura==="equilibrium")&&j%2)c.fillStyle="#985bfa";
+        c.fillRect(x,y,1,3);c.fillRect(x-1,y+1,3,1);
+        if(aura==="wisdom")c.fillRect(x+1,y+2,2,2);
+      }
+    }
+    c.restore();
+  }
   if (g.aura)
     for (let j = 0; j < 9; j++)
       spark(

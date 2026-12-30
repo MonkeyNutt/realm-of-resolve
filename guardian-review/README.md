@@ -1,5 +1,7 @@
 # Divine Guardians | Phase 1
 
+For the current full roster and final review see [DIVINE-REVIEW.md](../DIVINE-REVIEW.md). Earlier phase instructions below are historical.
+
 Run from the repository root with Node 24 and Chrome.
 
 - `node guardian-review/server.mjs` serves http://127.0.0.1:48248/guardian-review/ on loopback. Append #compare for the sheet.

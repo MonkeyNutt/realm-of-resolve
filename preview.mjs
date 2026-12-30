@@ -1,3 +1,4 @@
+import {lab} from "./guardian-lab.mjs";
 import {residenceFixture} from "./home-fixture.mjs";
 import {homes} from "./home-demo.mjs";
 import {state} from "./workshop.mjs";
@@ -14,6 +15,7 @@ fixture.plans=[0,1,2,3,4,5];
 fixture.stock=Object.fromEntries(Array.from({length:18},(_,id)=>[id,id%3===2?4:14]));
 const prefix="/realm-of-resolve/";
 export function start(port=48172,script='await import("./app.js");') {
+const trials=lab();
 const social=homes();
 social.handle(social.accounts.get("iris").token,"share",{enabled:true,home:residenceFixture(game,"iris").home});
 return http.createServer((req,res)=>{
@@ -21,12 +23,17 @@ return http.createServer((req,res)=>{
   if(!path.startsWith(prefix))return res.writeHead(302,{Location:prefix}).end();
   const f=path.slice(prefix.length)||"index.html";
   if(req.headers.host!=="127.0.0.1:"+req.socket.localPort&&req.headers.host!=="localhost:"+req.socket.localPort)return res.writeHead(403).end();
+  if(f==="trial-api")return trials(req,res);
   if(f==="house-api")return social.respond(req,res);
   const local=social.accounts.get(new URL(req.url,"http://localhost").searchParams.get("player"));
   if(!/^((?:sanctuary|divine)\/)?[\w-]+\.(?:m?js|html|wav|woff2|png|css|webmanifest)$/.test(f)||!fs.existsSync(f))return res.writeHead(404).end();
   res.setHeader("Content-Security-Policy","connect-src 'self'");
   res.setHeader("Content-Type",({wav:"audio/wav",html:"text/html; charset=utf-8",js:"text/javascript",mjs:"text/javascript",css:"text/css",woff2:"font/woff2",png:"image/png"})[f.split(".").pop()]||"application/json");
-  if(f==="monuments.mjs")return res.end(fs.readFileSync(f,"utf8").replace("const previewOther=false;","const previewOther=[\'blessing\',\'favor\'].includes(new URLSearchParams(location.search).get(\'archive\'));").replace(
+  if(f==="monuments.mjs")return res.end(fs.readFileSync(f,"utf8")
+    .replace("if(playable(active)&&!owner)", "if(!simulated&&playable(active)&&!owner)")
+    .replace("if(playable(reserved))", "if(!simulated&&playable(reserved))")
+    .replace("const stat=target.id;", "const stat=target.id,simulated=['blessing','favor'].includes(new URLSearchParams(location.search).get('archive'));")
+    .replace(
     "// Preview-only simulation is injected by the loopback server.",
     `const finish=button("Test only - simulate victory",()=>{
       if(g.divine.active?.request!==active.request)return;

@@ -5,6 +5,10 @@ import { upgrade, showcase } from "./sanctuary/model.mjs";
 import {owned} from "./heirlooms.mjs";
 function prepare(key,record){
   if(!record?.game)return record;
+  if(key.startsWith("realm.")&&record.game.name&&!localStorage.getItem(key+".pre-guardians")){
+    try{localStorage.setItem(key+".pre-guardians",JSON.stringify(record))}
+    catch{throw Error("Free storage before opening this save. The original is unchanged.")}
+  }
   const game=upgrade(record.game);
   if(!game.chapter&&!localStorage.getItem(key+".pre-chapter"))
     localStorage.setItem(key+".pre-chapter",JSON.stringify(record));

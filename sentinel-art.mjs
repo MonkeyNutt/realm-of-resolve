@@ -1,5 +1,7 @@
 import {loadFigure,paintMight} from "./might-art.mjs";
-import {might} from "./might.mjs";
+import {stage} from "./might.mjs";
+import {roster,forms,colors} from "./domains.mjs";
+import {landscape,paintDomain,unleash} from "./domain-art.mjs";
 import {hero} from "./art.js";
 import {drawPet} from "./sanctuary/display.mjs";
 import {pen} from "./sanctum-art.mjs";
@@ -52,9 +54,9 @@ function foundation(w,h,x,y){
   for(let i=0;i<w*2;i++)r(i*37%w,horizon+i*i*47%(h-horizon),i%5+1,1,"#130e2977");
   return layer;
 }
-export function arena(canvas,rank=0){
-  let figure;
-  if(rank)loadFigure(might[rank].id).then(img=>figure=img);
+export function arena(canvas,rank=0,stat=0){
+  const figures=[];
+  if(rank||stat)[roster[stat][rank].id,...(rank===5?forms[stat]:[])].forEach((id,i)=>loadFigure(id).then(img=>figures[i]=img));
   const c=canvas.getContext("2d"),{r,oval,star,line,glow}=pen(c);
   const knight=new Image();knight.src="divine/valthor.png";
   const player=tile(48),pet=tile(48),body=tile(128),cape=tile(128),shield=tile(128);
@@ -76,7 +78,7 @@ export function arena(canvas,rank=0){
     const zoom=Math.max(1,Math.min(w0/190,h0/210)),w=Math.round(w0/zoom),h=Math.round(h0/zoom);
     const x=round(w*.59),y=round(h*.34),px=round(w*.27),py=round(h*.89);
     if(canvas.width!==w||canvas.height!==h||!back){
-      canvas.width=w;canvas.height=h;c.imageSmoothingEnabled=false;back=foundation(w,h,x,y);
+      canvas.width=w;canvas.height=h;c.imageSmoothingEnabled=false;back=stat?landscape(w,h,stat):foundation(w,h,x,y);
     }
     const t=quiet?1:ms/1000,a=quiet?0:sin(f*PI),playerTurn=mode==="player",enemy=mode==="enemy";
     const hit=playerTurn&&event.hit>0,guard=enemy&&event.blocked,ult=event.id==="titan"&&playerTurn;
@@ -99,7 +101,9 @@ export function arena(canvas,rank=0){
       star(u,py+3,2,bright);
     }
     if(charging||intro)glow(bx,by-size*.45,size,charging?"#ff4f2388":"#ffb33488");
-    if(rank)paintMight(c,figure,b,w,h,bx,by,size,t,mode,f,event,quiet);
+    const figure=figures[stage(b)]||figures[0];
+    if(stat)paintDomain(c,figure,b,w,h,bx,h*.64,size,t,mode,f,event,quiet);
+    else if(rank)paintMight(c,figure,b,w,h,bx,by,size,t,mode,f,event,quiet);
     else{
     c.save();c.translate(bx,by);c.scale(scale,scale);c.translate(-53,-119);
     if(won)c.globalAlpha=mode==="victory"?1-f*.72:.18;
@@ -148,7 +152,8 @@ export function arena(canvas,rank=0){
       }
       c.restore();
     }
-    if(ult){
+    if(ult&&stat)unleash(c,stat,hx,hy,t,f,colors[stat]);
+    if(ult&&!stat){
       c.save();c.globalAlpha=.58;c.filter="sepia(1) brightness(2)";
       c.drawImage(body,hx-58,hy-133,135,135);c.restore();
     }
@@ -186,7 +191,7 @@ export function arena(canvas,rank=0){
       for(let j=0;j<18;j++)star(hx+sin(j*7)*20,hy-(j*11+f*42)%60,2,"#78ffae");
     }
     if(playerTurn&&event.id==="clean"){glow(hx,hy-26,47,"#ffffff");r(hx-2,0,5,hy,"#fffde8")}
-    if(!rank&&enemy&&event.attack!=="Charging"&&event.attack!=="Immune"){
+    if(!stat&&!rank&&enemy&&event.attack!=="Charging"&&event.attack!=="Immune"){
       const rain=event.attack.startsWith("Heaven")||event.attack.startsWith("Final");
       for(let i=rain?-3:0;i<=(rain?3:0);i++){
         const m=quiet?1:Math.max(0,Math.min(1,f*1.8-Math.abs(i)*.12));

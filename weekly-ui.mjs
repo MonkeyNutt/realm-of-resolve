@@ -80,7 +80,7 @@ export function weeklyUI({showReceipt,btn,bar,icon,select,esc,render,save,toast,
     return `<div class="endeavors stack"><b>Monthly Endeavors</b><small>Choose two different stats. Green checkpoints are already paid.</small>
       ${w.slots.map(slot).join("")}
       <section class="trialBanner blessing" data-period="${b.period}"><b>Divine Blessing · ${b.available?"1 available":"Used"}</b>
-      <small>Complete an endeavor within 30 days to qualify for a future Divine Guardian encounter.</small>
+      <small>Complete an endeavor within 30 days to qualify for a Divine Guardian encounter.</small>
       ${b.eligible.map(q=>"<span>Eligible · "+esc(q.name)+" · "+stats[q.stat]+"</span>").join("")||"<small>No eligible accomplishments yet.</small>"}
       <small>One per calendar month. Unused blessings expire. Resets ${b.reset}. Visit the Divine Sanctum through The Chronicle. Favor held · ${b.favor}.</small></section>
       ${btn("go inventory","Open Bag")}</div>`;

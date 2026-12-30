@@ -1,3 +1,4 @@
+import {award} from "./domains.mjs";
 import {playable} from "./might.mjs";
 import {start,resolveTurn,settle} from "./sentinel.mjs";
 
@@ -22,13 +23,13 @@ export function recover(record){
     throw Error("The journal is older than this turn.");
   return battle;
 }
-export function practice(g,showIntro,request=crypto.randomUUID(),rank=0){
-  const d=g.divine,v=d.victories.find(v=>playable(v)&&v.rank===rank);
+export function practice(g,showIntro,request=crypto.randomUUID(),rank=0,stat=0){
+  const d=g.divine,v=d.victories.find(v=>playable(v)&&v.stat===stat&&v.rank===rank);
   if(!v?.seal||d.practice||d.active?.request===request||d.victories.some(r=>r.request===request))
     throw Error("No new rematch available.");
-  const battle=start(g,request,rank);
+  const battle=start(g,request,rank,stat);
   if(!showIntro)battle.phase="turn";
-  const record=journal({request,stat:0,rank,original:v.request,guardian:v.guardian,accomplishment:v.accomplishment,battle});
+  const record=journal({request,stat,rank,original:v.request,guardian:v.guardian,accomplishment:v.accomplishment,battle});
   return {divine:{...d,practice:record,revision:d.revision+1}};
 }
 export function recordTurn(g,slot,request,previous,action,time){
@@ -42,13 +43,13 @@ export function recordTurn(g,slot,request,previous,action,time){
   if(b.phase==="victory"&&slot==="active")return {b,event,patch:settle(g,next,time)};
   const divine={...d,[slot]:next,revision:d.revision+1};
   if(b.phase==="victory"){
-    const first=d.victories.find(v=>v.request===entry.original&&playable(v)&&v.rank===entry.rank);
+    const first=d.victories.find(v=>v.request===entry.original&&playable(v)&&v.stat===entry.stat&&v.rank===entry.rank);
     if(!first?.seal)throw Error("Original seal missing.");
     next.newMastery=!b.assisted&&!first.unassisted;
     if(next.newMastery){
       divine.victories=d.victories.map(v=>v===first?{...v,unassisted:true,masteryDate:time,masteryRequest:request}:v);
       divine.titles=[...new Set([...(d.titles||[]),"Unshaken"])];
-      if(divine.victories.filter(v=>v.unassisted).length===6)divine.titles.push("Unyielding");
+      award(divine);
     }
   }
   return {b,event,patch:{divine}};

@@ -77,7 +77,7 @@ try{
   await click(".offering");await shot("offer");
   await click(".confirm + button");
   assert.equal((await saved()).divine.debits.length,0);
-  await click(".offering");await click(".confirm");
+  await click(".offering");await click(".confirm");await ready(".resume");
   assert.equal((await saved()).divine.active.cost,"Blessing");
   await enter();await journey("Scales");
   await click(".resume");await click(".simulate");

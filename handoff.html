@@ -1,0 +1,71 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Trial handoff · Local only</title><link rel="stylesheet" href="style.css">
+<style>body{display:block;overflow:auto;background:radial-gradient(circle,#20363d,#121024);color:#ffecc3}main{width:min(94vw,580px);margin:8vh auto;padding:20px}main button,main a{display:inline-block;text-decoration:none;color:#ffeec2;padding:10px;border:2px solid #ba925c;margin:3px;background:#282046}main p{font:21px body}main h2{color:#95f4c3}</style>
+<main><a href="trials.html">All trials</a>
+<h2>Trial handoff</h2><p>Two synthetic heroes share a private test server on this computer. Choose the same hero in another tab to resume a saved turn. Pause and leave the first trial before switching. To see a friend's profile, open the other hero.</p>
+<a href="?actor=alder">Alder</a><a href="?actor=briar">Briar</a>
+<section></section><p role="status">Connecting locally…</p></main>
+<script type="module">
+import {trial} from "./sentinel-ui.mjs";
+import {quote} from "./divine.mjs";
+import {roster} from "./domains.mjs";
+const actor=location.search==="?actor=briar"?"briar":"alder",view=document.querySelector("section"),status=document.querySelector("[role=status]");
+const key="sandbox.divine."+actor;
+let row,queue=Promise.resolve(),blocked=false;
+async function call(command){
+  const response=await fetch("trial-api",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({actor,command})});
+  const data=await response.json();if(data.error)throw Error(data.error);
+  return data;
+}
+async function send(operation){
+  row=await call({...operation,rev:row.rev,generation:row.game.progressGeneration});
+  status.textContent="Synced locally / revision "+row.rev;
+}
+function fail(e){blocked=true;status.textContent=e.message+" · Reload to check the canonical turn. Any unsent actions stay in this tab.";view.replaceChildren();button("Reload",()=>location.reload())}
+function button(text,fn){
+  const el=document.createElement("button");el.textContent=text;el.onclick=async()=>{el.disabled=true;try{await fn()}catch(e){fail(e)}};view.append(el);
+}
+function line(text){const el=document.createElement("p");el.textContent=text;view.append(el)}
+function play(){
+  const g=structuredClone(row.game),a=g.divine.active||g.divine.victories.at(-1);
+  trial(document.body,g,patch=>{
+    const d=patch.divine,v=d.active||d.victories.at(-1);
+    const op=d.pending||d.active?{op:"turns",request:a.request,slot:"active",actions:v.log.actions}:{op:"ack",request:a.request};
+    op.id=crypto.randomUUID();
+    const pending=JSON.parse(sessionStorage.getItem(key)||"[]");pending.push(op);
+    sessionStorage.setItem(key,JSON.stringify(pending));
+    Object.assign(g,patch);
+    queue=queue.then(flush).catch(fail);
+  },false,a.request,async()=>{await queue;if(!blocked)draw()});
+}
+async function flush(){
+  if(blocked)return;
+  let pending=JSON.parse(sessionStorage.getItem(key)||"[]");
+  while(pending.length){
+    const op=pending[0];op.rev??=row.rev;
+    sessionStorage.setItem(key,JSON.stringify(pending));
+    const response=await call({...op,generation:row.game.progressGeneration});
+    row=response;pending=JSON.parse(sessionStorage.getItem(key));pending.shift();
+    sessionStorage.setItem(key,JSON.stringify(pending));
+    status.textContent="Synced locally / revision "+row.rev;
+  }
+}
+function draw(){
+  view.replaceChildren();const g=row.game,d=g.divine;
+  line(g.name+" · "+g.gold+" gold · "+(d?.victories.length||0)+" seals");
+  if(d?.active||d?.pending)button(d.active?"Resume turn "+(d.active.battle.turn+1):"View victory",play);
+  else if(!d?.victories.length)button("Offer Valley Wanderer · 1 Blessing",async()=>{
+    const id=crypto.randomUUID();
+    await Promise.all(["elaris","elaris-portrait","valthor"].map(async id=>{const img=new Image();img.src="divine/"+id+".png";await img.decode()}));
+    await send({op:"start",id,offer:quote(g,Date.now(),1,"valley",id)});play();
+  });
+  else button("Show Elaris seal",async()=>{await send({op:"display",id:crypto.randomUUID(),display:{seals:[6],title:"Divine Initiate"}});draw()});
+  button(g.share[2]?"Hide progress":"Share progress",async()=>{await send({op:"share",enabled:!g.share[2]});draw()});
+  const p=row.friend;
+  if(p){
+    line("Friend · "+p.count+" victories · "+p.mastered+" mastered");
+    for(const k of p.seals){const m=roster.flat()[k],img=new Image();img.width=92;img.src="divine/"+m.id+"-portrait.png";img.alt=m.seal;view.append(img)}
+  }else line("No shared friend progress.");
+  button("Refresh",()=>location.reload());
+}
+try{row=await call();await flush();status.textContent="Synced locally / revision "+row.rev;draw()}catch(e){fail(e)}
+</script></html>

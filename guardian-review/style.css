@@ -27,6 +27,7 @@ aside b{border-top:1px solid #51455a;padding-top:10px;margin-top:10px}
 #strip button{padding:4px 0;font-size:13px}
 #strip img{margin:auto;width:min(90%,9vh)}
 .sheet{grid-template-columns:repeat(auto-fit,minmax(245px,1fr))!important;align-items:end}
+@media(min-width:820px){#stage.sheet:not(.zoom):has(article:nth-child(6):last-child),#stage.sheet:not(.zoom):has(article:nth-child(21)){grid-template-columns:repeat(3,1fr)!important}}
 .sheet article{height:285px}
 article span{position:absolute;bottom:3px;font-size:13px;background:#101021dc;padding:3px 8px}
 .sheet .actor{margin-bottom:18px;width:min(83cqw,83cqh)}
