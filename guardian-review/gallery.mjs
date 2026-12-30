@@ -1,10 +1,19 @@
-import {roster,prepare,render,veil} from "./actors.mjs";
+import {might} from "../might.mjs";
+import {loadFigure,sizes} from "../might-art.mjs";
+import {roster as original,prepare,render,veil} from "./actors.mjs";
 import {hero} from "../art.js";
 const $=s=>document.querySelector(s);
+const view=location.search.slice(1);
+const roster=view==="might"?[original[0],...might.slice(1).map(m=>({...m,n:sizes[m.id],domain:"Might",attack:m.specials[0]}))]:
+  view==="forms"?["azhurak","starbone","sundering"].map((id,i)=>({id,name:["Azhurak","Starbone","Sundering"][i],domain:"Might",rank:"VI",title:["Worldbreaker","Celestial Skeleton","Shattered World"][i],color:["#ffe29a","#8eaaff","#ff7e61"][i],attack:"Form "+(i+1)+" / 3",n:i?320:256})):original;
+if(roster!==original){
+  $("header small").textContent=view==="forms"?"AZHURAK / TRANSFORMATION REVIEW":"MIGHT / DOMAIN REVIEW";
+  $("#strip").style.gridTemplateColumns="repeat("+roster.length+",1fr)";
+}
 const stage=$("#stage"),quiet=$("#quiet"),shadow=$("#shadow"),mature=$("#mature"),scale=$("select");
 let index=0,mode=location.hash==="#compare"?"sheet":"study",time=0,last=0,paused=false,actors=[];
 quiet.checked=matchMedia("(prefers-reduced-motion: reduce)").matches;
-await Promise.all(roster.map(prepare));
+await Promise.all(roster.map(async a=>{if(original.includes(a))await prepare(a);else a.paint=await loadFigure(a.id,"sprites/")}));
 const face=new Image();
 face.src="sprites/nihlyx-portrait.png";
 await face.decode();
@@ -30,7 +39,7 @@ function show(){
   }
   const list=mode==="sheet"?roster:[a];
   stage.classList.toggle("zoom",!!Number(scale.value));
-  stage.style.setProperty("--space",(mode==="sheet"?256:a.n)*Number(scale.value)+32+"px");
+  stage.style.setProperty("--space",(mode==="sheet"?Math.max(...roster.map(item=>item.n)):a.n)*Number(scale.value)+32+"px");
   const card=b=>{
     const n=b.n*Number(scale.value);
     const style=n?"width:"+n+"px":"";
@@ -50,7 +59,12 @@ function show(){
   draw();
 }
 function draw(){
-  for(const [c,b] of actors)render(c,b,quiet.checked?0:time,shadow.checked,quiet.checked,mature.checked);
+  for(const [c,b] of actors){
+    const t=quiet.checked?0:time;
+    if(!b.paint){render(c,b,t,shadow.checked,quiet.checked,mature.checked);continue}
+    c.clearRect(0,0,b.n,b.n);c.save();if(shadow.checked)c.filter="brightness(0)";
+    c.drawImage(b.paint(t),0,Math.round(3*Math.sin(t*Math.PI*2/3)));c.restore();
+  }
   $("#play").textContent=paused?"Play":"Pause";
   $("#play").disabled=$("#restart").disabled=quiet.checked;
 }

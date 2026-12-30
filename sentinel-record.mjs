@@ -1,4 +1,5 @@
-import {isValthor,start,resolveTurn,settle} from "./sentinel.mjs";
+import {playable} from "./might.mjs";
+import {start,resolveTurn,settle} from "./sentinel.mjs";
 
 // A journal starts at confirmation or at the first intact pre-journal checkpoint.
 // Each entry represents one resolved action, never an animation or timer.
@@ -21,18 +22,18 @@ export function recover(record){
     throw Error("The journal is older than this turn.");
   return battle;
 }
-export function practice(g,showIntro,request=crypto.randomUUID()){
-  const d=g.divine,v=d.victories.find(isValthor);
+export function practice(g,showIntro,request=crypto.randomUUID(),rank=0){
+  const d=g.divine,v=d.victories.find(v=>playable(v)&&v.rank===rank);
   if(!v?.seal||d.practice||d.active?.request===request||d.victories.some(r=>r.request===request))
     throw Error("No new rematch available.");
-  const battle=start(g,request);
+  const battle=start(g,request,rank);
   if(!showIntro)battle.phase="turn";
-  const record=journal({request,stat:0,rank:0,original:v.request,guardian:v.guardian,accomplishment:v.accomplishment,battle});
+  const record=journal({request,stat:0,rank,original:v.request,guardian:v.guardian,accomplishment:v.accomplishment,battle});
   return {divine:{...d,practice:record,revision:d.revision+1}};
 }
 export function recordTurn(g,slot,request,previous,action,time){
   const d=g.divine,record=d[slot];
-  if(!["practice","active"].includes(slot)||record?.request!==request||!isValthor(record)||
+  if(!["practice","active"].includes(slot)||record?.request!==request||!playable(record)||
      record.battle!==previous||previous.phase==="victory")throw Error("This turn is no longer current.");
   const entry=record.log?record:journal(record);
   if(action==="begin"&&!["intro","rise"].includes(previous.phase))throw Error("Already started.");
@@ -41,12 +42,13 @@ export function recordTurn(g,slot,request,previous,action,time){
   if(b.phase==="victory"&&slot==="active")return {b,event,patch:settle(g,next,time)};
   const divine={...d,[slot]:next,revision:d.revision+1};
   if(b.phase==="victory"){
-    const first=d.victories.find(v=>v.request===entry.original&&isValthor(v));
+    const first=d.victories.find(v=>v.request===entry.original&&playable(v)&&v.rank===entry.rank);
     if(!first?.seal)throw Error("Original seal missing.");
     next.newMastery=!b.assisted&&!first.unassisted;
     if(next.newMastery){
       divine.victories=d.victories.map(v=>v===first?{...v,unassisted:true,masteryDate:time,masteryRequest:request}:v);
       divine.titles=[...new Set([...(d.titles||[]),"Unshaken"])];
+      if(divine.victories.filter(v=>v.unassisted).length===6)divine.titles.push("Unyielding");
     }
   }
   return {b,event,patch:{divine}};

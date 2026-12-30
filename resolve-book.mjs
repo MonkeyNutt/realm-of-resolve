@@ -1,3 +1,4 @@
+import {might} from "./might.mjs";
 import {stats} from "./rules.js";
 import {difficulty} from "./weekly.mjs";
 
@@ -61,7 +62,7 @@ export function readBook(root,g,data,still,fx,close){
       const v=g.divine?.victories?.find(v=>v.request===q.sealed&&v.seal);
       if(v){
         const icon=document.createElement("img");
-        icon.src="divine/valthor-portrait.png";icon.className="valSeal";icon.alt=v.seal;leaf.append(icon);
+        icon.src="divine/"+might[v.rank].id+"-portrait.png";icon.className="valSeal";icon.alt=v.seal;leaf.append(icon);
         add("strong",v.seal);
         add("small",v.guardian+" / Might / "+new Date(v.date).toLocaleDateString("en-US",{timeZone:g.zone})+(v.unassisted?" / Unshaken":""));
       }

@@ -1,6 +1,7 @@
 import {journal,practice,recover} from "./sentinel-record.mjs";
 import {trial} from "./sentinel-ui.mjs";
-import {start,isValthor} from "./sentinel.mjs";
+import {might,playable} from "./might.mjs";
+import {start} from "./sentinel.mjs";
 import {summary,quote,commit,guardians,ranks} from "./divine.mjs";
 import {islands,stops} from "./sanctum-art.mjs";
 import {objective} from "./resolve-book.mjs";
@@ -24,7 +25,7 @@ export function collect(g,save,hint){
   }catch{hint("Could not save Favor. Revisit the Sanctum to retry.")}
 }
 const previewOther=false;
-const art={0:"valthor",7:"thornmaw",13:"raikora",21:"malachar",26:"kronvek",35:"nihlyx",41:"equinox"};
+const art={...might.map(m=>m.id),7:"thornmaw",13:"raikora",21:"malachar",26:"kronvek",35:"nihlyx",41:"equinox"};
 // Locked silhouettes only. Later roster phases replace the remaining cutouts with battle art.
 function silhouette(parent,id,still){
   const box=document.createElement("div");
@@ -101,8 +102,8 @@ export function monument(el,target,still,g,save,leave){
   function rematches(v,ledger){
     const card=add("section","");card.className="returnTrial";
     const icon=add("img","",card);
-    icon.src="divine/valthor-portrait.png";icon.alt=v.seal;
-    add("strong","Valthor",card);
+    icon.src="divine/"+might[v.rank].id+"-portrait.png";icon.alt=v.seal;
+    add("strong",might[v.rank].name,card);
     add("small",v.unassisted?"Mastered \u00b7 Unshaken":"Seal earned \u00b7 Mastery available",card);
     if(ledger.practice){
       const p=ledger.practice;
@@ -113,7 +114,7 @@ export function monument(el,target,still,g,save,leave){
       const intro=document.createElement("input");intro.type="checkbox";label.prepend(intro);
       button("Free rematch",()=>{
         try{
-          const patch=practice(g,intro.checked);
+          const patch=practice(g,intro.checked,undefined,v.rank);
           store(g,save,patch);fight(patch.divine.practice.request);
         }catch(e){draw(null,e.message)}
       },card).className="rematch";
@@ -137,7 +138,7 @@ export function monument(el,target,still,g,save,leave){
     if(active){
       add("p","Reserved \u00b7 "+active.guardian+"\n"+active.accomplishment.name+" \u00b7 "+active.cost+" \u00b7 "+active.period);
       const resume=button("Resume encounter",()=>{
-        if(isValthor(active)&&!owner){
+        if(playable(active)&&!owner){
           if(active.log&&!active.battle)return restore("active");
           if(!active.battle)return draw(null,"This reservation needs its original checkpoint.");
           return fight(active.request);
@@ -150,8 +151,9 @@ export function monument(el,target,still,g,save,leave){
       resume.className="resume";
       if(!owner&&active.log)button("Recover saved turn",()=>restore("active")).className="recover";
     }
-    const first=victories.find(v=>isValthor(v)&&v.seal&&v.battle);
-    if(!selection&&first&&(stat===0||stat==null&&ledger.practice))rematches(first,ledger);
+    const won=victories.filter(v=>playable(v)&&v.seal&&v.battle);
+    const first=won.find(v=>v.rank===ledger.practice?.rank)||won.at(-1);
+    if(!selection&&first&&(stat===0||stat==null&&ledger.practice)&&(ledger.practice||rank===6||won.length===1&&stat===0&&!cost))rematches(first,ledger);
     if(stat==null){
       add("p",total+" / 42 victories \u00b7 "+victories.filter(v=>v.unassisted).length+" unassisted");
       const list=add("section","");list.className="domains";
@@ -185,10 +187,10 @@ export function monument(el,target,still,g,save,leave){
           try{
             if(owner)throw Error("Cloud confirmation requires the verified online service.");
             const reserved=commit(g,now(),selection,patch=>{
-              if(isValthor(patch.divine.active))patch.divine.active=journal({...patch.divine.active,battle:start(g,selection.request)});
+              if(playable(patch.divine.active))patch.divine.active=journal({...patch.divine.active,battle:start(g,selection.request,rank)});
               store(g,save,patch);
             });
-            if(isValthor(reserved))return fight(reserved.request);
+            if(playable(reserved))return fight(reserved.request);
             draw();
           }catch(e){draw(null,e.message)}
         });
@@ -196,7 +198,7 @@ export function monument(el,target,still,g,save,leave){
         button("Cancel",()=>draw()).focus({preventScroll:true});
         return;
       }
-      const blocked=rank===6?"Domain complete. No further cost.":(stat!==0||rank!==0)&&!previewOther?"This Guardian awaits a later phase.":owner?"Cloud confirmation requires the verified online service.":active?"Finish the reserved encounter before starting another.":!matched.length?"Complete an on-time "+target.stat+" Endeavor to qualify.":!cost?"No further starts this month.":null;
+      const blocked=rank===6?"Domain complete. No further cost.":stat!==0&&!previewOther?"This Guardian awaits a later phase.":owner?"Cloud confirmation requires the verified online service.":active?"Finish the reserved encounter before starting another.":!matched.length?"Complete an on-time "+target.stat+" Endeavor to qualify.":!cost?"No further starts this month.":null;
       if(blocked)add("p",blocked);
       else add("p","Choose an accomplishment \u00b7 1 "+cost);
       for(const q of matched){
@@ -206,9 +208,21 @@ export function monument(el,target,still,g,save,leave){
         });
         b.disabled=!!blocked;b.className="offering";
       }
-      if(stat===0&&victories.some(v=>v.seal&&isValthor(v))){
+      if(stat===0&&victories.some(v=>v.seal&&playable(v))){
         if(first?.masteryDate)add("small","Unshaken since "+new Date(first.masteryDate).toLocaleDateString());
-        add("small","Divine Ascension \u00b7 One sealed entitlement");
+        add("small","Divine Ascension \u00b7 Sealed rights: "+won.length+" / 6");
+        const rights=fold("Divine Ascension / Update 4");
+        add("p","Helmet / Chest / Legs / Boots / Cape / Weapon\nEach seal reserves one future item. All six guarantee the set. No piece has been drawn yet.",rights);
+      }
+      if(first&&stat===0){
+        if(ledger.volcanic)button(ledger.aura?"Remove volcanic aura":"Equip volcanic aura",()=>{
+          store(g,save,{divine:{...ledger,aura:ledger.aura?null:"might",revision:ledger.revision+1}});draw();
+        });
+        if(!ledger.practice&&rank!==6&&!(won.length===1&&!cost))rematches(first,ledger);
+        if(!ledger.practice)for(const v of won.filter(v=>v!==first)){
+          const group=fold(might[v.rank].name+" - free rematch");
+          rematches(v,ledger);group.append(dlg.lastChild);
+        }
       }
       const past=fold("Victories and seals");
       for(const v of victories.filter(v=>v.stat===stat))add("p",v.guardian+(v.unassisted?" \u00b7 Unassisted":"")+"\n"+v.accomplishment.name,past);

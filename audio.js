@@ -239,10 +239,10 @@ export function callingAudio(action){
   }
 }
 
-export function sentinelSound(name){
+export function sentinelSound(name,rank=0){
   unlock();
   const v=prefs.fx;
   if(name==="voice"){tone(-11,.3,v*.6,"triangle");tone(-4,.35,v*.45,"sine",.09);return}
   const pitches={entry:[-19,-12,7,19],titan:[14,9,3,-17,-22],hit:[-7,-20],ward:[2,14,21],seal:[0,7,12,19,24]}[name];
-  pitches.forEach((pitch,i)=>tone(pitch,name==="hit"?.21:1.2,v*.72,i%2?"triangle":"sine",i*(name==="hit"?.04:.13)));
+  pitches.forEach((pitch,i)=>tone(pitch+[0,-7,5,-4,7,-12][rank],name==="hit"?.21:1.2,v*.72,i%2?"triangle":"sine",i*(name==="hit"?.04:.13)));
 }

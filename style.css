@@ -1217,6 +1217,9 @@ button:focus-visible {outline:3px solid #ffe396;outline-offset:-4px}
 #sentinel .foe,#sentinel .vitals,#sentinel .tools,#sentinel .banner {position:absolute;z-index:1}
 #sentinel .foe {top:12px;left:3%;width:min(49%,340px)}
 #sentinel .vitals {display:block;margin:0;bottom:6px;right:3%;width:min(49%,275px)}
+#sentinel .foe .meter {position:relative;border-color:var(--might)}
+#sentinel .foe .meter i {position:absolute;top:0;width:2px;height:20%;background:#fff4ab;box-shadow:0 1px 1px #180d23}
+#sentinel[data-mode=awakening] canvas.medal {position:static;height:auto;aspect-ratio:1}
 #sentinel .meter {height:auto;min-height:18px;text-align:center;padding:2px 0;margin:2px 0;border:2px solid #dbaf69;box-shadow:0 0 0 2px #171122;font:clamp(14px,2.6vh,21px)/1.08 body;background:linear-gradient(to right,var(--tone) var(--fill),#191224 var(--fill));text-shadow:1px 1px #130b23;color:white;margin-bottom:4px;white-space:nowrap}
 #sentinel .tools {right:2%;top:max(6px,env(safe-area-inset-top))}
 #eve #sentinel button {background:#302642;border:2px solid #b7814e;box-shadow:inset 0 -3px #120e21;padding:8px 14px;margin:3px;min-height:42px;color:#ffe1a7;font:clamp(17px,2.6vh,22px)/1.1 body}

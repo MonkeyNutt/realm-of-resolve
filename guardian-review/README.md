@@ -65,3 +65,21 @@ demo.mjs creates both scenario histories with the real ledger and combat reducer
 divine.practice is separate from divine.active. A rematch result persists until acknowledged. Only the first unassisted victory adds masteryDate and Unshaken. Later victories preserve the original date, debit, XP, gold, entitlement and seal. A first mastery on rematch also stores masteryRequest. The original battle remains available for its cinematic. quest-sync.mjs guards against losing earned mastery or an active turn in an older snapshot. Browser checks use temporary local profiles. No live or cross-device service is exercised, and cloud settlement remains gated.
 
 Run node rematch-test.mjs and node rematch-browser-test.mjs --shots. Also run sentinel-test.mjs, divine-test.mjs, quest-sync-test.mjs, monthly-test.mjs, archive-test.mjs and combat-test.mjs with Node. The service worker includes the new journal module. No SQL migration or account reset. For rollback retain the Phase 6 guest snapshot separately and revert the feature commit before opening an older preview. Older clients do not know how to resume practice.
+## Phase 7 / Might review
+
+Run node preview.mjs 48254 and node guardian-review/server.mjs 48255 separately.
+Use /realm-of-resolve/?archive=ghoruun on the first server. Substitute valthor,
+seraphyne, mordrakk, solkaris or azhurak. Each guest has separate browser storage
+and prior seals earned by simulating earlier months locally. Select the eligible
+Strength accomplishment, confirm, then use Attack, Brace, Skills or Divine.
+Rematches are free. The sixth seal awakens the forge and unlocks the aura at
+the Might monument. The account service remains disabled for these previews.
+
+Use /guardian-review/?might#compare and /guardian-review/?forms#compare on
+the second server. The latter includes two review-only transformations.
+All three playable stages use the armored figure pending art approval.
+Source art and prompts are under guardian-review. Rebuild with
+node guardian-review/might-test.mjs --bake --shots. Only base sprites and
+portraits are copied to divine. Check with node might-test.mjs and
+node might-browser-test.mjs --shots. Chrome tests use new temporary profiles.
+No schema migration. Keep preview saves separate from earlier versions.

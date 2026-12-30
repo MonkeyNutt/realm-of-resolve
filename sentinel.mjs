@@ -1,9 +1,10 @@
+import {might,playable,forecast,limit,adjust,stage} from "./might.mjs";
 import {arts,mastery} from "./expedition.mjs";
 import {derived,gain} from "./rules.js";
 
 export const isValthor=a=>a?.stat===0&&a.rank===0;
 export const seal="Seal of the Gilded Sentinel";
-export function start(g,request){
+export function start(g,request,rank=0){
   const look={};
   for(const k of ["name","gender","skin","hair","expression","dye","outfit","role","aura","cloak","worn","lv","stats","moves","curse"])
     look[k]=structuredClone(g[k]);
@@ -11,16 +12,17 @@ export function start(g,request){
   look.awakening={claim:structuredClone(g.awakening?.claim),showLegacy:g.awakening?.showLegacy};
   look.arts=Object.fromEntries(look.moves.filter(k=>arts[k]).map(k=>[k,{info:[...arts[k]],level:mastery(g,k)}]));
   const p=derived({...look,run:{expedition:false}});
-  const max=Math.round(19*(p.atk+p.magic)/2);
+  const max=Math.round(might[rank].hp*(p.atk+p.magic)/2);
   let seed=83;
   for(const ch of request)seed=(Math.imul(seed,31)+ch.charCodeAt(0))>>>0;
-  return {version:1,look,pet:g.sanctuary?.equipped||null,p,seed,max,boss:max,hp:p.hp,mp:p.mp,
+  return {version:1,rank,plates:rank===1?4:0,chains:0,heat:0,look,pet:g.sanctuary?.equipped||null,p,seed,max,boss:max,hp:p.hp,mp:p.mp,
     resolve:0,turn:0,assisted:false,empowered:0,phase:"intro",burn:0,scars:0,cooldowns:{}};
 }
 export function intent(b){
   const step=b.turn%6;
   if(b.assisted)return b.empowered===2?"Finish with Titan's Awakening":"Your Resolve shields you \u00b7 Strike";
-  if(b.turn>=17)return "Final decree \u00b7 Pierces all defenses";
+  if(b.turn>=limit(b))return "Final decree \u00b7 Pierces all defenses";
+  if(b.rank)return forecast(b);
   if(step===2||step===5)return "Heaven's Descent \u00b7 Guard or counter!";
   if(step===1||step===4)return "Charging \u00b7 Heaven's Descent next turn";
   return step===3?"Branding thrust \u00b7 Inflicts burn":"Spear thrust \u00b7 Quick hit";
@@ -28,7 +30,7 @@ export function intent(b){
 export function options(b){
   if(b.assisted)return b.empowered===2?[["titan","Titan's Awakening","Guaranteed finish"]]:[["attack","Empowered strike","Immune"]];
   const all=[["attack","Attack","Free"],["brace","Brace","80% block \u00b7 +5 MP"]];
-  for(const k of b.look.moves)if(k!==3&&b.look.arts[k]){
+  for(const k of b.look.moves)if(!b.chains&&k!==3&&b.look.arts[k]){
     const [name,cost]=b.look.arts[k].info,wait=(b.cooldowns["s"+k]||0)-b.turn;
     all.push(["s"+k,name,wait>0?wait+" turn cooldown":cost+" MP",wait>0||b.mp<cost]);
   }
@@ -37,7 +39,7 @@ export function options(b){
     ["strike","Radiant Strike",30,1,"Double physical power"],
     ["renew","Renewal",35,2,"Restore 40% HP"],
     ["clean","Purification",10,3,"Cleanse burn and restore 10% HP"],
-    ["counter","Divine Counter",40,4,"Reflect the next incoming strike"],
+    ["counter","Divine Counter",40,4,b.rank?"Reflect a strike. Charged hits restore 12% HP and 4 MP":"Reflect the next incoming strike"],
     ["titan","Resolve Unbound",100,5,"Titan's Awakening \u00b7 Sixfold damage"]
   ]){
     const wait=(b.cooldowns[id]||0)-b.turn;
@@ -59,7 +61,7 @@ export function resolveTurn(before,id){
   const b=structuredClone(before);
   const action=options(b).find(o=>o[0]===id);
   if(b.phase!=="turn"||!action||action[3])throw Error("Choose an available move.");
-  const {p,turn}=b,step=turn%6,charged=step===2||step===5,final=turn>=17;
+  const {p,turn}=b,step=turn%6,charged=step===2||step===5,final=turn>=limit(b);
   const event={id,label:action[1],attack:intent(b).split(" \u00b7 ")[0],hurt:0,heal:0,hit:0};
   b.turn++;
   if(b.assisted){
@@ -83,16 +85,23 @@ export function resolveTurn(before,id){
     b.seed=(Math.imul(1664525,b.seed)+1013904223)>>>0;
     event.critical=!!factor&&b.seed/4294967296<p.crit;
     event.hit=Math.min(b.boss,Math.round(power*factor*(event.critical?1.65:1)));
+    if(b.rank)adjust(b,id,event);
     b.boss-=event.hit;
     const heal=[2,6,16].includes(skill)?p.magic+9+art.level:id==="renew"?p.hp*.4:id==="clean"?p.hp*.1:
       skill===5?event.hit*.5:b.look.role===9?event.hit*.25:0;
     event.heal=health(b,Math.ceil(heal));
     if(b.boss){
-      const incoming=final?p.hp*2:step===1||step===4?0:Math.max(1,Math.ceil(p.hp*(charged?.42:.13)-p.armor*.25));
+      if(b.rank===4)b.heat=guarding?0:Math.min(4,b.heat+1);
+      const force=b.rank?(charged?.41:.105)+(b.heat||0)*.018+stage(b)*.014:charged?.42:.13;
+      const incoming=final?p.hp*2:step===1||step===4?0:Math.max(1,Math.ceil(p.hp*force-p.armor*.25));
       if(charged)b.scars++;
       if(!final&&id==="counter"&&incoming){
         event.reflected=Math.min(b.boss,Math.round(p.atk*(charged?3:1.5)));
         b.boss-=event.reflected;
+        if(b.rank&&charged){
+          event.heal+=health(b,Math.ceil(p.hp*.12));
+          b.mp=Math.min(p.mp,b.mp+4);
+        }
       }else if(incoming&&!final&&!charged&&!guarding&&p.dodge>0){
         b.seed=(Math.imul(1664525,b.seed)+1013904223)>>>0;
         event.dodged=b.seed/4294967296<p.dodge;
@@ -105,23 +114,33 @@ export function resolveTurn(before,id){
         event.burn=-health(b,-Math.ceil(p.hp*.055));
         if(!b.assisted)b.burn--;
       }
-      if(step===3&&!event.dodged&&!guarding&&!event.reflected&&!b.assisted)b.burn=2;
+      if(b.rank===3&&charged&&!event.reflected)b.chains=stage(b)+1;
+      if(b.rank===1&&charged&&step===5)b.plates=2;
+      if((!b.rank||b.rank===4)&&step===3&&!event.dodged&&!guarding&&!event.reflected&&!b.assisted)b.burn=2;
     }
     b.resolve=Math.min(100,b.resolve+(event.hit?12:0)+(event.hurt?7:0)+(event.blocked||event.reflected?charged?31:13:0));
   }
+  if(b.rank&&stage(before)!==stage(b))event.transition=stage(b);
   if(!b.boss)b.phase="victory";
   return {b,event};
 }
 export function settle(g,a,time){
-  if(!isValthor(a)||a.battle.phase!=="victory"||a.battle.boss!==0||g.divine.active?.request!==a.request||
-    g.divine.victories.some(isValthor))throw Error("Victory already recorded or unavailable.");
+  if(!playable(a)||a.battle.phase!=="victory"||a.battle.boss!==0||g.divine.active?.request!==a.request||
+    g.divine.victories.some(v=>v.stat===0&&v.rank===a.rank))throw Error("Victory already recorded or unavailable.");
   const divine=structuredClone(g.divine),monthly=structuredClone(g.monthly);
+  const {xp,gold,seal}=might[a.rank];
   const victory={...a,status:"sealed",seal,date:time,unassisted:!a.battle.assisted,
-    masteryDate:a.battle.assisted?null:time,entitlement:{id:"might-1",claimed:false},xp:10,gold:5};
+    masteryDate:a.battle.assisted?null:time,entitlement:{id:"might-"+(a.rank+1),claimed:false},xp,gold};
   divine.victories.push(victory);divine.active=null;divine.revision++;
   divine.pending=a.request;
   divine.titles=[...new Set([...(divine.titles||[]),"Divine Initiate",...(!a.battle.assisted?["Unshaken"]:[])])];
+  if(divine.victories.length===3)divine.border="Celestial Bronze";
+  if(divine.victories.length===6)divine.titles.push("Guardianbreaker");
+  if(divine.victories.filter(v=>v.unassisted).length===6)divine.titles.push("Unyielding");
+  if(divine.victories.filter(playable).length===6){
+    divine.titles.push("Worldshaker");divine.volcanic=true;
+  }
   for(const q of monthly.history)if(q.id===a.goal)q.sealed=a.request;
-  const adv={lv:g.lv,x:g.x};gain(adv,10,true);
-  return {...adv,gold:g.gold+5,divine,monthly};
+  const adv={lv:g.lv,x:g.x};gain(adv,xp,true);
+  return {...adv,gold:g.gold+gold,divine,monthly};
 }

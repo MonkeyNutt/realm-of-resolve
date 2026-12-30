@@ -1,6 +1,8 @@
+import {restoreForge} from "./sanctum-art.mjs";
 import {arena} from "./sentinel-art.mjs";
 import {recordTurn} from "./sentinel-record.mjs";
-import {options,intent,seal} from "./sentinel.mjs";
+import {might,stage} from "./might.mjs";
+import {options,intent} from "./sentinel.mjs";
 import {now} from "./sanctuary/time.mjs";
 import {prefs,libraryMusic,sentinelSound} from "./audio.js";
 
@@ -10,12 +12,16 @@ export function trial(el,g,save,still,request,leave,replay=null){
   dlg.setAttribute("aria-label","Valthor \u00b7 Trial of Strength");
   dlg.innerHTML='<div class="field"><canvas></canvas><div class="foe"></div><div class="banner"></div><div class="vitals"></div></div><section aria-live="polite"></section><div class="tools"></div>';
   el.append(dlg);
-  const find=s=>dlg.querySelector(s),paint=arena(find("canvas")),panel=find("section"),tools=find(".tools");
+  const find=s=>dlg.querySelector(s),panel=find("section"),tools=find(".tools");
   const practice=g.divine.practice?.request===request;
   const slot=practice?"practice":"active";
   const receipt=()=>g.divine[slot]?.request===request?g.divine[slot]:g.divine.victories.find(v=>v.request===request);
   if(practice||replay)dlg.dataset.kind=practice?"Free rematch":"Replay";
   let b=replay==="intro"?{...receipt().battle,phase:"intro",assisted:false,scars:0,boss:receipt().battle.max,turn:0}:receipt().battle,shown=b,mode="",event={},timer,frame,started=0,length=0,closed=false,paused=false;
+  const rank=receipt().rank,m=might[rank],{seal}=m,portraitURL="divine/"+m.id+"-portrait.png";
+  const paint=arena(find("canvas"),rank);
+  dlg.setAttribute("aria-label",m.name+" / Trial of Strength");
+  dlg.style.setProperty("--might",m.color);
   let speed=prefs.divineSpeed||1,quiet=still||prefs.still||prefs.low;
   dlg.classList.toggle("quiet",quiet);
   function node(parent,tag,text,cls=""){
@@ -47,7 +53,8 @@ export function trial(el,g,save,still,request,leave,replay=null){
       row.style.setProperty("--fill",100*value/max+"%");row.style.setProperty("--tone",color);
     }
     const top=find(".foe"),low=find(".vitals");top.replaceChildren();low.replaceChildren();
-    bar(top,"Valthor",state.boss,state.max,"#bd4d40");
+    bar(top,m.name,state.boss,state.max,"#bd4d40");
+    for(let j=1;j<m.phases;j++){const tick=node(top.firstChild,"i","");tick.style.left=100*j/m.phases+"%"}
     bar(low,"HP",state.hp,state.p.hp,"#308464");bar(low,"MP",state.mp,state.p.mp,"#3568ac");
     bar(low,"Resolve",state.resolve,100,"#966017");
   }
@@ -64,7 +71,7 @@ export function trial(el,g,save,still,request,leave,replay=null){
   function lines(script,done,kind){
     scene(kind);
     const portrait=node(panel,"img","","face");
-    portrait.src="divine/valthor-portrait.png";portrait.alt="Valthor";
+    portrait.src=portraitURL;portrait.alt=m.name;
     const text=node(panel,"p","");
     let i=0;
     const next=button(panel,"Continue",()=>{if(++i===script.length)done();else speak()});
@@ -75,10 +82,11 @@ export function trial(el,g,save,still,request,leave,replay=null){
     speak();skip(done);
   }
   function intro(){
-    scene("intro",quiet?2400:6400);libraryMusic("sentinel-silence");
-    title("VALTHOR");node(panel,"p","The Gilded Sentinel \u00b7 Guardian of Might\nRank I \u00b7 First Trial of Strength");
-    sentinelSound("entry");
+    scene("intro",quiet?2400:m.intro);libraryMusic("sentinel-silence");
+    title(m.name.toUpperCase());node(panel,"p","The "+m.title+" / "+m.rank+" of Might\nTrial "+(rank+1)+" of Strength");
+    sentinelSound("entry",rank);
     const speak=()=>{
+      if(rank)return lines([m.greeting,"Show me what you carry into this arena."],begin,"speech");
       const q=receipt().accomplishment;
       const script=["Strength begins the moment you refuse to surrender."];
       if(q.stat===0&&q.target===16&&q.unit==="sessions"&&q.kind===1)
@@ -98,7 +106,8 @@ export function trial(el,g,save,still,request,leave,replay=null){
     const choices=options(b);
     const warning=intent(b);
     node(panel,"strong","Your turn "+(b.turn+1)+" \u00b7 "+warning+(b.burn?" \u00b7 Burn "+b.burn:""),"intent");
-    if(!b.turn&&tab==="Main")node(panel,"small","Brace against charged attacks. What you earned cannot be taken away.");
+    if(rank&&!b.assisted)node(panel,"small",["","Stone plates "+b.plates+" / 4",Math.floor(b.turn/3)%2?"Ground stance - physical strikes":"Sky stance - magic strikes",b.chains?"Attack to break chains: "+b.chains:"Chains can bind your skills","Heat "+b.heat+"/4 - Brace to vent","Gravity increases at each fracture"][rank]+" / Phase "+(stage(b)+1)+" of "+m.phases);
+    if(!rank&&!b.turn&&tab==="Main")node(panel,"small","Brace against charged attacks. What you earned cannot be taken away.");
     if(tab==="Divine")node(panel,"small","Spend Resolve to strike, defend, recover or counter a hit.");
     if(b.assisted)cue("Empowered \u00b7 "+(b.empowered+1)+" / 3");
     const grid=node(panel,"div","","moves");
@@ -127,7 +136,7 @@ export function trial(el,g,save,still,request,leave,replay=null){
     scene("player",quiet?460:id==="titan"?3400:options(old).find(o=>o[0]===id)[5]?1350:720);
     title(id==="titan"?"Titan's Awakening":e.label);
     sentinelSound(id==="titan"?"titan":e.hit?"hit":"ward");
-    const detail=[e.hit?(e.critical?"Critical ":"")+"\u2212"+e.hit+" HP":"",e.heal?"+"+e.heal+" HP":"",id==="clean"?"Burn cleared":"",id==="brace"?"+5 MP":"",id==="counter"?"Counter ready":""].filter(Boolean).join(" \u00b7 ");
+    const detail=[e.note,e.hit?(e.critical?"Critical ":"")+"\u2212"+e.hit+" HP":"",e.heal?"+"+e.heal+" HP":"",id==="clean"?"Burn cleared":"",id==="brace"?"+5 MP":"",id==="counter"?"Counter ready":""].filter(Boolean).join(" \u00b7 ");
     node(panel,"p",detail||"Defense raised");
     later(()=>{
       hud({...old,boss:old.boss-e.hit,hp:old.hp+e.heal,mp:b.mp});
@@ -135,20 +144,26 @@ export function trial(el,g,save,still,request,leave,replay=null){
       later(()=>{
         if(!b.boss&&!e.reflected)return victory();
         shown={...old,boss:old.boss-e.hit};
-        scene("enemy",quiet?650:e.attack.startsWith("Heaven")?2150:e.attack==="Charging"?1450:930);
-        title("Valthor \u00b7 "+e.attack);
+        scene("enemy",quiet?650:m.specials.includes(e.attack)?(rank===5?5100:3100):e.attack.startsWith("Heaven")?2150:e.attack==="Charging"?1450:930);
+        title(m.name+" \u00b7 "+e.attack);
         const feedback=e.dodged?"Dodged":e.reflected?"Reflected \u00b7 "+e.reflected+" damage":e.hurt?
           (e.blocked?"Blocked \u00b7 ":"")+"\u2212"+e.hurt+" HP":b.assisted?"Immune":"Brace next turn";
         node(panel,"p",feedback+(e.burn?" \u00b7 Burn \u2212"+e.burn:""));
-        sentinelSound(e.attack==="Charging"?"ward":e.attack.startsWith("Heaven")?"titan":"hit");
+        sentinelSound(e.attack==="Charging"?"ward":m.specials.includes(e.attack)||e.attack.startsWith("Heaven")?"titan":"hit",rank);
         later(()=>{
           hud(b);
           if(!b.boss)return victory();
           if(b.phase==="rise")return rise();
+          if(e.transition)return transform(e.transition);
           commands();
         });
       });
     });
+  }
+  function transform(index){
+    scene("transform",quiet?850:2600);sentinelSound("titan");
+    shown=b;title(m.specials[index]);node(panel,"p",m.name+" / Phase "+(index+1)+" of "+m.phases);
+    later(()=>commands());skip(()=>commands());
   }
   function rise(){
     scene("rise",quiet?1400:3800);libraryMusic("sentinel-silence");hud(b);
@@ -163,22 +178,31 @@ export function trial(el,g,save,still,request,leave,replay=null){
       later(()=>lines(receipt().newMastery?["You stood unshaken beneath the weight of heaven. I will remember it."]:["Your seal endures. The forge is always open to you."],reward,"victory"));
       skip(reward);return;
     }
+    if(rank){later(()=>lines([b.assisted?m.rise:m.win],ceremony,"victory"));skip(ceremony);return}
     later(()=>lines(b.assisted?["You rose when all that remained was the will to continue.","There is no lesser form of victory. Take my seal."]:
       ["Unshaken. Even before the weight of heaven itself.","Take my seal, mortal. You have earned it twice over."],ceremony,"victory"));
     skip(ceremony);
   }
   function ceremony(){
     scene("seal",quiet?1300:3500);sentinelSound("seal");
-    const img=node(panel,"img","","medal");img.src="divine/valthor-portrait.png";img.alt=seal;
-    title(seal);later(reward);skip(reward);
+    const img=node(panel,"img","","medal");img.src=portraitURL;img.alt=seal;
+    const next=rank===5&&!replay?awaken:reward;
+    title(seal);later(next);skip(next);
+  }
+  function awaken(){
+    scene("awakening",quiet?2100:4900);
+    const crest=node(panel,"canvas","","medal");crest.width=crest.height=112;
+    title("The forge awakens");
+    node(panel,"p","Six seals of Might\nWorldshaker / Volcanic aura");
+    sentinelSound("seal");later(reward);skip(reward);
   }
   function reward(){
     scene("reward");
     const v=receipt();
-    const img=node(panel,"img","","medal");img.src="divine/valthor-portrait.png";img.alt=seal;
+    const img=node(panel,"img","","medal");img.src=portraitURL;img.alt=seal;
     if(replay||practice){
       title(replay?seal:v.newMastery?"Mastery earned":"Rematch complete");
-      node(panel,"strong",v.newMastery?"Unshaken":"Valthor, the Gilded Sentinel");
+      node(panel,"strong",v.newMastery?"Unshaken":receipt().guardian);
       if(v.newMastery)sentinelSound("seal");
       node(panel,"p",replay?"Victory replay":"Your original seal remains. No additional XP, gold or equipment.");
       button(panel,"Return to Might",()=>{
@@ -190,9 +214,9 @@ export function trial(el,g,save,still,request,leave,replay=null){
       });
       return;
     }
-    title(seal);node(panel,"p","Valthor \u00b7 Sentinel of Might\n"+v.accomplishment.name);
-    node(panel,"strong","+10 Adventurer XP \u00b7 +5 gold");
-    node(panel,"p","Might 1 / 6 \u00b7 Divine Initiate"+(v.unassisted?"\nMastery \u00b7 Unshaken":"")+"\nDivine Ascension \u00b7 1 sealed entitlement");
+    title(seal);node(panel,"p",m.name+" / "+m.rank+" of Might\n"+v.accomplishment.name);
+    node(panel,"strong","+"+m.xp+" Adventurer XP / +"+m.gold+" gold");
+    node(panel,"p","Might "+(rank+1)+" / 6 - "+(rank===5?"Worldshaker & Volcanic aura":rank===2?"Celestial Bronze":"Divine Initiate")+(v.unassisted?"\nMastery earned":"")+"\nDivine Ascension / 1 sealed entitlement");
     button(panel,"Return to Might",()=>{
       if(g.divine.pending===request){
         try{save({divine:{...g.divine,pending:null,revision:g.divine.revision+1}})}
@@ -229,6 +253,7 @@ export function trial(el,g,save,still,request,leave,replay=null){
     frame=requestAnimationFrame(tick);
     if(time-last<(quiet?90:32))return;
     last=time;
+    if(mode==="awakening")restoreForge(panel.querySelector("canvas"),quiet?2:(time-started)/1000);
     paint(shown,time,mode,length?Math.min(1,(time-started)/length):0,event,quiet);
   }
   frame=requestAnimationFrame(tick);

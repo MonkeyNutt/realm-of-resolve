@@ -1,3 +1,5 @@
+import {loadFigure,paintMight} from "./might-art.mjs";
+import {might} from "./might.mjs";
 import {hero} from "./art.js";
 import {drawPet} from "./sanctuary/display.mjs";
 import {pen} from "./sanctum-art.mjs";
@@ -50,7 +52,9 @@ function foundation(w,h,x,y){
   for(let i=0;i<w*2;i++)r(i*37%w,horizon+i*i*47%(h-horizon),i%5+1,1,"#130e2977");
   return layer;
 }
-export function arena(canvas){
+export function arena(canvas,rank=0){
+  let figure;
+  if(rank)loadFigure(might[rank].id).then(img=>figure=img);
   const c=canvas.getContext("2d"),{r,oval,star,line,glow}=pen(c);
   const knight=new Image();knight.src="divine/valthor.png";
   const player=tile(48),pet=tile(48),body=tile(128),cape=tile(128),shield=tile(128);
@@ -95,6 +99,8 @@ export function arena(canvas){
       star(u,py+3,2,bright);
     }
     if(charging||intro)glow(bx,by-size*.45,size,charging?"#ff4f2388":"#ffb33488");
+    if(rank)paintMight(c,figure,b,w,h,bx,by,size,t,mode,f,event,quiet);
+    else{
     c.save();c.translate(bx,by);c.scale(scale,scale);c.translate(-53,-119);
     if(won)c.globalAlpha=mode==="victory"?1-f*.72:.18;
     if(enemy&&!quiet&&event.attack==="Spear thrust"){
@@ -113,6 +119,7 @@ export function arena(canvas){
     if(intro&&!quiet&&f<.62)for(let i=0;i<38;i++)line(i*13%99,115,i*13%99,100-i*7%74,"#ffb14088",2);
     if(hit&&f>.4&&f<.8)glow(53,64,55,"#ffeb9bc0");
     c.restore();
+    }
     const ascent=rising&&!quiet?Math.min(1,Math.max(0,(f-.12)*1.45)):1;
     if(rising){
       r(0,0,w,h,"#07041af0");
@@ -179,7 +186,7 @@ export function arena(canvas){
       for(let j=0;j<18;j++)star(hx+sin(j*7)*20,hy-(j*11+f*42)%60,2,"#78ffae");
     }
     if(playerTurn&&event.id==="clean"){glow(hx,hy-26,47,"#ffffff");r(hx-2,0,5,hy,"#fffde8")}
-    if(enemy&&event.attack!=="Charging"&&event.attack!=="Immune"){
+    if(!rank&&enemy&&event.attack!=="Charging"&&event.attack!=="Immune"){
       const rain=event.attack.startsWith("Heaven")||event.attack.startsWith("Final");
       for(let i=rain?-3:0;i<=(rain?3:0);i++){
         const m=quiet?1:Math.max(0,Math.min(1,f*1.8-Math.abs(i)*.12));

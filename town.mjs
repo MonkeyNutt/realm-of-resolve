@@ -351,6 +351,21 @@ export function mount(root,state,g,openPage,still,save,fx) {
     }
     const companion=()=>{if(g.sanctuary.equipped){drawPet(pet,g.sanctuary.equipped,ms,{quiet:true});ctx.save();if(room?.sanctum){ctx.shadowColor="#ffdc91";ctx.shadowBlur=5}sprite(pet,follower,22);ctx.restore()}};
     if(follower.y<=p.y)companion();
+    if(g.divine?.aura==="might"){
+      const ember=still?0:ms;
+      ctx.save();ctx.translate(Math.round(p.x*16-cx),Math.round(p.y*16-cy));
+      for(const s of [-1,1]){
+        for(let i=0;i<10;i++){
+          ctx.fillStyle=i%3?"#ff7829":"#ffdf7a";
+          ctx.fillRect(s*(3+i),Math.round(1+Math.sin(i*1.5+s)*1.5),2,1);
+        }
+      }
+      ctx.restore();
+      for(let j=0;j<12;j++){
+        ctx.fillStyle=j%2?"#ffbd51":"#e54b29";
+        ctx.fillRect(Math.round(p.x*16-cx+10*Math.sin(j*7+ember/790)),Math.round(p.y*16-cy-(j*13+ember/82)%25),2,2);
+      }
+    }
     sprite(player,p,26,room?.sanctum?6+(still?0:2*Math.sin(ms/350)):still?0:g.aura?3+Math.sin(time/350):moving?Math.abs(Math.sin(time/85))*2:0);
     if(follower.y>p.y)companion();
     if(!room)sky(ctx,W,H,cx,cy,ms,still?{...climate,sky:"Clear"}:climate,places);

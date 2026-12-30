@@ -32,6 +32,25 @@ import {quote,commit} from "./divine.mjs";
 import {start as trialStart} from "./sentinel.mjs";
 import {journal as trialJournal,recordTurn} from "./sentinel-record.mjs";
 const benchmark=["intervention","rematch"];
+const mightGuests=["valthor","ghoruun","seraphyne","mordrakk","solkaris","azhurak"];
+function seedMight(game,rank){
+  // Isolated, prior-month trials leave today's real guest allowance ready for review.
+  const write=p=>Object.assign(game,p);
+  for(let i=0;i<rank;i++){
+    const time=Date.now()-(rank-i)*36*M.day;
+    const q={...M.templates[0],id:"previous-"+i,completed:time-100,deadline:time,eligible:true};
+    game.monthly.history.push(q);
+    const intent=quote(game,time,0,q.id,"fixture-"+i);
+    commit(game,time,intent,write);
+    game.divine.active=trialJournal({...game.divine.active,battle:trialStart(game,intent.request,i)});
+    for(let j=0;j<60&&game.divine.active;j++){
+      const b=game.divine.active.battle;
+      const id=b.phase!=="turn"?"begin":b.assisted&&b.empowered===2?"titan":"attack";
+      write(recordTurn(game,"active",intent.request,b,id,time+j).patch);
+    }
+    game.divine.pending=null;
+  }
+}
 function prepareTrial(game,scenario){
   // Walk a real trial to the last safe turn in a previous calendar month.
   const time=Date.now()-35*M.day,q=game.monthly.history[0];
@@ -92,7 +111,7 @@ export function seed(game){
  const existing=JSON.parse(localStorage.getItem(slot)||"null");
  if(!duel&&existing&&(!boss||existing.game.run?.fight))return;
  if(archive){
-   if(["sanctum","blessing","favor","valthor","sentinel",...benchmark].includes(archive)){
+   if(["sanctum","blessing","favor",...mightGuests,"sentinel",...benchmark].includes(archive)){
      game.divineCalling={version:1,stage:"open"};
      game=S.upgrade(game);game.sanctuary.owned["0/0"]={count:1,discovered:Date.now()};game.sanctuary.equipped="0/0";
    }
@@ -101,12 +120,13 @@ export function seed(game){
      M.configure(game,0,{...M.templates[0],diff:1},t);
      for(let i=0;i<16;i++)M.record(game,{id:"sample-"+i,activity:"0|strength training",amount:1,kind:1,unit:"sessions"},Date.now()-20000+i);
    }
-   if(["blessing","favor","valthor","sentinel",...benchmark].includes(archive)){
+   if(["blessing","favor",...mightGuests,"sentinel",...benchmark].includes(archive)){
      game.sanctumVisit={version:1,discovered:true,crossed:true};
      for(let i=0;i<14;i++){
        const t=M.templates[i],completed=Date.now()-M.day*(2+i*16);
        M.state(game).history.push({...t,id:"preview-"+i,original:{...t},diff:i%4,completed,deadline:completed+M.day,eligible:true});
      }
+     if(mightGuests.includes(archive))seedMight(game,mightGuests.indexOf(archive));
      if(benchmark.includes(archive))prepareTrial(game,archive);
      if(archive==="favor")game.monthly.usedPeriod=M.blessing(game,Date.now()).period;
    }
@@ -224,7 +244,7 @@ export async function enter(){
    document.querySelector('[data-a="go town"]').click();
    await new Promise(resolve=>setTimeout(resolve,90));
    document.querySelector("#archiveDoor").click();
-   if(archive==="valthor"||archive==="sentinel"||benchmark.includes(archive)){
+   if(mightGuests.includes(archive)||archive==="sentinel"||benchmark.includes(archive)){
      const waitFor=async selector=>{
        for(let i=0;i<240;i++){
          const el=document.querySelector(selector);if(el)return el;
