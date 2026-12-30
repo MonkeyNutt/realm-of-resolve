@@ -1,5 +1,17 @@
 # Keep development guests, test harnesses and backend drafts out of Pages.
 exclude:
+  - "*.sql"
+  - guardian-edge.ts
+  - guardian-browser.mjs
+  - guardian-gateway.mjs
+  - guardian-service.mjs
+  - supabase-local.mjs
+  - SUPABASE-LOCAL.md
+  - DIVINE-REVIEW.md
+  - trials.html
+  - handoff.html
+  - guardian-lab.mjs
+  - guardian-postgres-check.mjs
   - guardian-review
   - preview.mjs
   - quest-preview.mjs
