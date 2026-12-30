@@ -160,8 +160,9 @@ export function roam(root,g,{save,render,toast,still,fx,lesson}){
    stop();pack.hidden=false;
    pack.innerHTML=lesson?lesson.pack():`${Guild.tracker(g,true)}<h3>Field pack · ${W.count(r.cargo)} materials</h3>
     <p>${r.items.length} gear · ${r.xp} XP · ${r.gold} gold</p>
-    ${btn("drink","Heal 30 · "+g.potions,!g.potions||r.hp>=R.derived(g).hp)}
-    ${r.finds.map(e=>btn("protect "+e.uid,R.rarity[e.tier]+(r.safeEgg===e.uid?" · Protected":" · Protect"))).join("")}
+    ${btn("drink","Heal 30 · "+(r.pack||g).potions,!(r.pack||g).potions||r.hp>=R.derived(g).hp)}
+    ${r.pack?btn("fieldEther","Restore MP · "+r.pack.ether,!r.pack.ether||r.mp>=R.derived(g).mp)+'<small>Sealed until exit: '+r.bottles.potions+' potions, '+r.bottles.ether+' ethers · '+r.finds.length+' eggs at risk</small>':""}
+    ${r.pack?'':r.finds.map(e=>btn("protect "+e.uid,R.rarity[e.tier]+(r.safeEgg===e.uid?" · Protected":" · Protect"))).join("")}
     <small>Tap a visible tile or use arrows / WASD. Sneak to pass patrols. Touch foes to fight. Red spikes strike on the next step. Search sparkling walls. Light I before II.</small>
     <button id="close3">Continue</button>${btn("retreat","Retreat")}`;
    lesson?.inspect(pack);
@@ -231,7 +232,7 @@ export function battle(g,menu,lesson){
    const [name,cost,element]=X.arts[id];
    return btn("act "+id,name+" · "+(r.cool[id]?r.cool[id]+" turns":cost+" MP")+"<br><small>"+X.elements[element]+"</small>",!!r.cool[id]||r.mp<cost);
  }).join("")+(g.total>=ult[2]?btn("act -9",ult[0]+" · "+r.charge+"%",r.charge<100):"");
- else if(menu==="items")choices=btn("act -3","Potion · "+g.potions,!g.potions)+btn("act -4","Ether · "+g.ether,!g.ether);
+ else if(menu==="items")choices=btn("act -3","Potion · "+(r.pack||g).potions,!(r.pack||g).potions)+btn("act -4","Ether · "+(r.pack||g).ether,!(r.pack||g).ether);
  else choices=btn("cast fight","Fight")+btn("cast skills","Skills")+btn("cast items","Bag")+btn("act -2","Run",!X.canFlee(r));
  const targets=group.length>1?group.map(a=>btn("target "+a.pos,X.names[a.species]+" · "+a.hp,a===e)).join(""):
    e.pillars?btn("part 0","Lord",!r.part)+btn("part 1","Pillars · "+e.pillars,!!r.part):
@@ -325,7 +326,7 @@ export function bestiary(g){
    return '<details><summary>'+name+' · '+entries.filter((_,i)=>j.book[world*12+i]).length+'/12</summary>'+entries.map((label,n)=>{
      const id=world*12+n,rec=j.book[id];
      if(!rec)return "<p>Undiscovered</p>";
-     const [lore,stats,weak,loot,master]=X.threshold(id),e=X.enemy({world,floor:n===11?5:1},n,0,n===9);
+     const [lore,stats,weak,loot,master]=X.threshold(id),e=X.enemy({world,pack:{},pressure:0,floor:n===11?5:1},n,0,n===9);
      const wins=rec.wins;
      return '<div class="benchCard"><canvas data-type="codex" data-id="'+id+'" width="88" height="80"></canvas><b>'+label+' · '+wins+' wins</b>'+
        (wins>=lore?'<small>'+ (n===11?X.lines[world]:["Roams the outer halls.","Guards the paths between chambers.","Hunts along narrow passages."][n%3])+'</small>':"")+

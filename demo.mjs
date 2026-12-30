@@ -77,7 +77,8 @@ const monthly=new URLSearchParams(location.search).get("monthly");
 const weekly=new URLSearchParams(location.search).get("weekly")==="1";
 const dailyMode=new URLSearchParams(location.search).get("daily");
 const daily=dailyMode==="1"||dailyMode==="draw";
-const slot=globalThis.demoSlot=archive?"preview.library."+archive:activity?"preview.activity."+activity:monthly?"preview.monthly."+monthly:weekly?"preview.weekly":dailyMode==="draw"?"preview.sample":daily?"preview.daily":guideMode?"awakening.guide."+guideMode:restoration?"awakening.restore."+restoration:light?"awakening.light."+light:steps?"awakening.steps":awakening?"awakening.preview":styling==="new"?"look.new":styling==="edit"?"look.edit":valley?"river.guest":duel?"duel."+duel:demo?"chapter."+story:guild?"guild."+guest:globalThis.localHouse?"house."+localHouse.id:boss?"phase3.boss."+boss[1]:"realm.guest";
+const rebalance=new URLSearchParams(location.search).get("rebalance");
+const slot=globalThis.demoSlot=rebalance?"rebalance."+rebalance:archive?"preview.library."+archive:activity?"preview.activity."+activity:monthly?"preview.monthly."+monthly:weekly?"preview.weekly":dailyMode==="draw"?"preview.sample":daily?"preview.daily":guideMode?"awakening.guide."+guideMode:restoration?"awakening.restore."+restoration:light?"awakening.light."+light:steps?"awakening.steps":awakening?"awakening.preview":styling==="new"?"look.new":styling==="edit"?"look.edit":valley?"river.guest":duel?"duel."+duel:demo?"chapter."+story:guild?"guild."+guest:globalThis.localHouse?"house."+localHouse.id:boss?"phase3.boss."+boss[1]:"realm.guest";
 export function seed(game){
  if(awakening||styling==="new")return;
  // Disposable sample of today's pool. Never change the persistent preview hero.
@@ -112,6 +113,21 @@ export function seed(game){
  }
  if(styling==="edit")delete game.expression;
  const existing=JSON.parse(localStorage.getItem(slot)||"null");
+ if(rebalance&&!existing){
+   game=S.upgrade(game);
+   game.energy=100;game.won=6;game.potions=10;game.ether=6;
+   game.potionPlan={potions:3,ether:1};
+   game.stats.forEach(s=>s.lv=4);
+   game.worn[5]=item("Briar blade",5,1,0);
+   game.worn[1]=item("Briar tunic",1,1,0);
+   X.journal(game).book[0]={wins:2,tests:[]};
+   if(rebalance==="danger"){
+     D.start(game,0,73,X.floor,X.width);
+     const r=game.run;
+     r.hp=1;r.gold=45;r.bottles.potions=1;
+     X.encounter(game,r.foes[0]);
+   }
+ }
  if(!duel&&existing&&(!boss||existing.game.run?.fight))return;
  if(archive){
    if(["sanctum","blessing","favor",...trialGuests,"sentinel",...benchmark].includes(archive)){
@@ -242,6 +258,11 @@ export function seed(game){
  localStorage.setItem(slot,JSON.stringify({game,rev:1}));
 }
 export async function enter(){
+ if(rebalance){
+   const button=document.createElement("button");
+   button.dataset.a=new URLSearchParams(location.search).get("place")==="house"?"go residence":"go dungeons";
+   document.querySelector("#app").append(button);button.click();return;
+ }
  if(archive==="calling"&&!JSON.parse(localStorage.getItem(slot))?.game.divineCalling)return;
  if(archive){
    document.querySelector('[data-a="go town"]').click();
@@ -300,6 +321,10 @@ export async function enter(){
    await new Promise(resolve=>setTimeout(resolve,50));
    const resume=document.querySelector('[data-a="resume"]');
    if(resume)resume.click();
-   else if(!boss)document.querySelector('[data-a="start 0"]').click();
+   else if(!boss){
+     document.querySelector('[data-a="start 0"]').click();
+     await new Promise(resolve=>setTimeout(resolve,50));
+     document.querySelector('[data-a="depart 0"]').click();
+   }
  }
 }

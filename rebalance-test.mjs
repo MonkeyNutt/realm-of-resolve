@@ -1,0 +1,48 @@
+import assert from "node:assert/strict";
+import {fresh} from "./rules.js";
+import * as X from "./expedition.mjs";
+import * as D from "./dungeon.js";
+import {upgrade} from "./sanctuary/model.mjs";
+import {adjust,remaining} from "./provisions.mjs";
+import {replica} from "./supabase-local.mjs";
+import {randomBytes} from "node:crypto";
+
+const enter=(g,w=0)=>D.start(g,w,73,X.floor,X.width);
+const g=upgrade(fresh());
+Object.assign(g,{name:"Rowan",won:1,energy:100,potions:10,ether:10});
+assert(adjust(g,0)&&adjust(g,3));assert(!adjust(g,3));
+const before=structuredClone(g);
+assert(enter(g));const r=g.run;
+assert.deepEqual(r.pack,{potions:4,ether:1});assert(!adjust(g,0));
+r.bottles.ether=3;r.bottles.potions=2;
+X.encounter(g,r.foes[0]);
+assert(!D.finish(g,"retreat").includes("Retreated"));
+const turn={};
+X.act(g,-4,turn);assert(turn.replies.length);assert(!X.act(g,-4));
+assert.equal(g.ether,9);assert.equal(r.bottles.ether,3);
+Object.assign(r,{gold:40,xp:12,herbs:4,cargo:{0:3},items:[D.gear(r)],finds:[{uid:100,tier:0,id:0}]});
+const escaped=structuredClone(g);escaped.run.fight=null;escaped.run.floor=5;escaped.won=0;
+D.finish(escaped,"retreat");
+assert.equal(escaped.gold,before.gold+40);assert.equal(escaped.x,before.x+12);
+assert.equal(escaped.depth,before.depth);assert.equal(escaped.won,0);
+assert.equal(escaped.sanctuary.vault.length,1);assert.equal(escaped.potions,12);assert.equal(escaped.ether,12);
+assert.equal(escaped.workshop.stock[0],3);assert(!D.finish(escaped,"retreat"));
+const {db,request}=await replica();
+try{
+ const token=randomBytes(32).toString("hex");
+ const call=(action,payload)=>request({action,token,payload});
+ const {owner}=await call("register",{});
+ const res=await call("save",{owner,rev:0,game:g});assert.equal(res.rev,1);
+ const other=(await call("login",{})).game;
+ assert.deepEqual(other.run.pack,r.pack);assert.deepEqual(other.run.bottles,r.bottles);
+ D.finish(other,"death");
+ for(const k of ["gold","gear","herbs","x","potions"])assert.deepEqual(other[k],before[k]);
+ assert.equal(other.ether,9);assert.equal(other.sanctuary.vault.length,0);
+ assert.equal((await call("save",{owner,rev:1,game:other})).rev,2);
+ const reload=(await call("login",{})).game;
+ assert(remaining(reload,0)>1790&&remaining(reload,0)<=1800);
+ assert(!enter(reload));assert.equal(reload.energy,90);
+ assert(enter(structuredClone(reload),1));
+ reload.dungeonRest[0]=Date.now()-1;assert(enter(reload));
+ console.log("PASS cabinet, turn cost, sealed finds, exit settlement, death, local PostgreSQL handoff, per-dungeon lock and expiry");
+}finally{await db.close()}

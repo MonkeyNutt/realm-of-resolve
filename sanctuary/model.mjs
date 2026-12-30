@@ -70,7 +70,7 @@ export function defeat(s, run, foe, rng, now) {
 }
 function secure(run, item) {
   (run.finds ??= []).push(item);
-  run.safeEgg ??= item.uid;
+  if(!run.pack)run.safeEgg ??= item.uid;
   return item.tier;
 }
 export function protect(run, uid) {

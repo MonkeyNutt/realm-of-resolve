@@ -6,6 +6,7 @@ import * as R from "./rules.js";
 import * as W from "./workshop.mjs";
 function hero(world=0,seed=1){
  const g=S.upgrade(R.fresh());g.won=6;g.total=750;g.potions=12;
+ g.lv=1+world*5; // Enter at the suggested level for this dungeon.
  g.stats.forEach(s=>s.lv=3+world*2);
  assert(D.start(g,world,seed,X.floor,X.width));
  assert.equal(g.energy,10);
@@ -40,7 +41,7 @@ function play(g){
      if(e.pillars)r.part=1;
      if(e.heads.some(Boolean))r.part=e.heads.indexOf(true);
      const record=g.sanctuary.misses;
-     const action=r.hp<20&&g.potions?-3:e.shield?-5:move==="Hammer fall"?-6:move==="Twin blades"?-7:
+     const action=r.hp<20&&r.pack.potions?-3:e.shield?-5:move==="Hammer fall"?-6:move==="Twin blades"?-7:
        r.charge===100?-9:r.mp>=3?0:-1;
      assert(X.act(g,action));
      if(!boss)assert.equal(g.sanctuary.misses,record);
@@ -51,8 +52,8 @@ function play(g){
      if(r.floor<5)D.descend(g,X.floor,X.width);
      else{
        assert(r.bossRolled);
-       assert(X.journal(g).heads.includes(r.world));
-       assert(D.finish(g,"bank"));assert(!D.finish(g,"bank"));return true;
+       assert(r.head);
+       assert(D.finish(g,"bank"));assert(X.journal(g).heads.includes(r.world));assert(!D.finish(g,"bank"));return true;
      }
      continue;
    }

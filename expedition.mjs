@@ -78,8 +78,10 @@ export const resist=e=>1+(weakness(e)+3)%8;
 export const rank=e=>e.kind===2?"Boss":e.mini?"Miniboss":e.species%12===10?"Exceptional":e.species%12>=8?"Elite":e.species%12>=5?"Uncommon":"Common";
 export function enemy(r,n,pos,mini=false){
  const boss=n===11,lv=r.world*5+r.floor;
- const max=Math.ceil((13+lv*2.5)*(boss?3.6:mini?2.1:n>=8?1.4:1));
- return {wandering:mini&&r.floor!==3,species:r.world*12+n,kind:boss?2:n%2,mini,lv,max,hp:max,pos,home:pos,turn:0,phase:1,
+ const strong=mini||n>=5;
+ const base=Math.ceil((13+lv*2.5)*(boss?3.6:mini?2.1:n>=8?1.4:1));
+ const max=r.pack?Math.ceil(base*(boss?1.25:strong?1.15:1.10)*(1+r.pressure)):base;
+ return {force:r.pack?(boss?1.20:strong?1.15:1.10)*(1+r.pressure):1,wandering:mini&&r.floor!==3,species:r.world*12+n,kind:boss?2:n%2,mini,lv,max,hp:max,pos,home:pos,turn:0,phase:1,
    shield:boss&&r.world===0,pillars:boss&&r.world===1?2:0,heads:boss&&r.world===2?[true,true,true]:[]};
 }
 export function reveal(r){
@@ -163,7 +165,17 @@ export function step(g,d){
  let msg=W.gather(r,distance);
  if(t==="$"||t==="?"){
    const hidden=t==="?";
-   r.gold+=6;r.herbs++;
+   r.gold+=6;
+   if(!r.pack)r.herbs++;
+   else{
+     // Use a separate roll so the existing gear and egg sequence is unchanged.
+     const roll=((Math.imul(next+1,2654435761)^r.seed)>>>0)/4294967296;
+     if(roll<.20){r.herbs++;msg+=" Herb ·"}
+     else if(roll<.32){
+       const key=roll<.28?"potions":"ether";
+       r.bottles[key]++;msg+=key==="ether"?" Sealed ether ·":" Sealed potion ·";
+     }
+   }
    msg+=" "+W.cargo(r,hidden?2:pick(r,2))+" · 6 gold";
    if(D.rand(r)<(hidden ? .15 : .09)){
      const it=D.gear(r,R.derived(g).luck);r.items.push(it);msg+=" · "+it.name;
@@ -227,18 +239,19 @@ function reward(g,e){
  if(e.species%12>=8)tally(r,"investigate");
  let msg=names[id]+" defeated · "+W.cargo(r,boss?2:pick(r,2));
  const honor=(title,slot)=>{
-   if(j.titles.includes(title))return;
-   j.titles.push(title);
-   g.gear.push({...W.item(title,slot,3,r.world),unique:true});
+   if(j.titles.includes(title)||r.honors?.includes(title))return;
+   (r.pack?(r.honors??=[]):j.titles).push(title);
+   (r.pack?r.items:g.gear).push({...W.item(title,slot,3,r.world),unique:true});
    msg+=" · "+title;
  };
- if(record.wins===threshold(id)[4])honor(names[id]+" Master",7);
+ if(record.wins>=threshold(id)[4])honor(names[id]+" Master",7);
  if(id%12===10)honor(names[id]+" Seeker",10);
  if(boss){
    recordTrophy(g,r,e,record.wins);
    if(!j.heads.includes(r.world)){
-     j.heads.push(r.world);
-     j.titles.push(names[id]+" Slayer");
+     if(r.pack)r.head=true;
+     else j.heads.push(r.world);
+     (r.pack?(r.honors??=[]):j.titles).push(names[id]+" Slayer");
      msg+=" · Trophy earned · "+W.cargo(r,1,3);
    }
    if(D.rand(r)<.05){
@@ -258,10 +271,10 @@ function reward(g,e){
 export function act(g,id,turn,lesson){
  const r=g.run,e=D.enemy(r);
  if(!e)return;
- const p=R.derived(g),j=journal(g),ult=ultimates[j.ultimate];
+ const bag=r.pack||g,p=R.derived(g),j=journal(g),ult=ultimates[j.ultimate];
  const a=arts[id],targets=group(r);
  if(id>=0&&(!a||!g.moves.includes(id)||r.mp<a[1]||r.cool[id]))return;
- if(id===-2&&!canFlee(r)||id===-3&&!g.potions||id===-4&&!g.ether||id===-9&&(g.total<ult[2]||r.charge<100))return;
+ if(id===-2&&!canFlee(r)||id===-3&&!bag.potions||id===-4&&!bag.ether||id===-9&&(g.total<ult[2]||r.charge<100))return;
  if(id<0&&![-1,-2,-3,-4,-5,-6,-7,-9].includes(id))return;
  if(turn)Object.assign(turn,{id,hits:[],replies:[],hp:r.hp,mp:r.mp,max:p.hp,mana:p.mp});
  r.intro=false;
@@ -275,8 +288,8 @@ export function act(g,id,turn,lesson){
  const element=id===-9?ult[1]:a?.[2]||0;
  let hit=0,hurt=0,heal=0,phase=false,weak=false,messages=[];
  if(id===-2)messages.push("Escape failed · odds improved");
- if(id===-3){g.potions--;heal=30}
- if(id===-4){g.ether--;r.mp=p.mp}
+ if(id===-3){bag.potions--;heal=30}
+ if(id===-4){bag.ether--;r.mp=p.mp}
  if(defend)r.mp=Math.min(p.mp,r.mp+5);
  if([2,6,16].includes(id))heal=p.magic+9+mastery(g,id);
  if(id===-9)r.charge=0;
@@ -319,7 +332,7 @@ export function act(g,id,turn,lesson){
    if(foe.heads.length&&foe.turn%2===1)foe.hp=Math.min(foe.max,foe.hp+foe.heads.filter(Boolean).length*2);
    const blocked=defend ? .18 :counter?(move==="Twin blades"?0:.65):id===-5?1.28:1;
    const dodge=!lesson&&D.rand(r)<p.dodge;
-   const damage=dodge?0:Math.ceil(Math.max(1,(4+foe.lv*.7)*multiplier-p.armor*.6)*blocked);
+   const damage=dodge?0:Math.ceil(Math.max(1,(4+foe.lv*.7)*(foe.force||1)*multiplier-p.armor*.6)*blocked);
    hurt+=damage;
    turn?.replies.push({pos:foe.pos,move,damage,dodge,block:!dodge&&blocked<1,regen:foe.hp-before,hp:Math.max(0,r.hp-hurt)});
    foe.turn++;

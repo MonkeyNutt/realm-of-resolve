@@ -1,3 +1,4 @@
+import * as Provisions from "./provisions.mjs";
 import * as Legacy from "./heirlooms.mjs";
 import * as Guide from "./guide-data.mjs";
 import {spirit as spiritTip} from "./elowen.mjs";
@@ -92,6 +93,7 @@ const titles = {
   library: "Quest library",
   edit: "Edit activity",
   board: "Quest Board",
+  prepare: "Prepare expedition",
   dungeons: "Dungeons",
   town: "Ever-Eve",
   character: "Character",
@@ -400,11 +402,33 @@ function editor() {
 <div class="row">${list([..."SMTWTFS"], (d, i) => `<label>${d}<input type="checkbox" id="day${i}" ${q.days.includes(i) ? "checked" : ""}></label>`)}</div>
 ${btn("write", "Save activity", "action")}`;
 }
-function dungeons() {
-  let r = g.run;
-  return `<p>${icon(1)} ${g.energy}/100 · 10 energy per new run</p><small>Take the stairs to clear a floor and extract or continue. Retreat loses all run rewards. Death also costs 10% of starting gold. Pausing is free.</small>
-${r ? card(`<b>${D.worlds[r.world][0]} · Floor ${r.floor}</b><p>${r.hp} HP · ${r.gold} gold · ${r.items.length} gear · ${r.xp} XP at risk</p>${row(btn("resume", "Resume run", "primary") + btn("retreat", "Retreat", "warn"))}`) : ""}
-${list(D.worlds, ([name, , , , boss, col], i) => btn("start " + i, `<div class="line">${sprite("codex", i * 12 + 11, "tiny")}<div class="grow"><span style="color:${col}">${name}</span><br><small>${boss} · 5 floors</small></div>${i > g.won ? "Locked" : i < g.won ? "Replay" : "Enter"}</div>`, "", !!r || i > g.won || g.energy < 10))}`;
+let destination=0;
+function mist(i){
+  const seconds=Provisions.remaining(g,i);
+  return seconds?'<span class="mist" data-rest="'+i+'">'+Math.floor(seconds/60)+'m '+String(seconds%60).padStart(2,"0")+'s</span>':"";
+}
+function dungeons(){
+  const r=g.run;
+  return `<p>${icon(1)} ${g.energy}/100 · 10 energy per new run</p>
+  <small>Extract at the stairs to clear a floor. Retreat between battles to keep your haul. Defeat costs this run’s loot and closes that dungeon for 30 minutes.</small>
+  ${r?card(`<b>${D.worlds[r.world][0]} · Floor ${r.floor}</b><p>${r.hp} HP · ${r.gold} gold · ${r.items.length} gear · ${r.xp} XP at risk</p>${row(btn("resume","Resume run","primary")+btn("retreat","Retreat","warn",!!(r.pack&&r.fight)))}`):""}
+  ${list(D.worlds,([name,,,,boss,col],i)=>btn("start "+i,`<div class="line">${sprite("codex",i*12+11,"tiny")}<div class="grow"><span style="color:${col}">${name}</span><br><small>${boss} · 5 floors</small></div>${i>g.won?"Locked":mist(i)||"Prepare"}</div>`,"",!!r||i>g.won))}`;
+}
+function prepareDungeon(){
+  const i=destination,[name,,,,boss,col]=D.worlds[i],p=R.derived(g),j=X.journal(g);
+  const known=X.names.slice(i*12,i*12+11).filter((_,k)=>j.book[i*12+k]);
+  const bosses=D.worlds.filter((_,k)=>j.book[k*12+11]?.wins||k<g.won).map(w=>w[4]);
+  const timer=mist(i),base=1+i*5;
+  const gear=R.slots.flatMap((slot,k)=>g.worn[k]?[esc(slot)+" · "+esc(g.worn[k].name)]:[]);
+  return `<div class="briefing" style="--realm:${col}">
+    ${sprite("codex",i*12+11,"tiny")}<div><b>${name}</b><small>5 floors · ${boss}</small>
+    <small>Suggested level ${base}–${base+4} · You’re Lv ${g.lv}</small></div></div>
+    ${timer?card("<b>The Pale Hunger lingers</b><br>Reopens in "+timer,"warn"):""}
+    <div class="line"><b>${p.hp} HP · ${p.mp} MP</b><small>${p.atk} ATK · ${p.armor} DEF</small></div>
+    ${card(Provisions.cabinet(g,(n,label,off,kind)=>btn("pack "+n,label,"supplyBtn",off).replace("<button",'<button aria-label="'+(n%2?"Add ":"Remove ")+kind+'"')))}
+    ${btn("depart "+i,timer?"Entrance sealed":g.energy<10?"Need 10 energy":"Enter dungeon · 10 energy","action",!!timer||g.energy<10||!!g.run)}
+    <small>${g.energy} energy available · Defeat forfeits all new loot, including eggs. Your stored gold is safe.</small>
+    ${card("<b>Equipment</b><p>"+(gear.join("<br>")||"No gear equipped")+"</p><b>Known enemies</b><p>"+(known.join(" · ")||"None encountered")+"</p><b>Defeated bosses</b><p>"+(bosses.join(" · ")||"None defeated")+"</p>")}`;
 }
 function explore() {
   let r = g.run,
@@ -740,6 +764,7 @@ function view() {
           `<div class="line">${sprite("monster", i, "tiny " + (n ? "" : "locked"))}${n ? D.worlds[Math.floor(i / 3)][2 + (i % 3)] + " × " + n : "Undiscovered"}</div>`,
         ),
       );
+    case "prepare":return prepareDungeon();
     case "dungeons":
       return dungeons();
     case "map":
@@ -1176,6 +1201,14 @@ async function handle(action) {
       return;
     }
     case "start":
+      if(g.run||!D.worlds[n]||n>g.won)return;
+      destination=n;
+      return go("prepare");
+    case "pack":
+      if(screen==="prepare"&&Provisions.adjust(g,n)){save();render(true)}
+      return;
+    case "depart":
+      if(screen!=="prepare"||destination!==n)return;
       if (!D.start(g,n,undefined,X.floor,X.width)) return;
       Guide.discover(g,"dungeon");
       fx("portal");
@@ -1188,7 +1221,7 @@ async function handle(action) {
     case "retreat":
       confirmBox(
         "Retreat?",
-        "Leave unprotected loot and XP behind. Your protected egg and starting gold are safe.",
+        g.run.pack?"Keep your loot and earned XP, including eggs and sealed bottles. You won’t clear this floor or receive the extraction bonus.":"Leave unprotected loot and XP behind. Your protected egg and starting gold are safe.",
         () => {
           toast(D.finish(g, "retreat"));
           save();
@@ -1202,9 +1235,12 @@ async function handle(action) {
       fx(msg === "Battle" ? "portal" : msg ? "chest" : "step");
       break;
     }
+    case "fieldEther":
+      if(g.run?.pack?.ether&&!g.run.fight&&g.run.mp<R.derived(g).mp){g.run.pack.ether--;g.run.mp=R.derived(g).mp}
+      break;
     case "drink":
-      if (g.potions) {
-        g.potions--;
+      if (!g.run.fight&&(g.run.pack||g).potions&&g.run.hp<R.derived(g).hp) {
+        (g.run.pack||g).potions--;
         g.run.hp = Math.min(R.derived(g).hp, g.run.hp + 30);
       }
       break;
@@ -1526,6 +1562,13 @@ setInterval(() => {
   }
 }, 10000);
 setInterval(()=>{
+  if(!question&&["dungeons","prepare"].includes(screen)){
+    for(const el of app.querySelectorAll("[data-rest]")){
+      const seconds=Provisions.remaining(g,+el.dataset.rest);
+      if(!seconds){render(true);break}
+      el.textContent=Math.floor(seconds/60)+"m "+String(seconds%60).padStart(2,"0")+"s";
+    }
+  }
   const label=$("#questSync");
   if(label&&label.textContent!=="Save · "+S.status)label.textContent="Save · "+S.status;
   guideTick();

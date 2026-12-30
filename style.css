@@ -1300,3 +1300,16 @@ button:focus-visible {outline:3px solid #ffe396;outline-offset:-4px}
 .publicSeals.sky1,.publicSeals.sky2{background:radial-gradient(1px 1px at 7px 5px,#ffd,transparent) 0 0/23px 17px,radial-gradient(2px 2px at 11px 12px,#fdc,transparent) 0 0/47px 30px,linear-gradient(120deg,#181543,#51245f,#192760);text-shadow:1px 2px #0d0a25}
 @media(prefers-reduced-motion:no-preference){.publicSeals.sky2{animation:skyDrift 12s linear infinite}}
 @keyframes skyDrift{to{background-position:23px 17px,47px 30px,0 0}}
+
+/* Expedition briefing and shared house cabinet */
+.briefing,.supplyLine,.provisions>.line{display:flex;align-items:center;gap:10px}
+.briefing{background:linear-gradient(105deg,#192337,#121627);padding:12px;border:1px solid var(--realm);border-radius:9px}
+.briefing b{color:var(--realm)}
+.briefing small,.supplyLine small{display:block;margin-top:3px}
+.briefing canvas{width:64px;height:auto;image-rendering:pixelated}
+.provisions>.line{justify-content:space-between;color:#ffe3a0}
+.supplyLine{padding:7px 0;border-top:1px solid #ffffff20;margin-top:6px;gap:6px}
+.supplyLine>div{flex:1}
+.supplyLine strong{min-width:1.2em;text-align:center;color:#ffe3a0}
+.supplyLine button,#estate .supplyLine button{width:42px;min-height:44px;padding:0;font-size:22px}
+.mist{color:#dcc8ff;text-shadow:0 0 9px #b6a6ff;white-space:nowrap}

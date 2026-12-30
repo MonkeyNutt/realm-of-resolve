@@ -27,7 +27,7 @@ export function sites(r,open){
  let seed=r.seed;
  const pick=n=>Math.floor(((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)*n);
  r.nodes={};
- const limit=1+pick(2);
+ const limit=r.pack?Number(pick(100)<65):1+pick(2);
  for(let i=0;i<limit&&open.length;i++)
    r.nodes[open.splice(pick(open.length),1)[0]]=pick(100)<8?2:pick(2);
 }
@@ -35,7 +35,7 @@ export function gather(r,dist){
  const found=[];
  for(const [pos,type] of Object.entries(r.nodes||{})){
    if(dist(Number(pos),r.pos)>1)continue;
-   found.push(cargo(r,type,type===2?1:2));
+   found.push(cargo(r,type,r.pack||type===2?1:2));
    delete r.nodes[pos];
  }
  return found.join(" · ");
@@ -50,11 +50,11 @@ function recycle(g,it){
  const s=state(g);
  add(s.stock,(it.world??0)*3+(it.tier>=3?2:it.slot%2));
 }
-export function bank(g,r){
+export function bank(g,r,cleared=true){
  const s=state(g);
  for(const [id,n] of Object.entries(r.cargo||{}))add(s.stock,id,n);
  for(let w=0;w<6;w++)if(s.stock[w*3+2]&&!s.plans.includes(w))s.plans.push(w);
- if(s.accepted&&r.world===0)s.returned=true;
+ if(cleared&&s.accepted&&r.world===0)s.returned=true;
  for(const it of r.items){
    const duplicate=[...g.gear,...Object.values(g.worn)].some(a=>a.name===it.name&&a.tier===it.tier&&a.slot===it.slot);
    if(!duplicate||protectedItem(g,it)||s.rule==="keep")g.gear.push(it);

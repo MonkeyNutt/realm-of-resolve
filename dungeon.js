@@ -1,3 +1,4 @@
+import {depart,unpack,remaining} from "./provisions.mjs";
 import {extraction} from "./guild-life.mjs";
 import * as Wk from "./workshop.mjs";
 import * as Sanctuary from "./sanctuary/model.mjs";
@@ -135,7 +136,7 @@ export function floor(r) {
   reveal(r);
 }
 export function start(g, world, seed = Math.random() * 4294967296, layout = floor, width = W) {
-  if (g.run || world > Math.min(5, g.won) || world < 0 || g.energy < 10)
+  if (!Number.isInteger(world) || remaining(g,world) || g.run || world > Math.min(5, g.won) || world < 0 || g.energy < 10)
     return false;
   let p = derived(layout===floor?g:{...g,role:0});
   g.energy -= 10;
@@ -156,6 +157,7 @@ export function start(g, world, seed = Math.random() * 4294967296, layout = floo
     turn: 0,
   };
   g.sanctuary ??= Sanctuary.upgrade(g).sanctuary;
+  if(layout!==floor)depart(g,g.run);
   layout(g.run);
   Sanctuary.placeWall(g.sanctuary,g.run,width,()=>rand(g.run));
   return true;
@@ -183,10 +185,22 @@ export function finish(g, result) {
   let r = g.run;
   if (!r) return "";
   if (result === "bank" && !ready(r)) return "";
+  const retreat=result==="retreat"&&!!r.pack;
+  if(r.pack){
+    if(retreat&&r.fight)return "Escape combat before retreating.";
+    if(!["death","retreat","bank"].includes(result))return "";
+    unpack(g,r,result==="death");
+    if(result==="death"){
+      g.run=null;
+      return "Defeated · Expedition loot lost · Return in 30 min";
+    }
+    if(r.head&&!g.expeditions.heads.includes(r.world))g.expeditions.heads.push(r.world);
+    for(const title of r.honors||[])g.expeditions.titles.push(title);
+  }
   const hadProtected = !!r.safeEgg;
-  if (g.sanctuary) Sanctuary.settle(g.sanctuary,r,result);
+  if (g.sanctuary) Sanctuary.settle(g.sanctuary,r,retreat?'bank':result);
   g.run = null;
-  if (result !== "bank") {
+  if (!retreat && result !== "bank") {
     let loss =
       result === "death" ? Math.min(g.gold, Math.floor(r.base * 0.1)) : 0;
     g.gold -= loss;
@@ -196,17 +210,18 @@ export function finish(g, result) {
     );
   }
   g.gold += r.gold;
-  extraction(g,r);
-  Wk.bank(g,r);
+  if(!retreat)extraction(g,r);
+  Wk.bank(g,r,!retreat);
   if(g.expeditions)for(const it of r.items)
-    if(it.unique&&!g.expeditions.relics.includes(it.name))g.expeditions.relics.push(it.name);
+    if(it.unique&&!r.honors?.includes(it.name)&&!g.expeditions.relics.includes(it.name))g.expeditions.relics.push(it.name);
   g.herbs += r.herbs;
   r.kills.forEach((i) => g.kills[i]++);
-  g.depth = Math.max(g.depth, r.world * 5 + r.floor);
-  if (r.floor === 5) g.won = Math.max(g.won, r.world + 1);
-  let levels = gain(g, r.xp + 10, true);
+  if(!retreat)g.depth = Math.max(g.depth, r.world * 5 + r.floor);
+  if (!retreat && r.floor === 5) g.won = Math.max(g.won, r.world + 1);
+  const xp=r.xp+(retreat?0:10);
+  let levels = gain(g, xp, true);
   g.points += levels;
-  return `${r.floor === 5 ? "Victory!" : "Extracted!"} +${r.gold} gold · +${r.xp + 10} XP · ${r.items.length} gear · ${Wk.count(r.cargo)} materials${levels ? " · Level up!" : ""}`;
+  return `${retreat?"Retreated!":r.floor === 5 ? "Victory!" : "Extracted!"} +${r.gold} gold · +${xp} XP · ${r.items.length} gear · ${Wk.count(r.cargo)} materials${levels ? " · Level up!" : ""}`;
 }
 export function descend(g,layout=floor,width=W) {
   let r = g.run;
