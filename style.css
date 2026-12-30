@@ -1352,9 +1352,10 @@ button:focus-visible {outline:3px solid #ffe396;outline-offset:-4px}
 .opened .coffer svg:first-of-type{transform:translateY(-17%) rotate(-9deg)}
 .opened .coffer i{top:31%}
 .valley .dailyBox:disabled,#dailyLoot .breakSeal:disabled{opacity:1;filter:none;cursor:default}
-.dailyBox .coffer{position:absolute;height:87%;left:46%;translate:-50% 0;bottom:1%}
-.dailyBox.opened .coffer{filter:brightness(.75)}
-.waiting .coffer{animation:cofferSway 6.5s infinite}
+.dailyBox .valleyChest{position:absolute;width:69%;height:auto;left:50%;translate:-50% 0;bottom:8%;transform-origin:50% 90%;filter:drop-shadow(0 0 4px #ffce5680)}
+@container (min-aspect-ratio:1/1){.dailyBox .valleyChest{width:50%;left:55%;bottom:10%}}
+.dailyBox.opened .valleyChest{filter:brightness(.75)}
+.waiting .valleyChest{animation:cofferSway 6.5s infinite}
 @keyframes cofferSway{0%,87%,100%{transform:none}90%,96%{transform:rotate(4deg)}93%,98%{transform:rotate(-4deg);filter:drop-shadow(0 0 13px #fff581)}}
 #dailyLoot{margin:auto;padding:0;width:min(94vw,450px);max-height:96dvh;color:#fff6d2;background:#131529;border:3px solid var(--light);box-shadow:0 0 0 4px #160f19,0 0 32px #000}
 #dailyLoot::backdrop{background:#050614cc}
@@ -1379,4 +1380,4 @@ button:focus-visible {outline:3px solid #ffe396;outline-offset:-4px}
 .supplyScene li .itemStamp{width:clamp(30px,6vh,48px);height:auto;margin:0}
 @keyframes prizeArc{0%{transform:translate(var(--dx),var(--dy)) scale(.25);opacity:0}33%{transform:translate(calc(var(--dx)*.5),calc(var(--dy) - 38px))}72%,100%{transform:none}86%{transform:translateY(-10px)}}
 #dailyLoot.quiet *{animation:none;transition:none}
-@media(prefers-reduced-motion:reduce){.waiting .coffer,.supplyScene *{animation:none;transition:none}}
+@media(prefers-reduced-motion:reduce){.waiting .valleyChest,.supplyScene *{animation:none;transition:none}}
