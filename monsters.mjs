@@ -206,60 +206,150 @@ function pose(id,beat,phase,shield){
      line(-13,-22,-7,-24,ink,2);box(-11,-22,3,1,"#ff6871");
      spike(-6,-17,-3,-12,light,2);
    }
- }else if(is("wolf","rat","boar","bear","mole","elk","turtle","lynx","lion")){
-   const small=is("mole","rat"),cat=is("lion","lynx"),tall=k==="elk";
-   const h=tall?16:small?10:13;
-   if(tall)for(const x of [-8,-4,6,10])rod(x,-17,x,-4,skin,2);
-   if(k==="rat"){rod(8,-6,16,-10,"#e7a394");rod(16,-10,14,-16,"#e7a394")}
-   else if(!is("bear","mole","turtle","boar")){
-     spike(10,-10,17,-21+beat,skin,4);spike(15,-17,18,-24+beat,trim,2);
-   }
+ }else if(k==="wolf"){
+   // Long canine muzzle, raised hackles and a brush tail.
+   spike(10,-10,17,-21+beat,skin,4);spike(15,-17,18,-24+beat,trim,2);
    for(const x of [-9,-4,6,11])feet(x,skin);
-   facet(3,-h,12,small?6:8,skin,true);
-   if(k==="turtle"){
-     facet(4,-15,12,10,"#4f8251");
-     for(const i of [-1,0,1])facet(4+6*i,-15,4,5,skin);
-     both(d=>spike(5+d*6,-21,5+d*9,-29,accent));
-   }else for(let j=0;j<4;j++){
+   facet(3,-13,12,8,skin,true);
+   for(let j=0;j<4;j++){
      const x=2+3*j;
-     if(w===4)flame(x,-h-4,8-j,"#f05226");
-     else if(is("bear","boar")||id===4)spike(x,-h-5,x+3,-h-12+j,trim);
-     else line(x,-h-4,x+2,-h-1,w===1?bone:shade(skin,-68),2);
+     if(w===4)flame(x,-17,8-j,"#f05226");
+     else if(id===4)spike(x,-18,x+3,-25+j,trim);
+     else line(x,-17,x+2,-14,w===1?bone:shade(skin,-68),2);
    }
-   const x=-7,y=-(h+(tall?3:1));
-   if(is("lion","wolf","bear"))for(let i=0;i<10;i++){
-     const a=i*.628;spike(x+Math.round(6*Math.cos(a)),y+Math.round(6*Math.sin(a)),x+Math.round(10*Math.cos(a)),y+Math.round(10*Math.sin(a)),k==="lion"?"#b6482f":skin,3);
+   for(let i=0;i<3;i++)spike(-4+i*3,-18,i*4,-24+i,skin,2);
+   both(d=>spike(-7+4*d,-18,-7+8*d,-24,skin,3));
+   jaw(-7,-14,8,id===16?bone:skin);
+   facet(-10,-10,4,3,bone);box(-13,-12,4,2,ink);
+   if(w===1)for(let i=0;i<3;i++)line(4+i*3,-17,3+i*3,-11,bone);
+   if(w===4)box(-13,-11,5,1,accent);
+ }else if(k==="boar"){
+   // Charging head-on, with cloven feet and upward-curving tusks.
+   const hot=w===4,plate=hot?"#814151":"#9babbd";
+   both(d=>{
+     facet(d*9,-5,4,5,skin);box(d*9-3,-3,7,4,ink);
+     for(const j of [-2,1])box(d*9+j,-3,2,2,plate);
+   });
+   facet(0,-14,14,11,skin,true);
+   for(let i=-2;i<=2;i++){
+     const x=i*4,h=10-Math.abs(i)*2;
+     if(hot)flame(x,-21,h,"#f65425");else spike(x,-20,x+2,-20-h,"#495372",3);
    }
    both(d=>{
-     if(tall){
-       const u=x+7*d;
-       const antler=w===3?"#82fdeb":light;
-       rod(x+4*d,y-4,u,y-10,antler,2);
-       line(u,y-9,u+d,y-13,antler,2);
-       line(u,y-8,u+4*d,y-12,antler);line(u,y-9,u-3*d,y-12,antler);
-     }else if(is("rat","bear"))facet(x+6*d,y-6,3,3,w===1?"#c68993":skin,true);
-     else if(!is("mole","turtle"))spike(x+4*d,y-4,x+8*d,y-(cat?13:10),skin,3);
+     spike(8*d,-17,16*d,-23,skin,4);line(d*9,-17,d*13,-20,"#ec8976");
+     facet(d*11,-14,4,6,plate);dot(d*12,-16,trim);
    });
-   jaw(x,y,8,id===16?bone:skin);
-   facet(x-3,y+4,k==="boar"?6:4,3,k==="mole"?"#ea8c94":k==="boar"?iron:bone);
-   box(x-6,y+2,4,2,ink);
-   if(k==="boar")both(d=>spike(x-3+4*d,y+5,x-3+7*d,y,light,2));
-   if(k==="mole")for(let j=0;j<3;j++)spike(2+j*3,-6,j*3,-1,bone,2);
-   if(tall||cat)jewel(x,y-4);
-   if(tall)for(let i=0;i<4;i++)dot(3+i*2,-19+i%2*3,light);
-   if(k==="boar"){
-     box(-15,y+3,8,4,"#c08072");for(const i of [-14,-10])box(i,y+4,2,2,ink);
-     both(d=>spike(-11+4*d,y+5,-11+7*d,y-1,bone,2));
+   facet(0,-14,10,9,skin);
+   facet(0,-19,7,4,plate);
+   both(d=>{
+     gaze(5*d,-14,d);
+     line(2*d,-15,8*d,-18,ink,2);
+     rod(5*d,-7,11*d,-8,bone,2);spike(11*d,-8,15*d,-16,light,3);
+     box(10*d,-9,2,1,light);
+   });
+   facet(0,-8,6,4,hot?"#ff754c":"#e39088");
+   both(d=>box(d*2-1,-9,2,3,ink));
+   jewel(0,-20,hot?"#ffac30":"#99deff");
+ }else if(k==="elk"){
+   // Slender legs, a swept neck and branching antlers.
+   const horn=w===3?"#83ffec":"#ffe5aa";
+   for(const [x,u] of [[-4,-6],[0,2],[8,6],[11,13]]){
+     rod(x,-12,u,-2,skin,1);box(u-1,-2,3,3,ink);dot(u,-2,trim);
    }
-   if(k==="wolf"){
-     for(const i of [0,1,2])spike(-3+i*3,y-4,1+i*4,y-10+i,skin,2);
-     if(w===1)for(let i=0;i<3;i++)line(4+i*3,-17,3+i*3,-11,bone);
-     if(w===4)box(-13,y+3,5,1,accent);
+   spike(11,-14,16,-20,bone,2);
+   facet(5,-14,9,5,skin,true);
+   rod(-4,-20,-1,-12,skin,4);
+   spike(-4,-15,-6,-9,bone,2);
+   for(let j=0;j<4;j++)box(3+2*j,-16+j%2*2,1,1,light);
+   both(d=>{
+     const x=-5+10*d;
+     rod(-5+3*d,-24,x,-28,horn);
+     line(x,-28,x+d,-32,horn,2);
+     line(x,-28,x+3*d,-30,horn);
+     line(x-4*d,-26,x-5*d,-31,horn);
+     line(x-5*d,-29,x-7*d,-30,light);
+     if(w===3)jewel(x-2*d,-31,accent);
+     spike(-5+4*d,-21,-5+10*d,-24,skin,2);
+   });
+   facet(-5,-21,5,5,skin);
+   both(d=>gaze(-5+3*d,-21,d));
+   facet(-5,-18,3,3,bone);box(-6,-18,3,2,ink);jewel(-5,-24,horn);
+ }else if(k==="turtle"){
+   // Broad algae-covered carapace with tiled scutes and shelf fungi.
+   for(const x of [-6,10]){facet(x,-4,5,4,"#54966f");for(let i=-1;i<=1;i++)box(x+i*2,-2,1,2,bone)}
+   spike(12,-7,18,-6,skin,2);
+   facet(3,-11,14,11,"#345438",true);
+   for(const [x,y] of [[-3,-15],[4,-17],[10,-14],[-6,-10],[1,-10],[8,-9],[13,-9]])
+     facet(x,y,4,4,skin);
+   facet(3,-7,14,3,"#c9b761");
+   for(let i=-6;i<15;i+=4)line(i,-8,i+1,-6,"#624630");
+   for(const [x,y] of [[-3,-22],[4,-25],[11,-20]]){
+     box(x-1,y,2,5,bone);facet(x,y,4,2,"#d95144",true);box(x-2,y-1,2,1,light);
    }
-   if(k==="lion"){
-     for(let j=0;j<6;j++)spike(-13+j*3,-10,-14+j*4,-4+j%2,"#c04e2a",2);
-     crown(-7,-21);
+   facet(-12,-8,6,5,"#5f9c61",true);gaze(-14,-9,-1);
+   line(-17,-6,-10,-6,ink);dot(-11,-9,accent);
+ }else if(k==="rat"){
+   const pink="#ed8a9d";
+   rod(8,-6,16,-9,pink);rod(16,-9,17,-17+beat,pink);
+   rod(17,-17+beat,12,-20+beat,pink);line(12,-20+beat,10,-17+beat,pink);
+   facet(4,-9,8,8,skin,true);facet(6,-6,5,5,"#ad708a");
+   for(const x of [-7,4]){box(x-3,-3,7,3,ink);box(x-2,-2,5,1,pink)}
+   facet(-6,-9,7,6,skin);spike(-11,-8,-17,-6,skin,4);
+   facet(-3,-15,5,5,skin,true);facet(-3,-15,3,3,pink,true);
+   gaze(-10,-10,-1,"#ff606d");box(-18,-7,2,2,pink);
+   box(-14,-5,2,3,light);line(-13,-7,-7,-5,bone);line(-13,-6,-8,-3,bone);
+ }else if(k==="mole"){
+   // Peeking over a snowbank, paws raised.
+   facet(0,-10,9,11,skin,true);facet(0,-11,8,6,"#d2b6cb");
+   for(let i=-3;i<=3;i++)facet(i*4,-3,5,3,"#aad8fc",true);
+   both(d=>{
+     box(d*5-2,-13,4,2,ink);dot(d*5,-13,light);
+     facet(10*d,-8,5,5,"#ad748f");
+     for(let j=-1;j<=1;j++)spike(10*d+j*3,-9,10*d+j*3+d,-16+Math.abs(j)*2,light,2);
+   });
+   facet(0,-10,4,3,"#ef7c92",true);box(-2,-11,3,1,light);
+   facet(-2,-20,5,2,"#ccf0ff",true);
+ }else if(k==="bear"){
+   // Upright glacier bear, crystal pauldrons, massive forearms.
+   both(d=>{
+     feet(6*d,skin);
+     for(let j=0;j<3;j++)spike(d*(7+j*3),-17,d*(9+j*4),-29+j*3,"#77eaff",3);
+   });
+   facet(0,-13,10,11,skin,true);
+   both(d=>{
+     facet(12*d,-12,5,9,skin);
+     for(let j=-1;j<=1;j++)spike(12*d+j*3,-6,12*d+j*3,-2,bone,1);
+     facet(6*d,-26,3,3,skin,true);
+     line(0,-10,6*d,-15,"#cef5ff",2);
+   });
+   facet(0,-21,8,7,skin,true);both(d=>gaze(4*d,-22,d));
+   facet(0,-18,5,4,"#cfedff");box(-2,-20,5,2,ink);box(-3,-17,7,1,ink);
+   both(d=>box(3*d,-17,1,2,light));
+ }else if(k==="lynx"){
+   // Low stalking pose, bobtail and dark ear brushes.
+   spike(11,-14,17,-20+beat,skin,3);
+   facet(6,-12,9,8,skin,true);facet(10,-10,5,7,skin);
+   for(const x of [-12,-4,9]){rod(x+3,-8,x,-3,skin,2);facet(x,-2,4,2,"#a5c969")}
+   for(let i=0;i<3;i++)line(3+i*3,-17,5+i*3,-14,ink);
+   both(d=>{
+     spike(-6+5*d,-17,-6+8*d,-25,skin,4);
+     line(-6+8*d,-24,-6+9*d,-28,ink,2);
+     spike(-6+6*d,-11,-6+10*d,-8,bone,3);
+   });
+   facet(-6,-13,8,6,skin);both(d=>gaze(-6+d*4,-13,d));
+   box(-7,-11,3,1,ink);jewel(-6,-17,accent);
+ }else if(k==="lion"){
+   rod(8,-6,16,-10,gold);rod(16,-10,16,-19+beat,gold);jewel(16,-20+beat);
+   facet(0,-10,11,9,skin);
+   both(d=>{rod(6*d,-12,6*d,-4,skin,3);feet(6*d,skin)});
+   for(let i=0;i<14;i++){
+     const a=i*Math.PI/7,x=Math.cos(a),y=Math.sin(a);
+     spike(Math.round(7*x),-18+Math.round(7*y),Math.round(14*x),-18+Math.round(13*y),i%2?"#d97431":"#ab442e",4);
    }
+   facet(0,-18,10,10,"#b44a2e",true);
+   facet(0,-18,7,7,skin);both(d=>gaze(4*d,-18,d));
+   both(d=>facet(2*d,-14,3,2,bone,true));box(-1,-16,3,2,ink);
+   crown(0,-25);
  }else{
    const mage=is("scribe","oracle","mushroom","storm","flame","reaper","bell","matron");
    const heavy=boss||is("hammer","titan","golem","keeper","casket","crown","warden");

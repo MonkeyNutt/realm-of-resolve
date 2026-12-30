@@ -3,6 +3,9 @@ await runBrowser(false,async({assert,size,visit,click,ready,wait,js,shot,send,er
  await size(970,850);await visit("field-guide.html");await ready("section canvas");
  assert.equal(await js("document.querySelectorAll('section canvas').length"),72);
  await shot("monsters");await js("document.querySelectorAll('h2')[1].scrollIntoView()");await wait(160);await shot("middle");await js("document.querySelectorAll('h2')[3].scrollIntoView()");await wait(160);await shot("frost");await js("window.scrollTo(0,document.body.scrollHeight)");await wait(180);await shot("bosses");
+ await visit("field-guide.html?animals");await ready("section canvas");
+ assert.equal(await js("document.querySelectorAll('section canvas').length"),14);
+ await shot("animals");await click("#scale");await shot("animal-field");
  await size(360,760);await visit("?enemy=35");await ready("#duel");await wait(1000);await shot("hydra");
  const pos=()=>js("JSON.parse(localStorage.getItem(demoSlot)).game.run.pos");
  const tap=async (dir,ms)=>{

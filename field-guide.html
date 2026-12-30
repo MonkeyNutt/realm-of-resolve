@@ -6,23 +6,31 @@ a,button{font:inherit;color:inherit;text-decoration:none;cursor:pointer;border:2
 <small>REALM OF RESOLVE · LOCAL PREVIEW</small>
 <h1>Dungeon field guide</h1>
 <p>Choose an enemy to fight in a fresh guest encounter. Use the browser Back button to return.</p>
-<nav><button id="scale" aria-pressed="false">Show field sprites</button><button id="rage" aria-pressed="false">Show boss phase 2</button><a href="./#explore">Explore</a><a href="./#town">Ever-Eve</a></nav>
-<main></main>
+<nav><a href="?animals" id="animals">Compare animals</a><button id="scale" aria-pressed="false">Show field sprites</button><button id="rage" aria-pressed="false">Show boss phase 2</button><a href="./#explore">Explore</a><a href="./#town">Ever-Eve</a></nav>
+<main style="margin-top:12px"></main>
 <script type="module">
 import {monster} from "./monsters.mjs";
 import {names} from "./expedition.mjs";
 import {worlds} from "./dungeon.js";
 const all=[],root=document.querySelector("main");
 let large=true,phase=1;
+const animals=new URLSearchParams(location.search).has("animals");
+const focus=[4,16,40,52,8,56,10,46,32,15,39,44,28,64];
+if(animals){
+ document.querySelector("#rage").hidden=true;
+ const link=document.querySelector("#animals");link.href="field-guide.html";link.textContent="All enemies";
+ document.querySelector("h1").textContent="Animal encounters";
+}
 for(const [i,w] of worlds.entries()){
- const h=document.createElement("h2"),s=document.createElement("section");h.textContent=w[0];root.append(h,s);
- for(let j=0;j<12;j++){
-   const id=i*12+j,a=document.createElement("a"),el=document.createElement("canvas");
-   el.width=88;el.height=80;a.href="./?enemy="+id;a.append(el,names[id]);s.append(a);all.push(el);
+ if(animals&&i!==0)break;
+ const h=document.createElement("h2"),s=document.createElement("section");h.textContent=w[0];if(!animals)root.append(h);root.append(s);
+ for(const id of animals?focus:Array.from({length:12},(_,j)=>i*12+j)){
+   const a=document.createElement("a"),el=document.createElement("canvas");
+   el.width=88;el.height=80;a.href="./?enemy="+id;a.append(el,names[id]);s.append(a);all.push([id,el]);
  }
 }
 function draw(time){
- for(const [id,el] of all.entries()){
+ for(const [id,el] of all){
    const c=el.getContext("2d");c.clearRect(0,0,88,80);
    c.save();if(!large)c.scale(3,3);
    const stage=id%12===11?phase:1;
