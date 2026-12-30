@@ -1,3 +1,4 @@
+import {item} from "./items.mjs";
 import {now} from "./sanctuary/time.mjs";
 
 export const limit=5;
@@ -24,7 +25,7 @@ export function cabinet(g,button){
   const controls=kinds.map((key,i)=>{
     const label=i?"Ether":"Health",n=plan[key];
     const control=(plus)=>button(2*i+Number(plus),plus?"+":"−",plus?total>=limit||n>=g[key]:!n,label);
-    return '<div class="supplyLine"><div><b>'+label+'</b><small>'+(i?"Restore MP":"Heal 30")+' · '+g[key]+' stored</small></div>'+
+    return '<div class="supplyLine"><div><b>'+item(i?"ether":"potion")+label+'</b><small>'+(i?"Restore MP":"Heal 30")+' · '+g[key]+' stored</small></div>'+
       (g.run?"":control(false))+'<strong>'+n+'</strong>'+(g.run?"":control(true))+'</div>';
   }).join("");
   return '<div class="provisions"><div class="line"><b>'+(g.run?"In the field":"Potion loadout")+'</b><span>'+total+' / 5</span></div>'+

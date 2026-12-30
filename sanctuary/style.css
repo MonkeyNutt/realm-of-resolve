@@ -10,8 +10,7 @@
 .sgrid .scard{text-align:center}
 .srow{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px;margin:7px 0}
 .san h3{color:#ffdb95;margin:16px 0 6px}
-.san .unseen{filter:brightness(0) opacity(.65)}
-.san .unseen.celestial{filter:brightness(0) drop-shadow(0 0 3px gold)}
+.san .unseen{background:transparent}
 .san .showcase button{background:none;border:none;box-shadow:none}
 .showcase canvas,.ceremony [data-variant]{width:192px;height:auto}
 .san .expanded{position:fixed;inset:0;z-index:40;display:grid;place-items:center}

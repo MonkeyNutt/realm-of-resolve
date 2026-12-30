@@ -1315,7 +1315,16 @@ button:focus-visible {outline:3px solid #ffe396;outline-offset:-4px}
 .mist{color:#dcc8ff;text-shadow:0 0 9px #b6a6ff;white-space:nowrap}
 
 .fallen{text-align:center;display:grid;gap:10px}
-.fallen svg{width:100%;border:1px solid #895068}
+.itemStamp{display:inline-block;width:24px;height:24px;vertical-align:middle;flex-shrink:0;margin-right:3px;pointer-events:none}
+.hud .itemStamp{margin:0}
+.supplyLine .itemStamp{width:20px;height:20px}
+#duel .itemStamp{width:18px;height:18px;margin:0}
+@media(max-width:390px){.itemStamp{width:20px;height:20px}}
+.benchRow>.matCount{display:flex;align-items:center;flex:1 1 150px;gap:4px}
+.matCount b{margin-left:auto}
+.supplyNav button{flex:1 0 auto}
+.san small .itemStamp{width:17px;height:17px}
+.fallen>svg{width:100%;border:1px solid #895068}
 .fallen h2{color:#ff9b94;font-size:1.35rem;text-shadow:0 3px #522039;margin:0}
 .fallen p{margin:0;line-height:1.5}
 .fallLoss{padding:12px;background:#151325;border:1px solid #644057}

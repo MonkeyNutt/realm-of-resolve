@@ -1,3 +1,4 @@
+import {item,material,equipment} from "./items.mjs";
 import * as W from "./workshop.mjs";
 import {worlds} from "./dungeon.js";
 import {rarity,colors,slots} from "./rules.js";
@@ -24,7 +25,7 @@ export function preview(g,id){
 function stock(s,w,cost){
  return row(list(W.pools[w],(mat,i)=>{
    const n=s.stock[w*3+i]||0;
-   return cost&&!cost[i]?"":`<small style="color:${n<cost?.[i]?"#ff9982":W.hues[w]}">${mat} · ${n}${cost?"/"+cost[i]:""}</small>`;
+   return cost&&!cost[i]?"":`<small class="matCount" style="color:${n<cost?.[i]?"#ff9982":W.hues[w]}">${material(w*3+i)}<span>${mat}</span><b>${n}${cost?"/"+cost[i]:""}</b></small>`;
  }));
 }
 function select(s){
@@ -37,18 +38,18 @@ function recipes(g,station){
    const id=world*W.patterns.length+k,r=W.recipe(g,id);
    if(station!=="studio"&&station!==r.station)return "";
    const owned=s.owned.includes(id);
-   return `<article class="benchCard"><div class="line">${r.product?hero(id):'<canvas width="48" height="48" data-type="design" data-id="'+id+'"></canvas>'}<div class="grow"><b>${r.name}</b><br>${tag(r.tier)} · ${r.product?slots[r.kind]:r.kind}</div></div>
+   return `<article class="benchCard"><div class="line">${r.product?hero(id):'<canvas width="48" height="48" data-type="design" data-id="'+id+'"></canvas>'}<div class="grow"><b>${r.product?equipment(r.product):item(r.kind==="potions"?"potion":r.kind)}${r.name}</b><br>${tag(r.tier)} · ${r.product?slots[r.kind]:r.kind}</div></div>
     ${owned?g.home&&["chair","nest","lamp","banner"].includes(r.kind)?nav("residence","Place from storage"):btn("place "+id,s.placed[r.kind]===id?"Put away":"Display"):r.need?"<small>"+r.need+"</small>":
      stock(s,world,r.cost)+btn("crafting "+id,"Craft",!W.affordable(s,world,r.cost))}</article>`;
  });
 }
 export function market(g){
  const s=W.state(g);
- return `<h3>Today's arrivals</h3><small>One of each per day · ${g.gold} gold</small>`+
+ return `<h3>Today's arrivals</h3><small>One of each per day · ${item("gold")}${g.gold} gold</small>`+
  list(W.offers(g.day),(it,i)=>{
    const sold=s.shopDay===g.day&&s.sold.includes(i);
-   return '<article class="benchCard"><div class="line">'+hero(-i-1)+'<div>'+tag(it.tier)+'<br>'+it.name+(i===2?" · Seasonal":"")+'</div></div>'+
-    btn("stock "+i,sold?"Sold":W.prices[i]+" gold",sold||g.gold<W.prices[i])+'</article>';
+   return '<article class="benchCard"><div class="line">'+hero(-i-1)+'<div>'+tag(it.tier)+'<br>'+equipment(it)+it.name+(i===2?" · Seasonal":"")+'</div></div>'+
+    btn("stock "+i,sold?"Sold":item("gold")+W.prices[i]+" gold",sold||g.gold<W.prices[i])+'</article>';
  })+(s.plans.includes("tool")?"":btn("plan","Pick finish recipe · 15 gold",g.gold<15));
 }
 export function delivery(g){
@@ -75,7 +76,7 @@ function build(g,s){
 }
 export function page(g,screen){
  const s=W.state(g);
- const head=row(nav("wardrobe","Wardrobe")+nav("stores","Materials")+nav("inventory","Bag"));
+ const head='<div class="benchRow supplyNav">'+nav("wardrobe","Wardrobe")+nav("stores","Materials")+nav("inventory","Bag")+"</div>";
  if(screen==="stores")return head+"<small>Permanent pick and sickle · Walk beside a deposit to gather. Extract to keep materials.</small>"+
  list(worlds,([name],w)=>'<div class="benchCard"><b>'+name+'</b>'+stock(s,w)+'</div>')+goods(g);
  if(screen==="divine")return head+'<small>Earned through real-life progress only.</small>'+

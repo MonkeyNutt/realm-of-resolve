@@ -1,3 +1,4 @@
+import {item} from "./items.mjs";
 import {equipped,trail as legacyTrail} from "./heirlooms.mjs";
 import {pose,point,overlay,moveLabel} from "./combat.mjs";
 import * as Guild from "./guild-ui.mjs";
@@ -159,9 +160,9 @@ export function roam(root,g,{save,render,toast,still,fx,lesson}){
  q("#supplies").onclick=()=>{
    stop();pack.hidden=false;
    pack.innerHTML=lesson?lesson.pack():`${Guild.tracker(g,true)}<h3>Field pack · ${W.count(r.cargo)} materials</h3>
-    <p>${r.items.length} gear · ${r.xp} XP · ${r.gold} gold</p>
-    ${btn("drink","Heal 30 · "+(r.pack||g).potions,!(r.pack||g).potions||r.hp>=R.derived(g).hp)}
-    ${r.pack?btn("fieldEther","Restore MP · "+r.pack.ether,!r.pack.ether||r.mp>=R.derived(g).mp)+'<small>Sealed until exit: '+r.bottles.potions+' potions, '+r.bottles.ether+' ethers · '+r.finds.length+' eggs at risk</small>':""}
+    <p>${item("loot")}${r.items.length} gear · ${r.xp} XP · ${item("gold")}${r.gold} gold</p>
+    ${btn("drink",item("potion")+"Heal 30 · "+(r.pack||g).potions,!(r.pack||g).potions||r.hp>=R.derived(g).hp)}
+    ${r.pack?btn("fieldEther",item("ether")+"Restore MP · "+r.pack.ether,!r.pack.ether||r.mp>=R.derived(g).mp)+'<small>Sealed until exit: '+r.bottles.potions+' potions, '+r.bottles.ether+' ethers · '+item('egg')+r.finds.length+' eggs at risk</small>':""}
     ${r.pack?'':r.finds.map(e=>btn("protect "+e.uid,R.rarity[e.tier]+(r.safeEgg===e.uid?" · Protected":" · Protect"))).join("")}
     <small>Tap a visible tile or use arrows / WASD. Sneak to pass patrols. Touch foes to fight. Red spikes strike on the next step. Search sparkling walls. Light I before II.</small>
     <button id="close3">Continue</button>${btn("retreat","Retreat")}`;
@@ -232,7 +233,7 @@ export function battle(g,menu,lesson){
    const [name,cost,element]=X.arts[id];
    return btn("act "+id,name+" · "+(r.cool[id]?r.cool[id]+" turns":cost+" MP")+"<br><small>"+X.elements[element]+"</small>",!!r.cool[id]||r.mp<cost);
  }).join("")+(g.total>=ult[2]?btn("act -9",ult[0]+" · "+r.charge+"%",r.charge<100):"");
- else if(menu==="items")choices=btn("act -3","Potion · "+(r.pack||g).potions,!(r.pack||g).potions)+btn("act -4","Ether · "+(r.pack||g).ether,!(r.pack||g).ether);
+ else if(menu==="items")choices=btn("act -3",item("potion")+"Potion · "+(r.pack||g).potions,!(r.pack||g).potions)+btn("act -4",item("ether")+"Ether · "+(r.pack||g).ether,!(r.pack||g).ether);
  else choices=btn("cast fight","Fight")+btn("cast skills","Skills")+btn("cast items","Bag")+btn("act -2","Run",!X.canFlee(r));
  const targets=group.length>1?group.map(a=>btn("target "+a.pos,X.names[a.species]+" · "+a.hp,a===e)).join(""):
    e.pillars?btn("part 0","Lord",!r.part)+btn("part 1","Pillars · "+e.pillars,!!r.part):

@@ -277,6 +277,9 @@ export function hero(el, g, t = 0, back = false, side = 0, stride = 0, swing = n
     face = skin[g.skin],
     mane = hair[g.dye],
     metal = "#b6ccea";
+  const helmet=gear[0]||[4,6,8].includes(role);
+  const hat=!helmet&&[2,3,5,9,11].includes(role);
+  const covered=helmet||hat;
   function equip(i, def) {
     const it=gear[i];
     if(!it)return def;
@@ -350,8 +353,8 @@ export function hero(el, g, t = 0, back = false, side = 0, stride = 0, swing = n
     shade(12, 31, 10, 7, equip(4, "#925232"));
     if (gear[8] || gear[9]) box(17, 33, 2, 2, equip(8, equip(9, gold)));
     oval(24, 15, 12, 10, ink);
-    oval(24, 15, 11, 9, tone(mane, -40));
-    if (g.hair === 2) shade(31, 12, 7, 18, mane);
+    oval(24, 15, 11, 9, covered?tone(helmet?equip(0,metal):coat,-50):tone(mane, -40));
+    if (!covered && g.hair === 2) shade(31, 12, 7, 18, mane);
     shade(12, 12, 15, 13, face);
     box(11, 20, 4, 3, ink);
     box(12, 20, 4, 2, face);
@@ -388,12 +391,12 @@ export function hero(el, g, t = 0, back = false, side = 0, stride = 0, swing = n
       box(18, 27, 10, 2, tone(cape, 45));
       gem(24, 28, 2, equip(7, gold));
     }
-    if (g.hair === 2) {
+    if (!covered && g.hair === 2) {
       shade(12, 10, 25, 17, mane);
       shade(11, 19, 5, 10, mane);
     }
     oval(24, 15, 12, 10, ink);
-    oval(24, 15, 11, 9, tone(mane, -45));
+    oval(24, 15, 11, 9, covered?tone(helmet?equip(0,metal):coat,-50):tone(mane, -45));
     if (!back) {
       shade(14, 12, 21, 13, face);
       box(16, 16, 17, 6, face);
@@ -409,7 +412,7 @@ export function hero(el, g, t = 0, back = false, side = 0, stride = 0, swing = n
     for(const x of side?[36]:[12,35])spark(x,38,shine);
     if(back)gem(24,33,4,shine);
   }
-  if (gear[0] || [4, 6, 8].includes(role)) {
+  if (helmet) {
     let col = equip(0, metal);
     shade(12, 7, 25, 10, col);
     shade(11, 13, 27, 5, col);
@@ -429,9 +432,9 @@ export function hero(el, g, t = 0, back = false, side = 0, stride = 0, swing = n
       }
     }
   } else {
-    styledHair(g.hair??0,mane,side,back,coat,face);
+    if(!hat)styledHair(g.hair??0,mane,side,back,coat,face);
     if (role === 10 && g.hair!==3) box(13, 12, 23, 3, coat);
-    if ([2, 3, 5, 9, 11].includes(role)) {
+    if (hat) {
       for (let i = 0; i < 9; i++)
         box(24 - i * 1.4, 2 + i, 4 + i * 2.8, 1, i === 0 ? ink : coat);
       shade(9, 10, 30, 5, coat);

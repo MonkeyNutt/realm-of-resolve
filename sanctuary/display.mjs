@@ -15,6 +15,22 @@ export function drawPet(canvas,k,ms,options={},action=0){
   frame.getContext("2d").putImageData(new ImageData(bytes,size,size),0,0);
   if(!action){if(cache.size>=256)cache.delete(cache.keys().next().value);cache.set(stamp,frame)}
  }
+ if(options.silhouette){
+   // Tint the sprite alpha alone. Never composite the equipped scenery or effects.
+   const step=size===96?2:1;
+   c.save();
+   for(const [x,y] of [[-step,0],[step,0],[0,-step],[0,step]])c.drawImage(frame,x,y);
+   c.globalCompositeOperation="source-in";
+   c.fillStyle=options.silhouette;c.globalAlpha=.76;c.fillRect(0,0,size,size);
+   c.globalAlpha=1;c.globalCompositeOperation="source-over";
+   const shadow=document.createElement("canvas");shadow.width=shadow.height=size;
+   const mask=shadow.getContext("2d");
+   mask.drawImage(frame,0,0);mask.globalCompositeOperation="source-in";
+   mask.fillStyle="#080918";mask.fillRect(0,0,size,size);
+   c.drawImage(shadow,0,0);
+   c.restore();
+   return;
+ }
  const {bg,fx,quiet}=options;
  c.save();c.scale(size/48,size/48);
  function rect(x,y,w,h,color){c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),w,h)}

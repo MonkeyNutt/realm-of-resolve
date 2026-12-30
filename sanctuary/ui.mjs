@@ -1,3 +1,4 @@
+import {item} from "../items.mjs";
 import * as M from "./model.mjs";
 import {render,artKey} from "./art.mjs";
 import {lore} from "./lore.mjs";
@@ -55,7 +56,7 @@ function vault(s){
   if(!stacks.has(key))stacks.set(key,{e,n:0});
   stacks.get(key).n++;
  }
- return '<h3>Egg Vault · '+s.vault.length+'</h3><small>Bosses on floor 5 · hidden walls · Divine milestones</small>'+
+ return '<h3>'+item('egg')+'Egg Vault · '+s.vault.length+'</h3><small>Bosses on floor 5 · hidden walls · Divine milestones</small>'+
  row(button("filter","Tier · "+(tiers[filter]??"All"))+button("sort","Sort · "+["Oldest","Rarity","Origin"][sort]))+
  '<div class="sgrid">'+[...stacks.values()].sort(({e:a},{e:b})=>[a.uid-b.uid,b.tier-a.tier,a.origin-b.origin][sort]).map(({e,n})=>card(
  egg(e)+rank(e.tier)+" × "+n+"<br>"+origin(e.origin)+"<small>"+new Date(e.found).toLocaleDateString()+" · "+config.hours[e.tier]+"h</small>"+
@@ -64,7 +65,7 @@ function vault(s){
 }
 function hatchery(g){
  const s=g.sanctuary;
- return '<h3>Hatchery</h3><small>'+g.gold+' gold · '+s.dust+' dust · Priority boosts today '+(s.day===today(g)?Math.round(s.used/60000):0)+'/180 min</small>'+
+ return '<h3>Hatchery</h3><small>'+item('gold')+g.gold+' gold · '+item('dust')+s.dust+' dust · Priority boosts today '+(s.day===today(g)?Math.round(s.used/60000):0)+'/180 min</small>'+
  row(button("batch","Hatch ready eggs",true,!ready(s))+button("skipdup",s.skip?"Show duplicates":"Skip duplicate animations"))+
  s.slots.map((e,i)=>{
   const heading='<b>Pedestal '+(i+1)+'</b> ';
@@ -78,7 +79,7 @@ function hatchery(g){
      (e.tier===4?"Real-life acceleration only.":'<small>Resource minutes · '+e.paid+' / '+config.hours[e.tier]*30+'</small>'+
      config.prices.map(([m,gold,dust],j)=>{
       const off=e.end-now()<m*60000||e.paid+m>config.hours[e.tier]*30;
-      return row(m+' min '+button("pay:"+i+":"+j+":gold",gold+" gold",false,off||g.gold<gold)+button("pay:"+i+":"+j+":dust",dust+" dust",false,off||s.dust<dust));
+      return row(m+' min '+button("pay:"+i+":"+j+":gold",item("gold")+gold+" gold",false,off||g.gold<gold)+button("pay:"+i+":"+j+":dust",item("dust")+dust+" dust",false,off||s.dust<dust));
      }).join(""))));
  }).join("");
 }
@@ -88,10 +89,10 @@ function shrine(s){
  (s.claims[name]?"Claimed":button("divine:"+i,"Claim",true,s.progress.active<100||s.progress[metric]<target)))).join("");
 }
 function shop(s){
- return '<h3>Boutique · '+s.dust+' dust</h3>'+
+ return '<h3>Boutique · '+item('dust')+s.dust+' dust</h3>'+
  row(button("effects",s.quiet?"Enable particles":"Disable particles")+button("clear","Clear cosmetics"))+
  '<div class="showcase">'+pet(s.equipped??Object.keys(s.owned)[0]??"0/0",96,!Object.keys(s.owned).length)+'</div>'+
- (preview!==null?card(names[preview]+" · "+(s.cosmetics.includes(preview)?button("wear:"+preview,s[category(preview)]===preview?"Remove":"Apply"):button("buy:"+preview,price[preview]+" dust",true,s.dust<price[preview]))):"")+
+ (preview!==null?card(names[preview]+" · "+(s.cosmetics.includes(preview)?button("wear:"+preview,s[category(preview)]===preview?"Remove":"Apply"):button("buy:"+preview,item("dust")+price[preview]+" dust",true,s.dust<price[preview]))):"")+
  ["bg","fx"].map(type=>'<h3>'+(type==="bg"?"Backgrounds":"Particles")+'</h3><div class="sgrid">'+names.map((name,i)=>category(i)!==type||i>=22&&!s.cosmetics.includes(i)?"":button("preview:"+i,name+"<small>"+(s[type]===i?"Equipped":s.cosmetics.includes(i)?"Owned":price[i]+" dust")+"</small>",preview===i)).join("")+'</div>').join("");
 }
 function archive(s){
@@ -110,13 +111,13 @@ function reveal(s,won){
  '<div class="burst">'+Array.from({length:12},(_,i)=>'<i style="--angle:'+i*30+'deg"></i>').join("")+button("tap",egg({origin:a.origin,tier:t},3))+pet(a.variant,96,false,"hatchling")+'</div>'+
  row(button("tap","Crack shell")+button("auto",auto?"Pause":"Play")+button("skip","Skip"))+'</div>';
  return '<div class="ceremony" style="--r:'+colors[t]+'"><h3>'+(a.duplicate?"Already discovered":"New discovery")+'</h3>'+pet(a.variant,96)+label(a.variant)+
- '<p>Hatched '+a.count+' times'+(a.dust?" · +"+a.dust+" dust":"")+'</p>'+
+ '<p>Hatched '+a.count+' times'+(a.dust?" · "+item("dust")+"+"+a.dust+" dust":"")+'</p>'+
  row(button("quick","Equip",false,t===4&&Math.floor(parseInt(a.variant)/3)>won)+button("inspect","Inspect")+button("continue",batch?"Continue batch":"Continue",true))+'</div>';
 }
 export function page(g){
  const s=g.sanctuary;
  if(s.reveals.length){return reveal(s,g.won)}
- return '<div class="san"><header><canvas width="48" height="48" data-type="building" data-id="3" aria-hidden="true"></canvas><div><b>Companion Sanctuary</b><small>'+Object.keys(s.owned).length+'/90 variants · '+s.vault.length+' eggs · '+s.dust+' dust</small></div></header>'+
+ return '<div class="san"><header><canvas width="48" height="48" data-type="building" data-id="3" aria-hidden="true"></canvas><div><b>Companion Sanctuary</b><small>'+Object.keys(s.owned).length+'/90 variants · '+item('egg')+s.vault.length+' eggs · '+item('dust')+s.dust+' dust</small></div></header>'+
  '<div class="snav">'+tabs.map((x,i)=>button("tab:"+i,x+(i===2&&ready(s)?" !":""),i===tab)).join("")+'</div>'+
  [()=>hall(g),()=>vault(s),()=>hatchery(g),()=>shrine(s),()=>shop(s),()=>archive(s)][tab]()+'</div>';
 }
@@ -271,7 +272,14 @@ export function paint(g,t,renderPage,save,still){
   const rect=el.getBoundingClientRect();
   if(rect.bottom<bounds.top||rect.top>bounds.bottom)continue;
   if(el.dataset.egg){paintEgg(el,t);continue}
-  if(el.classList.contains("unseen")&&el.dataset.drawn)continue;
+  if(el.classList.contains("unseen")){
+    if(!el.dataset.drawn){
+      const key=el.dataset.variant;
+      drawPet(el,key,0,{silhouette:colors[Number(key.split("/")[1])]});
+      el.dataset.drawn="1";
+    }
+    continue;
+  }
   el.dataset.drawn="1";
   const k=el.dataset.variant, demo=tab===4&&preview!==null?{...s,[category(preview)]:preview}:s;
   const a=actionAt&&clock-actionAt<1400?Math.sin((clock-actionAt)*Math.PI/1400):0;

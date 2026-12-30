@@ -1,3 +1,4 @@
+import {item,equipment} from "./items.mjs";
 import * as Provisions from "./provisions.mjs";
 import * as Legacy from "./heirlooms.mjs";
 import * as Guide from "./guide-data.mjs";
@@ -63,7 +64,7 @@ const esc = (s) =>
 const btn = (action, label, cls = "", off = false) =>
   `<button type="button" data-a="${esc(action)}" class="${cls}" ${off ? "disabled" : ""}>${label}</button>`;
 const nav = (id, label, cls = "") => btn("go " + id, label, cls);
-const icon = (i) =>
+const icon = (i) => i===1?item("energy"):i===2?item("gold"):
   `<canvas aria-hidden="true" class="icon" width="8" height="8" data-icon="${i}"></canvas>`;
 const sprite = (type = "hero", id = 0, cls = "") =>
   `<canvas class="sprite ${cls}" width="48" height="48" data-type="${type}" data-id="${id}" aria-hidden="true"></canvas>`;
@@ -112,9 +113,10 @@ const titles = {
   battle: "Battle",
   ...Object.fromEntries(locations.map((s, i) => [s, town[i]])),
 };
-function toast(text) {
+function toast(text,stamp) {
   clearTimeout(noticeTimer);
   $("#notice").textContent = text;
+  if(stamp)$("#notice").insertAdjacentHTML("afterbegin",item(stamp));
   noticeTimer = setTimeout(() => ($("#notice").textContent = ""), String(text).includes("\n")?5200:3000);
 }
 const helpFor={board:"quests",edit:"quests",library:"quests",character:"stats",skills:"combat",inventory:"gear",wardrobe:"gear",stores:"craft",dungeons:"dungeon",shop:"gear",wood:"home",alchemy:"craft",brew:"craft",forge:"craft",guild:"guild",contracts:"guild",pets:"eggs",petShop:"eggs",house:"home",friends:"friends",account:"cloud",hall:"titles",journal:"titles"};
@@ -339,7 +341,7 @@ function showReceipt(result){
   const tabs=$(".trialTabs");
   if(!tabs)return;
   tabs.insertAdjacentHTML("afterend",`<section class="questReceipt" role="status">
-    <b>${esc(result.title)}</b>
+    <b>${result.chest?item("loot"):item("energy")}${esc(result.title)}</b>
     ${result.lines.map(line=>"<small>"+esc(line)+"</small>").join("")}
     <div class="row">${result.chest?btn("go inventory","Open Bag","good"):""}${btn("dismissReceipt","Done")}</div>
     </section>`);
@@ -412,14 +414,14 @@ function dungeons(){
   const r=g.run;
   return `<p>${icon(1)} ${g.energy}/100 · 10 energy per new run</p>
   <small>Extract at the stairs to clear a floor. Retreat between battles to keep your haul. Defeat costs this run’s loot and closes that dungeon for 30 minutes.</small>
-  ${r?card(`<b>${D.worlds[r.world][0]} · Floor ${r.floor}</b><p>${r.hp} HP · ${r.gold} gold · ${r.items.length} gear · ${r.xp} XP at risk</p>${row(btn("resume","Resume run","primary")+btn("retreat","Retreat","warn",!!(r.pack&&r.fight)))}`):""}
+  ${r?card(`<b>${D.worlds[r.world][0]} · Floor ${r.floor}</b><p>${r.hp} HP · ${item("gold")}${r.gold} gold · ${item("loot")}${r.items.length} gear · ${r.xp} XP at risk</p>${row(btn("resume","Resume run","primary")+btn("retreat","Retreat","warn",!!(r.pack&&r.fight)))}`):""}
   ${list(D.worlds,([name,,,,boss,col],i)=>btn("start "+i,`<div class="line">${sprite("codex",i*12+11,"tiny")}<div class="grow"><span style="color:${col}">${name}</span><br><small>${boss} · 5 floors</small></div>${i>g.won?"Locked":mist(i)||"Prepare"}</div>`,"",!!r||i>g.won))}`;
 }
 function defeatScreen(){
   const d=Provisions.defeat(g),timer=mist(d.world);
   const loot=[[d.gold,"gold"],[d.xp,"XP"],[d.gear,"gear"],[d.materials,"material","materials"],
     [d.eggs,"egg","eggs"],[d.bottles,"sealed bottle","sealed bottles"]]
-    .filter(([n])=>n).map(([n,one,many])=>n+" "+(n===1?one:many||one)).join(" · ");
+    .filter(([n])=>n).map(([n,one,many])=>item(({gold:"gold",egg:"egg",gear:"chest",material:"ore","sealed bottle":"potion"})[one])+n+" "+(n===1?one:many||one)).join(" · ");
   return `<div class="fallen">
     <svg viewBox="0 0 160 44" shape-rendering="crispEdges" aria-hidden="true">
       <defs><linearGradient id="dusk" x2="0" y2="1"><stop stop-color="#19172e"/><stop offset="1" stop-color="#c35d69"/></linearGradient></defs>
@@ -446,7 +448,7 @@ function prepareDungeon(){
   const known=X.names.slice(i*12,i*12+11).filter((_,k)=>j.book[i*12+k]);
   const bosses=D.worlds.filter((_,k)=>j.book[k*12+11]?.wins||k<g.won).map(w=>w[4]);
   const timer=mist(i),base=1+i*5;
-  const gear=R.slots.flatMap((slot,k)=>g.worn[k]?[esc(slot)+" · "+esc(g.worn[k].name)]:[]);
+  const gear=R.slots.flatMap((slot,k)=>g.worn[k]?[equipment(g.worn[k])+esc(slot)+" · "+esc(g.worn[k].name)]:[]);
   return `<div class="briefing" style="--realm:${col}">
     ${sprite("codex",i*12+11,"tiny")}<div><b>${name}</b><small>5 floors · ${boss}</small>
     <small>Suggested level ${base}–${base+4} · You’re Lv ${g.lv}</small></div></div>
@@ -454,7 +456,7 @@ function prepareDungeon(){
     <div class="line"><b>${p.hp} HP · ${p.mp} MP</b><small>${p.atk} ATK · ${p.armor} DEF</small></div>
     ${card(Provisions.cabinet(g,(n,label,off,kind)=>btn("pack "+n,label,"supplyBtn",off).replace("<button",'<button aria-label="'+(n%2?"Add ":"Remove ")+kind+'"')))}
     ${btn("depart "+i,timer?"Entrance sealed":g.energy<10?"Need 10 energy":"Enter dungeon · 10 energy","action",!!timer||g.energy<10||!!g.run)}
-    <small>${g.energy} energy available · Defeat forfeits all new loot, including eggs. Your stored gold is safe.</small>
+    <small>${item("energy")}${g.energy} energy available · Defeat forfeits all new loot, including eggs. Your stored gold is safe.</small>
     ${card("<b>Equipment</b><p>"+(gear.join("<br>")||"No gear equipped")+"</p><b>Known enemies</b><p>"+(known.join(" · ")||"None encountered")+"</p><b>Defeated bosses</b><p>"+(bosses.join(" · ")||"None defeated")+"</p>")}`;
 }
 function explore() {
@@ -464,7 +466,7 @@ function explore() {
   if (e) return battle();
   return `<div class="bar"><b>${D.worlds[r.world][0]} · ${r.floor}/5</b><span>HP ${r.hp}/${p.hp} · MP ${r.mp}</span></div>
 <canvas class="map" width="176" height="144" aria-label="Dungeon. Move with arrow keys or the directional pad."></canvas>
-<div class="bar"><small>${r.gold} gold · ${r.items.length} gear · ${Wk.count(r.cargo)} materials · ${r.xp} XP · ${r.finds?.length || 0} eggs</small>${btn("drink", "Heal ×" + g.potions, "", !g.potions || r.hp >= p.hp)}</div>
+<div class="bar"><small>${item("gold")}${r.gold} gold · ${item("loot")}${r.items.length} gear · ${Wk.count(r.cargo)} materials · ${r.xp} XP · ${r.finds?.length || 0} eggs</small>${btn("drink", "Heal ×" + g.potions, "", !g.potions || r.hp >= p.hp)}</div>
 ${(r.finds||[]).map(e=>btn("protect "+e.uid,rarity(e.tier)+(r.safeEgg===e.uid?" · Protected":" · Protect"),"",r.safeEgg===e.uid)).join("")}
 ${D.ready(r) ? row(btn("bank", r.floor === 5 ? "Claim victory" : "Extract loot", "primary") + (r.floor < 5 ? btn("next", "Next floor", "good") : "")) : ""}
 <div class="pad"><span></span>${btn("move -17", "▲")}<span></span>${btn("move -1", "◀") + btn("move 0", "Wait") + btn("move 1", "▶")}<span></span>${btn("move 17", "▼")}</div>
@@ -538,7 +540,7 @@ function skills() {
 }
 
 function itemInfo(it) {
-  return it ? rarity(it.tier)+" · "+esc(it.name)+"<br><small>"+R.slots[it.slot]+" · Cosmetic · Lv."+(it.lv||1)+"</small>" : "<small>Empty</small>";
+  return it ? equipment(it)+rarity(it.tier)+" · "+esc(it.name)+"<br><small>"+R.slots[it.slot]+" · Cosmetic · Lv."+(it.lv||1)+"</small>" : "<small>Empty</small>";
 }
 function bag(shop=false,smith=false){
   return "<h3>Bag · "+g.gear.length+"</h3>"+(list(g.gear,(it,i)=>{
@@ -551,10 +553,10 @@ function bag(shop=false,smith=false){
   })||"<small>Craft gear or extract it from a dungeon.</small>");
 }
 function inventory(shop = false) {
-  return row(nav("wardrobe","Wardrobe")+nav("stores","Materials"))+`<p>${icon(2)} ${g.gold} · ${g.potions} potions · ${g.ether} ethers · ${g.herbs} herbs</p>
+  return row(nav("wardrobe","Wardrobe")+nav("stores","Materials"))+`<p>${icon(2)} ${g.gold} · ${item("potion")}${g.potions} potions · ${item("ether")}${g.ether} ethers · ${item("herb")}${g.herbs} herbs</p>
 ${
   shop
-    ? `<small>Charisma discount ${Math.round(R.derived(g).discount * 100)}% · Town supplies</small>${row(btn("buy 0", "Potion · " + R.price(g, 10)) + btn("buy 1", "Ether · " + R.price(g, 15)) + btn("buy 2", "Herb · " + R.price(g, 5)))}${btn("gift", "Daily greeting · " + (1 + Math.floor(g.stats[6].lv / 3)) + " herbs", "good", g.gift === g.day)}`
+    ? `<small>Charisma discount ${Math.round(R.derived(g).discount * 100)}% · Town supplies</small>${row(btn("buy 0", item("potion")+"Potion · " + R.price(g, 10)) + btn("buy 1", item("ether")+"Ether · " + R.price(g, 15)) + btn("buy 2", item("herb")+"Herb · " + R.price(g, 5)))}${btn("gift", "Daily greeting · " + (1 + Math.floor(g.stats[6].lv / 3)) + " herbs", "good", g.gift === g.day)}`
     : `<div class="line">${sprite("hero", 0, "big")}<div class="grow">Gear changes your appearance. Real-life progress powers your attacks.</div></div>
 ${Legacy.owned(g)?`<div class="relic"><canvas data-heirloom width="32" height="32"></canvas><div><b>${Legacy.names[g.awakening.claim.role]}</b><br><em>Legacy · Appearance only</em><br>${btn("legacy",g.awakening.showLegacy?"Remove appearance":"Equip appearance")}</div></div>`:""}
 <details><summary>Equipment · ${Object.keys(g.worn).length}/11</summary>${list(R.slots, (s, i) => card(`<b>${s}</b> · ${itemInfo(g.worn[i])}${g.worn[i] ? row(btn("removeGear " + i, "Unequip", "", !!g.run?.fight)) : ""}`))}</details>`
@@ -736,7 +738,7 @@ function view() {
     case "wood": case "studio": case "brew": case "wardrobe": case "stores": case "divine":
       return Atelier.page(g,screen);
     case "alchemy":
-      return nav("brew","Dungeon recipes")+`<p>${g.herbs} herbs · ${g.gold} gold</p>${btn("craft 0", "Brew potion · 2 herbs") + btn("craft 1", "Brew ether · 3 herbs") + btn("buy 0", "Buy potion · " + R.price(g, 10)) + btn("buy 1", "Buy ether · " + R.price(g, 15))}`;
+      return nav("brew","Dungeon recipes")+`<p>${item("herb")}${g.herbs} herbs · ${item("gold")}${g.gold} gold</p>${btn("craft 0", item("potion")+"Brew potion · 2 herbs") + btn("craft 1", item("ether")+"Brew ether · 3 herbs") + btn("buy 0", item("potion")+"Buy potion · " + R.price(g, 10)) + btn("buy 1", item("ether")+"Buy ether · " + R.price(g, 15))}`;
     case "guild":
       return Guild.reception(g,atGuild())+nav("bestiary","Bestiary")+(atGuild()?Atelier.delivery(g):"")+guild();
     case "contracts": return Guild.board(g,contractTab,atGuild());
@@ -1219,7 +1221,7 @@ async function handle(action) {
             save();
             fx(result.chest?"chest":"quest");
             if(result.changed.length||result.chest){render();return showReceipt(result)}
-            toast(result.title+" · "+result.lines[0]);
+            toast(result.title+" · "+result.lines[0],"energy");
             let el = document.createElement("div");
             el.className = "flight";
             el.textContent = "+" + (r.e - r.over);
@@ -1259,7 +1261,7 @@ async function handle(action) {
         "Retreat?",
         g.run.pack?"Keep your loot and earned XP, including eggs and sealed bottles. You won’t clear this floor or receive the extraction bonus.":"Leave unprotected loot and XP behind. Your protected egg and starting gold are safe.",
         () => {
-          toast(D.finish(g, "retreat"));
+          toast(D.finish(g, "retreat"),"loot");
           save();
           go("hub");
         },
@@ -1287,7 +1289,7 @@ async function handle(action) {
     case "bank": {
       let lv = g.lv;
       const bossRun=g.run.floor===5;
-      toast(D.finish(g, "bank"));
+      toast(D.finish(g, "bank"),"loot");
       if(!g.run)Guide.discover(g,"extract");
       fx(g.lv > lv ? "level" : "win");
       save();
@@ -1383,7 +1385,7 @@ async function handle(action) {
       if(a==="craft")Life.progress(g,"craft");
       g[["potions", "ether", "herbs"][n]]++;
       fx("chest");
-      toast("Added to inventory");
+      toast("Added to inventory",["potion","ether","herb"][n]);
       break;
     }
     case "gift":
@@ -1416,7 +1418,7 @@ async function handle(action) {
         g.potions++;
         g.dust++;
         fx("chest");
-        toast("+1 potion · +1 dust");
+        toast("+1 potion · +1 dust","potion");
       }
       break;
     case "low":

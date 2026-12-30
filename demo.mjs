@@ -77,8 +77,9 @@ const monthly=new URLSearchParams(location.search).get("monthly");
 const weekly=new URLSearchParams(location.search).get("weekly")==="1";
 const dailyMode=new URLSearchParams(location.search).get("daily");
 const daily=dailyMode==="1"||dailyMode==="draw";
+const polish=new URLSearchParams(location.search).get("polish");
 const rebalance=new URLSearchParams(location.search).get("rebalance");
-const slot=globalThis.demoSlot=rebalance?"rebalance."+rebalance:archive?"preview.library."+archive:activity?"preview.activity."+activity:monthly?"preview.monthly."+monthly:weekly?"preview.weekly":dailyMode==="draw"?"preview.sample":daily?"preview.daily":guideMode?"awakening.guide."+guideMode:restoration?"awakening.restore."+restoration:light?"awakening.light."+light:steps?"awakening.steps":awakening?"awakening.preview":styling==="new"?"look.new":styling==="edit"?"look.edit":valley?"river.guest":duel?"duel."+duel:demo?"chapter."+story:guild?"guild."+guest:globalThis.localHouse?"house."+localHouse.id:boss?"phase3.boss."+boss[1]:"realm.guest";
+const slot=globalThis.demoSlot=polish?"preview.polish":rebalance?"rebalance."+rebalance:archive?"preview.library."+archive:activity?"preview.activity."+activity:monthly?"preview.monthly."+monthly:weekly?"preview.weekly":dailyMode==="draw"?"preview.sample":daily?"preview.daily":guideMode?"awakening.guide."+guideMode:restoration?"awakening.restore."+restoration:light?"awakening.light."+light:steps?"awakening.steps":awakening?"awakening.preview":styling==="new"?"look.new":styling==="edit"?"look.edit":valley?"river.guest":duel?"duel."+duel:demo?"chapter."+story:guild?"guild."+guest:globalThis.localHouse?"house."+localHouse.id:boss?"phase3.boss."+boss[1]:"realm.guest";
 export function seed(game){
  if(awakening||styling==="new")return;
  // Disposable sample of today's pool. Never change the persistent preview hero.
@@ -113,6 +114,14 @@ export function seed(game){
  }
  if(styling==="edit")delete game.expression;
  const existing=JSON.parse(localStorage.getItem(slot)||"null");
+ if(polish&&!existing){
+   game=S.upgrade(game);
+   Object.assign(game,{hair:2,dye:4,herbs:8,energy:95,won:6,potions:6,ether:4});
+   game.worn[5]=item("Briar blade",5,1,0);
+   game.gear.push(item("Rime helm",0,2,3),item("Hollow cowl",0,3,1),item("Astral cape",10,2,5));
+   game.sanctuary.owned["0/0"]={count:1,discovered:Date.now()};
+   game.sanctuary.equipped="0/0";game.sanctuary.dust=75;
+ }
  if(rebalance&&!existing){
    game=S.upgrade(game);
    game.energy=100;game.won=6;game.potions=10;game.ether=6;
@@ -258,6 +267,10 @@ export function seed(game){
  localStorage.setItem(slot,JSON.stringify({game,rev:1}));
 }
 export async function enter(){
+ if(["inventory","pets","stores","shop","alchemy","dungeons"].includes(polish)){
+   const button=document.createElement("button");button.dataset.a="go "+polish;
+   document.querySelector("#app").append(button);button.click();return;
+ }
  if(rebalance){
    const button=document.createElement("button");
    button.dataset.a=new URLSearchParams(location.search).get("place")==="house"?"go residence":"go dungeons";
