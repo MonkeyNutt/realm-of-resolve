@@ -29,9 +29,6 @@ return http.createServer((req,res)=>{
   if(!/^((?:sanctuary|divine)\/)?[\w-]+\.(?:m?js|html|wav|woff2|png|css|webmanifest)$/.test(f)||!fs.existsSync(f))return res.writeHead(404).end();
   res.setHeader("Content-Security-Policy","connect-src 'self'");
   res.setHeader("Content-Type",({wav:"audio/wav",html:"text/html; charset=utf-8",js:"text/javascript",mjs:"text/javascript",css:"text/css",woff2:"font/woff2",png:"image/png"})[f.split(".").pop()]||"application/json");
-  // The weapon sheet composites its own poses on the standard hero.
-  if(f==="art.js"&&req.url.endsWith("?unarmed"))return res.end(fs.readFileSync(f,"utf8")
-    .replace(/  const legacy=equipped\(g\);[\s\S]*?(?=export function creature)/,"  c.restore();c.restore();\n}\n"));
   if(f==="monuments.mjs")return res.end(fs.readFileSync(f,"utf8")
     .replace("if(playable(active)&&(!owner||guardianSync))", "if(!simulated&&playable(active)&&!owner)")
     .replace("if(playable(reserved))", "if(!simulated&&playable(reserved))")

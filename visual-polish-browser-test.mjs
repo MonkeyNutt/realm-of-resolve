@@ -34,8 +34,8 @@ await runBrowser(false,async({assert,size,visit,click,ready,wait,js,shot,errors}
    return "ok";
  })()`);
  assert.equal(result,"ok");
- await action("wear 0");await shot("helmet");
- await js("document.querySelector('details').open=true");await action("removeGear 0");
+ await action("viewItem 0");await action("wear 0");await shot("helmet");
+ await js("document.querySelector('details').open=true");await action("viewWorn 0");await action("removeGear 0");
  assert(await js("JSON.parse(localStorage.getItem(demoSlot)).game.hair===2"));
  await open("pets");await shot("species");await action("san view:2/0");await action("san view:2/4");await wait(300);await shot("locked");
  assert(await js("document.querySelector('.unseen').getContext('2d').getImageData(0,0,1,1).data[3]===0"));

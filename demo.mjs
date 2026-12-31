@@ -79,13 +79,16 @@ const dailyMode=new URLSearchParams(location.search).get("daily");
 const daily=dailyMode==="1"||dailyMode==="draw";
 const target=new URLSearchParams(location.search).get("enemy");
 const duelId=/^(?:[0-9]|[1-6][0-9]|7[01])$/.test(target)?Number(target):null;
+import {samples as weaponSamples} from "./weapon-samples.mjs";
+import {named} from "./weapon-catalog.mjs";
+const bagDemo=new URLSearchParams(location.search).get("arsenal");
 const chestParams=new URLSearchParams(location.search);
 const petDemo=chestParams.get("follower");
 const followerDemo=S.species.findIndex((_,i)=>String(i)===petDemo);
 const dailyTier=["normal","uncommon","rare","epic","legendary","hatch"].indexOf(chestParams.get("chest"));
 const polish=new URLSearchParams(location.search).get("polish");
 const rebalance=new URLSearchParams(location.search).get("rebalance");
-const slot=globalThis.demoSlot=followerDemo>=0?'preview.follower.'+followerDemo:dailyTier>=0?'preview.chest.'+dailyTier+'.'+(chestParams.get('sample')||1):duelId!==null?"enemy.preview":polish?"preview.polish":rebalance?"rebalance."+rebalance:archive?"preview.library."+archive:activity?"preview.activity."+activity:monthly?"preview.monthly."+monthly:weekly?"preview.weekly":dailyMode==="draw"?"preview.sample":daily?"preview.daily":guideMode?"awakening.guide."+guideMode:restoration?"awakening.restore."+restoration:light?"awakening.light."+light:steps?"awakening.steps":awakening?"awakening.preview":styling==="new"?"look.new":styling==="edit"?"look.edit":valley?"river.guest":duel?"duel."+duel:demo?"chapter."+story:guild?"guild."+guest:globalThis.localHouse?"house."+localHouse.id:boss?"phase3.boss."+boss[1]:"realm.guest";
+const slot=globalThis.demoSlot=bagDemo?"preview.weapons."+bagDemo:followerDemo>=0?'preview.follower.'+followerDemo:dailyTier>=0?'preview.chest.'+dailyTier+'.'+(chestParams.get('sample')||1):duelId!==null?"enemy.preview":polish?"preview.polish":rebalance?"rebalance."+rebalance:archive?"preview.library."+archive:activity?"preview.activity."+activity:monthly?"preview.monthly."+monthly:weekly?"preview.weekly":dailyMode==="draw"?"preview.sample":daily?"preview.daily":guideMode?"awakening.guide."+guideMode:restoration?"awakening.restore."+restoration:light?"awakening.light."+light:steps?"awakening.steps":awakening?"awakening.preview":styling==="new"?"look.new":styling==="edit"?"look.edit":valley?"river.guest":duel?"duel."+duel:demo?"chapter."+story:guild?"guild."+guest:globalThis.localHouse?"house."+localHouse.id:boss?"phase3.boss."+boss[1]:"realm.guest";
 export function seed(game){
  if(awakening||styling==="new")return;
  // Disposable sample of today's pool. Never change the persistent preview hero.
@@ -141,6 +144,22 @@ export function seed(game){
        game.sanctuary.serial=1;
        game.sanctuary.slots[0]={uid:1,id:0,tier:0,origin:0,source:"boss",found:Date.now()-7200000,start:Date.now()-7200000,end:Date.now()-100,paid:0};
      }
+   }
+ }
+ if(bagDemo&&!existing){
+   game=S.upgrade(game);
+   Object.assign(game,{won:6,lv:25,hair:2,dye:4,weaponVersion:1});
+   game.stats.forEach(stat=>stat.lv=12);
+   const gear=weaponSamples.map(([name])=>{
+     const d=named.get(name);
+     return {...item(name,5,d.tier,d.world??5),weaponId:d.id};
+   });
+   game.gear.push(item("Rime cuirass",1,2,3),item("Reed pendant",7,2,2),item("Briar guard",6,1,0),
+     item("Astral cape",10,3,5),item("Hollow helm",0,2,1),...gear, {...gear[6]}, {...gear[6]});
+   if(bagDemo==="migration"){
+     delete game.weaponVersion;
+     game.gear=[item("Bone Main hand",5,2,1),item("Briar sabre",5,1,0),item("Rime cuirass",1,2,3)];
+     game.worn[5]={...item("Hellglass",5,2,4),unique:true};
    }
  }
  if(polish&&!existing){
@@ -301,6 +320,7 @@ export function seed(game){
  localStorage.setItem(slot,JSON.stringify({game,rev:1}));
 }
 export async function enter(){
+ if(bagDemo){document.querySelector('[data-a="go inventory"]').click();return}
  if(["inventory","pets","stores","shop","alchemy","dungeons"].includes(polish)){
    const button=document.createElement("button");button.dataset.a="go "+polish;
    document.querySelector("#app").append(button);button.click();return;

@@ -1381,3 +1381,50 @@ button:focus-visible {outline:3px solid #ffe396;outline-offset:-4px}
 @keyframes prizeArc{0%{transform:translate(var(--dx),var(--dy)) scale(.25);opacity:0}33%{transform:translate(calc(var(--dx)*.5),calc(var(--dy) - 38px))}72%,100%{transform:none}86%{transform:translateY(-10px)}}
 #dailyLoot.quiet *{animation:none;transition:none}
 @media(prefers-reduced-motion:reduce){.waiting .valleyChest,.supplyScene *{animation:none;transition:none}}
+
+/* Equipment list and inspection */
+.bagHead,.bagControls,.inspectHead{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.bagControls select{flex:1;width:0;font-size:17px}
+.bagControls #gearSort{flex:1.2}
+.bagHead button{font-size:17px}
+.bagRows,.wornList[open]{display:grid;gap:5px}
+.wornList summary{cursor:pointer;color:var(--gold);padding:10px 0}
+.wornList>small{display:block;padding:4px}
+.gearEntry{display:grid;width:100%;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;text-align:left;background:#24233b;border:1px solid #4f4c6a;box-shadow:inset 0 -3px #141426;overflow-wrap:anywhere}
+.gearEntry b{font-size:20px}
+.gearEntry small{display:block}
+.gearIcon{background:#131326;box-shadow:0 0 0 1px #494662;padding:8px;display:grid;place-items:center}
+.gearIcon :is(canvas,svg){margin:0;width:24px;height:24px}
+.gearEntry>span:last-child{color:#e6bd82;font-size:26px}
+.favMark{font:18px system-ui;color:#ffda68;margin-left:7px}
+.restriction{color:#ffb091}
+#inspectGear{width:min(94vw,426px);max-height:94dvh;overflow:auto;overscroll-behavior:contain;margin:auto;padding:14px;background:#17172c;border:2px solid var(--tier);color:#f5ebdf;text-align:center;box-shadow:0 0 0 4px #0d0e20}
+#inspectGear::backdrop{background:#050511cc}
+#inspectGear h2,.inspectHead small{color:var(--tier)}
+#inspectGear h2{font-size:14px;overflow-wrap:anywhere}
+#inspectGear>*,#inspectGear .row{margin:5px 0}
+#inspectGear .row button{flex:1}
+#inspectGear button{font-size:18px}
+#inspectGear button[data-a^="wear "],#inspectGear button[data-a^="removeGear "]{background:#256a57;box-shadow:inset 0 2px #4dad91,inset 0 -4px #163a32}
+.gearArt{display:grid;place-items:center;background:radial-gradient(closest-side,color-mix(in srgb,var(--tier) 17%,transparent),transparent);padding:6px}
+.gearArt :is(canvas,svg.itemStamp){width:min(160px,25dvh);height:min(160px,25dvh);margin:0}
+.gearArt canvas[width="64"]{width:min(192px,30dvh);height:min(192px,30dvh)}
+.gearFacts{display:grid;gap:4px;background:#101125;padding:9px;overflow-wrap:anywhere}
+.gearFacts small{color:#eac687}
+#inspectGear :is(p,.gearFacts){font-size:18px}
+#bagTarget{width:100%;height:auto}
+#bagTarget[hidden]{display:none}
+@media(max-height:700px){
+ #inspectGear .gearArt :is(canvas,svg.itemStamp){width:116px;height:116px}
+ #inspectGear .gearArt{padding:0}
+ #inspectGear .gearFacts{gap:2px;padding:5px}
+ #inspectGear h2{font-size:12px}
+}
+#inspectGear [data-a=dummy]{width:100%}
+@media(max-width:390px){
+ .gearIcon :is(canvas,svg){width:20px;height:20px}
+ .bagControls select,.bagHead button{padding:5px;font-size:16px}
+ .gearEntry{padding:8px}.gearEntry b{font-size:18px}
+ #inspectGear{padding:9px}
+ #inspectGear button{padding:6px;font-size:16px}
+}

@@ -83,7 +83,7 @@ const test=async()=>{
    if(i===6){
      if(q(".inside").scrollWidth>q(".inside").clientWidth+2)throw Error("forge overflow");
      await doAction("crafting 0");
-     await doAction("wear 1");
+     await doAction("viewItem 1");await doAction("wear 1");
      await doAction("go wardrobe");
      q("#look0").value="Iron";
      await doAction("saveLook 0");

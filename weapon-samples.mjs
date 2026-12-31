@@ -343,3 +343,49 @@ export function sprite(canvas,id,time=0,part=0){
  }
  out.putImageData(img,0,0);
 }
+
+const sampleIds=["travelers-edge","ironbound","willow-bow","mossguard-saber","bone-harp","goblin-crushers","frostveil","vipers-tongue","silent-snow","funeral-pyre","the-fleshbound-gospel","the-watching-one","hellglass","heart-of-the-mire","wings-of-orionis","dawnkeeper","singularity","mercy-malice","harvest-moon","the-longest-night"];
+export const sampleIndex=id=>sampleIds.indexOf(id);
+export function drawHand(c,index,held,pair,side,back,t,swing){
+ c.save();
+ const floating=[10,11,13,16,19].includes(index);
+ const big=[1,9,12,18].includes(index);
+ const mirrored=side>0||(!side&&back);
+ if(mirrored){c.translate(48,0);c.scale(-1,1)}
+ function hold(hand,angle,size,offsetX,offsetY){
+   c.save();c.translate(hand,33+Math.round(Math.sin(t/370)*.65));
+   c.rotate(angle-swing);c.drawImage(held,-offsetX,-offsetY,size,size);c.restore();
+ }
+ const hand=side?14:12;
+ if(floating)hold(hand-8,0,22,11,19+Math.round(Math.sin(t/310)*2));
+ else if(index===5||index===17){
+   // Paint each hand from its own isolated sprite.
+   for(const u of [hand,side?25:36]){
+     c.save();c.translate(u,33);
+     if(u!==hand)c.scale(-1,1);
+     c.rotate(-swing);
+     c.rotate(index===17?-.9:0);
+     c.drawImage(pair[Number(u!==hand)],-13,index===5?-16:-21,26,26);
+     c.restore();
+   }
+ }else if(index===2||index===14)hold(hand-3,2.43,30,15,15);
+ else if(index===4)hold(hand,0,24,10,16);
+ else hold(hand,big?-1.12:-1.16,big?34:28,big?9:7,big?25:21);
+ c.restore();
+}
+
+const canvases=new Map();
+export function equippedSample(c,index,side,back,t,swing){
+ let frame=canvases.get(index);
+ if(!frame){
+   const make=()=>Object.assign(document.createElement("canvas"),{width:32,height:32});
+   frame={held:make(),pair:[]};
+   if(index===5||index===17)frame.pair=[-1,1].map(part=>{
+     const tile=make();sprite(tile,index,0,part);return tile;
+   });
+   canvases.set(index,frame);
+ }
+ const tick=samples[index][2]<2?0:Math.floor(t/110);
+ if(frame.tick!==tick){sprite(frame.held,index,t);frame.tick=tick}
+ drawHand(c,index,frame.held,frame.pair,side,back,t,swing||0);
+}

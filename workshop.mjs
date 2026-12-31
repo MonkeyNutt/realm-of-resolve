@@ -1,3 +1,4 @@
+import {canWear,protectedWeapon} from "./arsenal.mjs";
 import {bond} from "./guild-life.mjs";
 // Additive save data. Run cargo is only transferred on a successful extraction.
 export const pools=[
@@ -43,7 +44,7 @@ export function gather(r,dist){
 export function item(name,slot,tier,world){
  return {name,slot,tier,world,stat:0,power:0,lv:1,up:0,set:themes[world],cosmetic:true};
 }
-export const protectedItem=(g,it)=>!it||relics.includes(it.name)||it.tier===4||it.locked||it.unique||it.achievement||it.displayed||
+export const protectedItem=(g,it)=>!it||protectedWeapon(it)||relics.includes(it.name)||it.tier===4||it.locked||it.unique||it.achievement||it.displayed||
  Object.values(g.worn).includes(it)||state(g).presets.some(p=>p.ids.includes(it.uid)&&it.uid);
 export const value=(it,special=false)=>[2,4,7,12,0][it.tier]+(special?1:0);
 function recycle(g,it){
@@ -159,7 +160,7 @@ export function act(g,op,id,now,label=""){
    const p=s.presets[id];
    if(!p||g.run?.fight)return;
    const bag=[...g.gear,...Object.values(g.worn)],items=p.ids.map(uid=>bag.find(a=>a.uid===uid));
-   if(items.some(a=>!a||a.displayed||a.lv>g.lv))return;
+   if(items.some(a=>!canWear(g,a)))return;
    g.worn=Object.fromEntries(items.map(a=>[a.slot,a]));g.gear=bag.filter(a=>!items.includes(a));
    Object.assign(g,{skin:p.skin,dye:p.dye,outfit:p.outfit});
  }else if(op==="build"){

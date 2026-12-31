@@ -1,3 +1,5 @@
+import * as Arsenal from "./arsenal.mjs";
+import * as Bag from "./weapon-bag.mjs";
 import {item,equipment} from "./items.mjs";
 import * as Supply from "./daily-chest.mjs";
 import * as Provisions from "./provisions.mjs";
@@ -553,26 +555,16 @@ function skills() {
 function itemInfo(it) {
   return it ? equipment(it)+rarity(it.tier)+" · "+esc(it.name)+"<br><small>"+R.slots[it.slot]+" · Cosmetic · Lv."+(it.lv||1)+"</small>" : "<small>Empty</small>";
 }
-function bag(shop=false,smith=false){
-  return "<h3>Bag · "+g.gear.length+"</h3>"+(list(g.gear,(it,i)=>{
-    const safe=Wk.protectedItem(g,it),price=Wk.value(it,smith&&it.slot<=6);
-    return card('<div class="line">'+sprite("try",i)+ '<div>'+itemInfo(it)+'</div></div>'+
-      row((shop?"":btn("wear "+i,"Equip","good",it.displayed||it.lv>g.lv||!!g.run?.fight))+
-      btn("lock "+i,it.locked?"Unlock":"Lock")+
-      (shop||smith?btn((smith?"smithSale ":"sale ")+i,"Sell · "+price,"",safe):"")+
-      btn("salvage "+i,"Dismantle","",safe))+(safe?"<small>Protected</small>":""));
-  })||"<small>Craft gear or extract it from a dungeon.</small>");
-}
 function inventory(shop = false) {
   return row(nav("wardrobe","Wardrobe")+nav("stores","Materials"))+`<p>${icon(2)} ${g.gold} · ${item("potion")}${g.potions} potions · ${item("ether")}${g.ether} ethers · ${item("herb")}${g.herbs} herbs</p>
 ${
   shop
     ? `<small>Charisma discount ${Math.round(R.derived(g).discount * 100)}% · Town supplies</small>${row(btn("buy 0", item("potion")+"Potion · " + R.price(g, 10)) + btn("buy 1", item("ether")+"Ether · " + R.price(g, 15)) + btn("buy 2", item("herb")+"Herb · " + R.price(g, 5)))}${btn("gift", "Daily greeting · " + (1 + Math.floor(g.stats[6].lv / 3)) + " herbs", "good", g.gift === g.day)}`
-    : `<div class="line">${sprite("hero", 0, "big")}<div class="grow">Gear changes your appearance. Real-life progress powers your attacks.</div></div>
+    : `<small>Tap equipment to inspect it. Real-life progress powers your attacks.</small>
 ${Legacy.owned(g)?`<div class="relic"><canvas data-heirloom width="32" height="32"></canvas><div><b>${Legacy.names[g.awakening.claim.role]}</b><br><em>Legacy · Appearance only</em><br>${btn("legacy",g.awakening.showLegacy?"Remove appearance":"Equip appearance")}</div></div>`:""}
-<details><summary>Equipment · ${Object.keys(g.worn).length}/11</summary>${list(R.slots, (s, i) => card(`<b>${s}</b> · ${itemInfo(g.worn[i])}${g.worn[i] ? row(btn("removeGear " + i, "Unequip", "", !!g.run?.fight)) : ""}`))}</details>`
+${Bag.worn(g)}`
 }
-${bag(shop)}`;
+${Bag.bag(g)}`;
 }
 function hall() {
   return `<p>Best streak ${g.best} · Deepest floor ${g.depth} · Campaign ${g.won}/6</p>
@@ -745,7 +737,7 @@ function view() {
     case "shop":
       return Atelier.market(g)+inventory(true);
     case "forge":
-      return Atelier.page(g,screen)+"<h3>Armorer’s counter</h3><small>+1 gold for weapons and armor</small>"+bag(false,true);
+      return Atelier.page(g,screen)+"<h3>Armorer’s counter</h3><small>+1 gold for weapons and armor</small>"+Bag.bag(g);
     case "wood": case "studio": case "brew": case "wardrobe": case "stores": case "divine":
       return Atelier.page(g,screen);
     case "alchemy":
@@ -860,6 +852,7 @@ function render(keep = false) {
   document
     .querySelectorAll("[data-icon]")
     .forEach((el) => A.icon(el, Number(el.getAttribute("data-icon"))));
+  Bag.bind();
   music(screen, g);
   paint(performance.now());
 }
@@ -880,6 +873,7 @@ function paint(time) {
     bg.height = height;
     document.documentElement.style.setProperty("--px", scale + "px");
   }
+  Bag.paint(t);
   const relic=$("[data-heirloom]");
   if(relic){const ctx=relic.getContext("2d");ctx.clearRect(0,0,32,32);Legacy.weapon(ctx,g.awakening.claim.role,t)}
   const valley=$("#river");
@@ -920,10 +914,6 @@ function paint(time) {
     }
     else if(type==="design") A.design(el,Wk.recipe(g,i),t);
     else if(type==="fitting") A.hero(el,Atelier.preview(g,i),t);
-    else if(type==="try"){
-      const it=g.gear[i];
-      if(it)A.hero(el,{...g,worn:{...g.worn,[it.slot]:it}},t);
-    }
     else if (type === "class") A.hero(el, { ...g, role: i, worn: {} }, t);
     else if (type === "building") A.building(el, i);
     else if (type === "avatar") A.hero(el, social.list[i].profile, t);
@@ -1319,8 +1309,16 @@ async function handle(action) {
     case "act":
       await fight(n);
       return;
+    case "viewItem":case "viewWorn":
+      return Bag.inspect(g,a==="viewItem"?g.gear[n]:g.worn[n],{screen,run,still:quietChest()});
+    case "starGear":case "starWorn":{
+      const it=a==="starGear"?g.gear[n]:g.worn[n];
+      if(!it)return;
+      it.favorite=!it.favorite;
+      break;
+    }
     case "role":
-      if (!g.run?.fight && R.unlocked(g, n)) g.role = n;
+      if (!g.run?.fight && R.classes[n]&&R.unlocked(g,n))Arsenal.changeClass(g,n);
       break;
     case "select":
       slot = n;
@@ -1343,18 +1341,13 @@ async function handle(action) {
       break;
     case "wear": {
       let it = g.gear[n];
-      if (!it || it.displayed || it.lv > g.lv || g.run?.fight) return;
-      g.gear.splice(n, 1);
-      if (g.worn[it.slot]) g.gear.push(g.worn[it.slot]);
-      g.worn[it.slot] = it;
+      if(!Arsenal.wear(g,n))return;
       if(it.slot===5&&Legacy.owned(g))(g.awakening.objectives??={}).weapon=true;
       fx("equip");
       break;
     }
     case "removeGear":
-      if(!g.worn[n]||g.run?.fight)return;
-      g.gear.push(g.worn[n]);
-      delete g.worn[n];
+      if(!Arsenal.remove(g,n))return;
       break;
     case "checkBuild":
       render(true);
@@ -1367,17 +1360,17 @@ async function handle(action) {
       if(a==="smithSale"&&screen!=="forge")return;
       const it=g.gear[n],building=a==="build",deleting=a==="deleteLook";
       if(!building&&!deleting&&Wk.protectedItem(g,it))return;
-      const desc=building?"Spend the listed materials and gold to begin construction?":deleting?"Remove this saved look? Your items will stay in your bag or equipped.":esc(it.name)+(a==="salvage"?" → "+Wk.materials[(it.world??0)*3+(it.tier>=3?2:it.slot%2)]:" → "+Wk.value(it,a==="smithSale"&&it.slot<=6)+" gold");
+      const desc=building?"Spend the listed materials and gold to begin construction?":deleting?"Remove this saved look? Your items will stay in your bag or equipped.":esc(Arsenal.label(it))+(a==="salvage"?" → "+Wk.materials[(it.world??0)*3+(it.tier>=3?2:it.slot%2)]:" → "+Wk.value(it,a==="smithSale"&&it.slot<=6)+" gold");
       confirmBox(building?"Upgrade house":deleting?"Delete look":a==="salvage"?"Dismantle":"Sell",desc,()=>{
-        if(Wk.act(g,a,n,now()))save();
+        if((building||deleting||g.gear[n]===it)&&Wk.act(g,a,n,now()))save();
         render(true);
       });
       return;
     }
-    case "policy": case "saveLook": case "applyLook": case "lock": case "plan": case "stock":
+    case "policy": case "saveLook": case "wearPreset": case "lock": case "plan": case "stock":
     case "divine": case "visit": case "delivery": case "complete": case "place": case "crafting":
       if(a==="delivery"&&!atGuild())return toast("Visit Guild reception");
-      if(!Wk.act(g,a,a==="policy"?b:n,now(),$("#look"+n)?.value))return toast("Check requirements or enter a name.");
+      if(!Wk.act(g,a==="wearPreset"?"applyLook":a,a==="policy"?b:n,now(),$("#look"+n)?.value))return toast("Check requirements or enter a name.");
       if(a==="crafting")Life.progress(g,"craft");
       if(a==="crafting")toast(Wk.recipe(g,n).name+" crafted");
       break;
@@ -1536,6 +1529,9 @@ app.addEventListener("click", (e) => {
     if (D.dist(i, g.run.pos) === 1) run("move " + (i - g.run.pos));
   }
 });
+app.addEventListener("change",e=>{
+  if(Bag.change(e.target)){render(true);document.getElementById(e.target.id)?.focus({preventScroll:true})}
+});
 app.addEventListener("input", (e) => {
   let el = e.target;
   if (el.id === "heroName") g.name = el.value;
@@ -1561,6 +1557,7 @@ app.addEventListener("submit", async (e) => {
   }
 });
 window.addEventListener("keydown", (e) => {
+  if($("#inspectGear"))return;
   if (e.key === "Escape" && screen !== "hub" && screen !== "create")
     return run("back");
   if (screen !== "map" || question || g.run?.expedition) return;

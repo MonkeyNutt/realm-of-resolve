@@ -88,7 +88,7 @@ export function page(g,screen){
  if(screen==="wardrobe")return head+'<div class="line"><canvas width="48" height="48" class="sprite big" data-type="hero"></canvas><div>'+list(Object.values(g.worn),it=>tag(it.tier)+" "+esc(it.name)+"<br>")+'</div></div>'+
  nav("divine","Divine collection")+nav("character","Change colors")+
  '<h3>Saved looks</h3><small>Saving protects the equipment in your look. Edit its name and update to replace it with your current gear.</small>'+
- list(s.presets,(p,i)=>'<input aria-label="Look name" maxlength="24" id="look'+i+'" value="'+esc(p.name)+'">'+row(btn("applyLook "+i,"Wear")+btn("saveLook "+i,"Update")+btn("deleteLook "+i,"Delete")))+
+ list(s.presets,(p,i)=>'<input aria-label="Look name" maxlength="24" id="look'+i+'" value="'+esc(p.name)+'">'+row(btn("wearPreset "+i,"Wear")+btn("saveLook "+i,"Update")+btn("deleteLook "+i,"Delete")))+
  (s.presets.length<6?'<input id="look'+s.presets.length+'" aria-label="New look" maxlength="24" placeholder="Name this look">'+btn("saveLook "+s.presets.length,"Save current look"):"")+
  '<h3>Duplicates on extraction</h3>'+row(["keep","sell","salvage"].map(k=>btn("policy "+k,k,s.rule===k)).join(""))+goods(g);
  if(screen==="studio"&&s.tier<2)return nav("wood","Restore your cottage");

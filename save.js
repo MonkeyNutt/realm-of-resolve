@@ -1,3 +1,4 @@
+import {track,migrateWeapons} from "./arsenal.mjs";
 import {acknowledged,missingRecords} from "./quest-sync.mjs";
 import {now,resumeClock} from "./sanctuary/time.mjs";
 import {changes} from "./guardian-outbox.mjs";
@@ -11,6 +12,11 @@ function prepare(key,record){
     catch{throw Error("Free storage before opening this save. The original is unchanged.")}
   }
   const game=upgrade(record.game);
+  if(!game.weaponVersion&&game.name&&!localStorage.getItem(key+".pre-weapons")){
+    localStorage.setItem(key+".pre-weapons",JSON.stringify(record));
+  }
+  migrateWeapons(game);
+  track(game);
   if(!game.chapter&&!localStorage.getItem(key+".pre-chapter"))
     localStorage.setItem(key+".pre-chapter",JSON.stringify(record));
   if(game.home&&!game.guildLife&&!localStorage.getItem(key+".pre-guild"))
@@ -51,6 +57,8 @@ export function store(g) {
     location.reload();
     throw Error("Save changed in another tab.");
   }
+  migrateWeapons(g);
+  track(g);
   g.sanctuary.lastSeen=now();
   g.companion=showcase(g);
   if(owner&&(g.chronicle||g.weekly||g.monthly))g.questWrite=crypto.randomUUID();

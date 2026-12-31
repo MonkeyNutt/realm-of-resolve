@@ -1,3 +1,5 @@
+import {design as weaponDesign} from "./arsenal.mjs";
+import {sampleIndex,equippedSample} from "./weapon-samples.mjs";
 import {hues,patterns} from "./workshop.mjs";
 import {drawPet} from "./sanctuary/display.mjs";
 import { W, H, worlds, dist } from "./dungeon.js";
@@ -254,7 +256,7 @@ function styledHair(id,mane,side,back,band,face){
 
 import {weapon,equipped} from "./heirlooms.mjs";
 const heirlooms=new Map();
-export function hero(el, g, t = 0, back = false, side = 0, stride = 0, swing = null) {
+export function hero(el, g, t = 0, back = false, side = 0, stride = 0, swing = null, unarmed = false) {
   init(el, t);
   let gear = g.worn || {},
     role = g.role || 0,
@@ -442,11 +444,19 @@ export function hero(el, g, t = 0, back = false, side = 0, stride = 0, swing = n
     }
   }
   c.save();
+  if(unarmed){c.restore();c.restore();return}
   if(swing!=null){
     c.translate(10+Math.sin(swing)*4,30);c.rotate(swing);c.translate(-10,-30);
   }
   const legacy=equipped(g);
-  if(legacy!=null||g.worn?.[5]?.name==="Gatekeeper’s practice blade"){
+  const hand=legacy==null?weaponDesign(gear[5]):null;
+  const sample=sampleIndex(hand?.id);
+  if(sample>=0){
+    c.save();c.setTransform(1,0,0,1,0,0);
+    c.imageSmoothingEnabled=false;
+    equippedSample(c,sample,side,back,t,swing);
+    c.restore();
+  }else if(legacy!=null||g.worn?.[5]?.name==="Gatekeeper’s practice blade"){
     c.save();c.translate(9,30);c.rotate(-.24);c.scale(.75,.75);c.translate(-16,-24);
     const id=legacy??-1;
     if(!heirlooms.has(id)){
@@ -496,7 +506,8 @@ export function hero(el, g, t = 0, back = false, side = 0, stride = 0, swing = n
   }
   }
   c.restore();
-  if (gear[6] || [1, 4, 6].includes(role)) {
+  const twoHands=["Greatsword","Dual Daggers","Fist Weapons","Bow","Crossbow","Scythe","Staff","Halberd","Battleaxe","Warhammer","Instrument"].includes(hand?.family);
+  if (!twoHands&&(gear[6] || [1, 4, 6].includes(role))) {
     if (side) c.translate(-12, 0);
     shade(32, 25, 12, 13, equip(6, coat));
     gem(37, 31, 4, gold);
