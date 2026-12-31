@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Weapon Overhaul · Realm of Resolve</title>
+<style>
+@font-face{font-family:pixel;src:url(title.woff2)}
+@font-face{font-family:body;src:url(text.woff2)}
+*{box-sizing:border-box}
+body{background:radial-gradient(ellipse at top,#27233e,transparent 70%),#0d0e1b;color:#fff2dc;font:20px body,system-ui;margin:0}
+main{max-width:1110px;margin:auto;padding:22px}
+header{text-align:center}
+small,.tag{font:10px/1.5 pixel;color:#eab975}
+h1{font:clamp(16px,3vw,27px)/1.5 pixel;color:#ffe2a7;margin:9px 0;text-shadow:0 4px #774133}
+h2{font:16px/1.6 pixel;margin:8px 0;color:var(--rank)}
+p{color:#c3bbd8;margin:6px 0 12px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin:14px 0}
+button{font:inherit;cursor:pointer;color:inherit;background:#29253f;border:2px solid #504969;box-shadow:0 3px #090914;padding:7px 13px;touch-action:manipulation}
+button:hover,button:focus-visible,button[aria-pressed=true]{border-color:#ffda89;color:#ffe7ac;background-color:#403445}
+#grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.tile{position:relative;display:flex;flex-direction:column;align-items:center;padding:6px 3px 9px;background:radial-gradient(ellipse at 50% 40%,color-mix(in srgb,var(--tint) 13%,#19182c),#141527 80%);border-color:#3d3854;border-bottom:3px solid var(--rank)}
+.tile:hover,.tile:focus-visible{border-color:var(--rank)}
+.tile i{position:absolute;left:8px;top:6px;font:15px body;color:#958caa}
+.tile b{font:21px body;line-height:1.1}
+.tile span{font:16px body;color:var(--rank);margin-top:4px}
+canvas,svg{image-rendering:pixelated;vertical-align:middle}
+.tile canvas{width:min(114px,100%);margin:auto}
+.bag .tile canvas,.bagRow :is(canvas,svg){width:24px;height:24px}
+.bag .tile canvas{margin:14px}
+footer{margin:18px auto 0;text-align:center;color:#b2a8cc;font-size:17px}
+dialog{padding:15px;width:min(680px,96vw);max-height:95dvh;background:#161629;color:#fff1dd;border:2px solid var(--rank);box-shadow:0 0 0 4px #0b0915;text-align:center;overflow:auto}
+dialog::backdrop{background:#050511e8}
+dialog .bar{margin:0;justify-content:space-between}
+#detail{display:grid;grid-template-columns:42% 58%;align-items:center;margin:10px 0}
+#large{width:min(100%,246px);background:radial-gradient(closest-side,color-mix(in srgb,var(--tint) 16%,#171529),transparent)}
+.bagRow{display:flex;align-items:center;text-align:left;gap:9px;padding:7px 9px;margin:4px 0;background:#25243a;border:1px solid #443f59;font-size:18px}
+.bagRow span{color:#c1b7cf;margin-left:auto;font-size:16px}
+#views{display:flex;justify-content:space-around;gap:4px;margin:6px 0 10px}
+#views div{min-width:0;flex:1;font-size:16px;color:#c7bedc}
+#views canvas{display:block;width:100%;max-width:120px}
+#range{width:100%;max-width:564px;border:2px solid #474361;display:block;margin:0 auto 10px}
+#attack{background:#ffcf7d;color:#27182a;border-color:#ffdf9e;min-width:50%}
+#attack:disabled{opacity:.7}
+@media(max-width:860px){#grid{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:650px){#grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:520px){
+ main{padding:14px 9px}#grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .tile b{font-size:18px}.tile span{font-size:15px}
+ button{font-size:17px;padding:7px 8px}dialog{padding:9px}p{font-size:17px}
+ #detail{display:block}#large{width:135px}h2{font-size:13px}
+ .tag,small{font-size:8px}.bar{gap:4px}
+}
+@media(max-width:390px){
+ .bag .tile canvas,.bagRow :is(canvas,svg){width:20px;height:20px}
+ dialog .bar button{font-size:16px;padding:7px 5px}
+ dialog .bar{gap:2px}
+ #large{width:118px}
+}
+</style>
+<main>
+<header>
+<small>REALM OF RESOLVE &nbsp; / &nbsp; PHASE 01</small>
+<h1>The Weapon Overhaul</h1>
+<p>Choose a weapon to inspect its artwork, see it equipped and try an attack.</p>
+<div class="bar">
+<button id="sheet" aria-pressed="true">Art sheet</button>
+<button id="bag" aria-pressed="false">Bag size</button>
+<button id="motion">Pause motion</button>
+</div>
+</header>
+<section id="grid" aria-label="20 weapon studies"></section>
+<footer>20 weapons · Local art preview · No player save connected</footer>
+</main>
+<dialog aria-labelledby="name">
+<div class="bar"><button id="prev">‹ Prev</button><small id="number"></small><button id="next">Next ›</button><button id="close">Close</button></div>
+<div id="detail"><canvas id="large"></canvas><div>
+<div class="tag" id="kind"></div><h2 id="name"></h2><p id="note"></p>
+<div class="bagRow"><canvas id="mini" width="32" height="32"></canvas><b></b><span></span></div>
+<div class="bagRow" id="armor">Rime cuirass <span>Chest</span></div>
+</div></div>
+<div id="views"></div>
+<canvas width="282" height="70" id="range" aria-label="Training dummy"></canvas>
+<button id="attack">Preview attack</button>
+</dialog>
+<script type="module" src="./weapon-review.mjs"></script>
+</html>
