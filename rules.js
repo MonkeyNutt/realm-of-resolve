@@ -1,4 +1,4 @@
-import {item,themes} from "./workshop.mjs";
+import {rewardItem,themes} from "./workshop.mjs";
 import {progress,bond} from "./guild-life.mjs";
 export const stats = [
   "Strength",
@@ -255,9 +255,9 @@ function perfectDay(g,random){
 }
 export function normalChest(g,random=Math.random){
   const roll=random(),tier=roll<.7?0:roll<.95?1:2;
-  const slot=Math.floor(random()*slots.length);
+  const ticket=random()*slots.length,slot=Math.floor(ticket);
   const world=Math.floor(random()*Math.min(themes.length,1+(g.won||0)));
-  const gear=item(themes[world]+" "+slots[slot],slot,tier,world);
+  const gear=rewardItem(g,themes[world]+" "+slots[slot],slot,tier,world,()=>ticket-slot);
   g.gear.push(gear);
   return {name:gear.name,tier,slot};
 }

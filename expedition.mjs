@@ -177,9 +177,7 @@ export function step(g,d){
      }
    }
    msg+=" "+W.cargo(r,hidden?2:pick(r,2))+" · 6 gold";
-   if(D.rand(r)<(hidden ? .15 : .09)){
-     const it=D.gear(r,R.derived(g).luck);r.items.push(it);msg+=" · "+it.name;
-   }
+   msg+=D.loot(g,"chest",R.derived(g).luck,hidden);
    if(hidden){
      tally(r,"secret");
      for(const a of dirs){
@@ -254,18 +252,22 @@ function reward(g,e){
      (r.pack?(r.honors??=[]):j.titles).push(names[id]+" Slayer");
      msg+=" · Trophy earned · "+W.cargo(r,1,3);
    }
-   if(D.rand(r)<.05){
+   const ticket=D.rand(r);
+   msg+=D.equipmentDrop(g,"boss",ticket);
+   if(ticket<.05){
      const pieces=[D.relics[r.world],names[id]+" Plate",names[id]+" Crest"];
      const pool=pieces.flatMap((name,i)=>Array(j.relics.includes(name)?1:5).fill(i));
      const i=pool[pick(r,pool.length)];
-     r.items.push({...W.item(pieces[i],[5,1,7][i],3,r.world),unique:true});
-     msg+=" · "+pieces[i];
+     if(i!==0){
+       r.items.push({...W.item(pieces[i],i===1?1:7,3,r.world),unique:true});
+       msg+=" · "+pieces[i];
+     }
    }
    if(r.floor===5){
      const tier=S.defeat(g.sanctuary,r,e,()=>D.rand(r),now());
      if(tier!==undefined)msg+=" · "+S.tiers[tier]+" egg!";
    }
- }else if(D.rand(r)<.035)r.items.push(D.gear(r,R.derived(g).luck));
+ }else msg+=D.loot(g,e.mini?"mini":id%12>=8?"elite":"regular",R.derived(g).luck);
  return msg;
 }
 export function act(g,id,turn,lesson){

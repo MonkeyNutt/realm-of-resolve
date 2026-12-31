@@ -57,13 +57,22 @@ export function bank(g,r,cleared=true){
  for(let w=0;w<6;w++)if(s.stock[w*3+2]&&!s.plans.includes(w))s.plans.push(w);
  if(cleared&&s.accepted&&r.world===0)s.returned=true;
  for(const it of r.items){
-   const duplicate=[...g.gear,...Object.values(g.worn)].some(a=>a.name===it.name&&a.tier===it.tier&&a.slot===it.slot);
+   const duplicate=[...g.gear,...Object.values(g.worn)].some(a=>a&&a.tier===it.tier&&a.slot===it.slot&&
+     (it.weaponId?a.weaponId===it.weaponId:a.name===it.name));
    if(!duplicate||protectedItem(g,it)||s.rule==="keep")g.gear.push(it);
    else if(s.rule==="sell")g.gold+=value(it);
    else recycle(g,it);
  }
 }
-export function offers(day){
+import {weapons,shopStock,smith,otherPlans} from "./weapon-catalog.mjs";
+import {choose,seasonal} from "./weapon-loot.mjs";
+export function weapon(d,world=d.world??0){
+ return {...item(d.name,5,d.tier,world),weaponId:d.id};
+}
+export function rewardItem(g,name,slot,tier,world,random){
+ return slot===5?weapon(choose(g,world,tier,random())):item(name,slot,tier,world);
+}
+export function offers(day,g={day}){
  const date=new Date(day+"T00:00:00Z"),index=Math.floor(date.getTime()/86400000);
  const world=index%6;
  const list=[item(themes[world]+" guard",6,1,world),item(themes[(world+1)%6]+" cowl",0,2,(world+1)%6)];
@@ -71,9 +80,12 @@ export function offers(day){
    const season=Math.floor(date.getUTCMonth()/3);
    list.push(item(["Frostfall","Blossom","Sunwake","Harvest"][season]+" cape",10,3,[3,0,5,4][season]));
  }
+ // Slot two stays reserved even when the cape is absent.
+ shopStock.forEach((ids,i)=>list[3+i]=weapon(weapons.get(ids[index%ids.length])));
+ list[5]=weapon(seasonal(g,1));
  return list;
 }
-export const prices=[24,52,95];
+export const prices=[24,52,95,12,24,32];
 // station, design, gear slot or use, material cost, rarity, unlock
 export const patterns=[
  ["forge","sabre",5,[1,1,0],1],
@@ -89,9 +101,22 @@ export const patterns=[
  ["brew","ether","ether",[1,1,0],1],
  ["forge","circlet",0,[1,2,1],3,"activity"]
 ];
+const extra=6*patterns.length;
+export function recipeIds(world){
+ return [...patterns.map((_,i)=>world*patterns.length+i),...otherPlans.flatMap((key,i)=>
+   weapons.get(key).world===world?[extra+i]:[]),...(world===0?[extra+otherPlans.length]:[])];
+}
 export function recipe(g,id){
+ if(id>=extra){
+   const key=otherPlans[id-extra],d=key?weapons.get(key):seasonal(g,2);
+   return {station:"forge",name:d.name,seasonal:d.seasonal,world:d.world??0,kind:5,cost:d.tier?[1,2,0]:[1,0,0],tier:d.tier,product:weapon(d)};
+ }
  const s=state(g),world=Math.floor(id/patterns.length);
  const [station,label,kind,cost,tier,gate]=patterns[id%patterns.length];
+ if(kind===5){
+   const product=weapon(weapons.get(smith[world]));
+   return {station,name:product.name,world,kind,cost,tier,product};
+ }
  const name=themes[world]+" "+label;
  const need={contract:!s.paid&&"Complete First Delivery",merchant:!s.plans.includes("tool")&&"Buy the tool plan at the Item Shop",
  friend:s.visits.length<3&&bond(g,3)<2&&"Visit Fenwick on three different days",discovery:!s.plans.includes(world)&&"Extract a rare material",
@@ -106,7 +131,7 @@ export function buildCost(s){return [4,24,100,300].map(n=>[n,n,Math.floor(n/4)])
 export function act(g,op,id,now,label=""){
  const s=state(g),it=g.gear[id],day=g.day;
  if(op==="crafting"){
-   if(!Number.isInteger(id)||id<0||id>=6*patterns.length)return;
+   if(!Number.isInteger(id)||id<0||id>extra+otherPlans.length)return;
    const {world,cost,need,kind,product}=recipe(g,id);
    if(need||!affordable(s,world,cost)||s.owned.includes(id))return;
    cost.forEach((n,i)=>{if(n)s.stock[world*3+i]-=n});
@@ -118,7 +143,7 @@ export function act(g,op,id,now,label=""){
    const {kind}=recipe(g,id);
    if(s.placed[kind]===id)delete s.placed[kind];else s.placed[kind]=id;
  }else if(op==="stock"){
-   const offer=offers(day)[id];
+   const offer=offers(day,g)[id];
    if(!offer||g.gold<prices[id])return;
    if(s.shopDay!==day){s.sold=[];s.shopDay=day}
    if(s.sold.includes(id))return;

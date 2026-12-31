@@ -66,4 +66,17 @@ export function item(key,tint){
  return svg;
 }
 export const material=id=>materials[id]?item(...materials[id]):"";
-export const equipment=it=>item(slots[it.slot],["acbada","7ddf89","64afff","c489ff","ffab43"][it.tier]);
+import {sampleIndex,sprite} from "./weapon-samples.mjs";
+const stamps=new Map();
+export function equipment(it){
+ const id=it.slot===5&&it.weaponId?sampleIndex(it.weaponId):-1;
+ if(id>=0&&typeof document!=="undefined"){
+   if(!stamps.has(id)){
+     const c=Object.assign(document.createElement("canvas"),{width:32,height:32});
+     sprite(c,id);stamps.set(id,c.toDataURL());
+   }
+   return '<img class="itemStamp" style="image-rendering:pixelated" alt="" src="'+stamps.get(id)+'">';
+ }
+ return generic(it);
+}
+const generic=it=>item(slots[it.slot],["acbada","7ddf89","64afff","c489ff","ffab43"][it.tier]);

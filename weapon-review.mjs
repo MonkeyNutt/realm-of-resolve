@@ -4,6 +4,14 @@ import {equipment} from "./items.mjs";
 import {colors,rarity} from "./rules.js";
 
 const $=s=>document.querySelector(s),dialog=$("dialog"),grid=$("#grid");
+import {weapons} from "./weapon-catalog.mjs";
+const standard=new URLSearchParams(location.search).has("standard");
+const ids=standard?[...weapons.values()].filter(d=>d.group==="standard"||d.seasonal).map(d=>samples.findIndex(a=>a[0]===d.name)):samples.slice(0,20).map((_,i)=>i);
+if(standard){
+ $("h1").textContent="Standard & seasonal weapons";
+ $("footer").textContent="140 standard · 12 seasonal · Local art preview";
+ grid.setAttribute("aria-label","152 weapons");
+}
 const tileList=[],visible=new Set();
 const observer=new IntersectionObserver(entries=>{
  for(const e of entries)if(e.isIntersecting)visible.add(e.target);else visible.delete(e.target);
@@ -15,12 +23,13 @@ function theme(el,i){
  el.style.setProperty("--rank",colors[samples[i][2]]);
  el.style.setProperty("--tint","#"+samples[i][3]);
 }
-for(const [i,[name,family,tier,,note,group]] of samples.entries()){
+for(const [pos,i] of ids.entries()){
+ const [name,family,tier,,note,group]=samples[i];
  const b=document.createElement("button");
  b.className="tile";theme(b,i);
- b.innerHTML='<i>'+String(i+1).padStart(2,"0")+'</i><canvas width="32" height="32"></canvas><b>'+name+'</b><span>'+rarity[tier]+' · '+(group||family)+'</span>';
+ b.innerHTML='<i>'+String(pos+1).padStart(2,"0")+'</i><canvas width="32" height="32"></canvas><b>'+name+'</b><span>'+rarity[tier]+' · '+(group||family)+'</span>';
  const art=b.querySelector("canvas");sprite(art,i);tileList.push(art);observer.observe(art);
- b.onclick=()=>inspect(i);grid.append(b);
+ b.onclick=()=>inspect(pos);grid.append(b);
 }
 const views=["Front","Left","Back","Right"].map(label=>{
  const el=document.createElement("div"),v=canvas(64);
@@ -28,11 +37,12 @@ const views=["Front","Left","Back","Right"].map(label=>{
 });
 $("#armor").insertAdjacentHTML("afterbegin",equipment({tier:2,slot:1}));
 function inspect(i){
- index=(i+samples.length)%samples.length;
+ const pos=(i+ids.length)%ids.length;
+ index=ids[pos];
  const [name,family,tier,,note,group]=samples[index];
  started=null;$("#attack").disabled=false;
  theme(dialog,index);
- $("#number").textContent=(index+1)+" / 20";
+ $("#number").textContent=(pos+1)+" / "+ids.length;
  $("#kind").textContent=[rarity[tier],family,group].filter(Boolean).join(" · ");
  $("#name").textContent=name;$("#note").textContent=note;
  $(".bagRow b").textContent=name;$(".bagRow b").style.color=colors[tier];$(".bagRow span").textContent=family;
@@ -42,12 +52,12 @@ function inspect(i){
  if(!dialog.open)dialog.showModal();
  dialog.scrollTop=0;paint(paused?0:performance.now());
 }
-$("#next").onclick=()=>inspect(index+1);
-$("#prev").onclick=()=>inspect(index-1);
+$("#next").onclick=()=>inspect(ids.indexOf(index)+1);
+$("#prev").onclick=()=>inspect(ids.indexOf(index)-1);
 $("#close").onclick=()=>dialog.close();
 dialog.onkeydown=e=>{
- if(e.key==="ArrowRight")inspect(index+1);
- if(e.key==="ArrowLeft")inspect(index-1);
+ if(e.key==="ArrowRight")inspect(ids.indexOf(index)+1);
+ if(e.key==="ArrowLeft")inspect(ids.indexOf(index)-1);
 };
 $("#attack").onclick=()=>{
  started=performance.now();$("#attack").disabled=true;
@@ -58,7 +68,7 @@ for(const bag of [false,true])$(bag?"#bag":"#sheet").onclick=()=>{
 };
 function motion(){
  $("#motion").textContent=paused?"Resume motion":"Pause motion";
- for(const [i,a] of tileList.entries())sprite(a,i);
+ for(const [i,a] of tileList.entries())sprite(a,ids[i]);
 }
 $("#motion").onclick=()=>{paused=!paused;motion()};motion();
 
@@ -77,7 +87,7 @@ function frame(time){
  if(document.hidden||time-last<(started===null?110:24))return;
  last=time;
  if(dialog.open)paint(time);
- else if(!paused)for(const [i,a] of tileList.entries())if(visible.has(a)&&samples[i][2]>1)sprite(a,i,time);
+ else if(!paused)for(const [i,a] of tileList.entries())if(visible.has(a)&&samples[ids[i]][2]>1)sprite(a,ids[i],time);
 }
 dialog.onclose=()=>{started=null};
 requestAnimationFrame(frame);

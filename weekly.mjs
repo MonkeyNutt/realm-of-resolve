@@ -1,5 +1,5 @@
 import {monday,shift,today,slots,gain} from "./rules.js";
-import {item,themes} from "./workshop.mjs";
+import {rewardItem,themes} from "./workshop.mjs";
 
 export const difficulty=["Minor","Standard","Challenging","Heroic"];
 export const kinds=["Accumulation","Frequency","Milestone","Numerical target"];
@@ -76,8 +76,8 @@ function chest(g,diff,random){
     const missing=pool.filter(i=>!bag.some(it=>it?.tier===tier&&it.slot===i&&it.world===world));
     if(missing.length)pool=missing;
   }
-  const slot=pool[Math.floor(random()*pool.length)];
-  const gear=item(themes[world]+" "+slots[slot],slot,tier,world);
+  const ticket=random()*pool.length,slot=pool[Math.floor(ticket)];
+  const gear=rewardItem(g,themes[world]+" "+slots[slot],slot,tier,world,()=>ticket%1);
   g.gear.push(gear);
   return {name:gear.name,tier,slot,world};
 }

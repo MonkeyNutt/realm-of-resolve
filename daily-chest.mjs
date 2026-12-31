@@ -17,10 +17,10 @@ export function roll(g,time,rng=Math.random){
   const next=structuredClone(g),loot=[];
   const s=next.sanctuary;
   if(cleared&&(tier===4||tier>=2&&rng()<(tier===3?.35:.15))){
-    const world=pick(cleared),slot=pick(slots.length);
+    const world=pick(cleared),ticketSlot=rng()*slots.length,slot=Math.floor(ticketSlot);
     const grade=tier===4?3:Math.min(3,tier-1+pick(2));
-    const gear=W.item(W.themes[world]+" "+slots[slot],slot,grade,world);
-    next.gear.push(gear);loot.push({kind:"gear",world,slot,grade,n:1});
+    const gear=W.rewardItem(g,W.themes[world]+" "+slots[slot],slot,grade,world,()=>ticketSlot-slot);
+    next.gear.push(gear);loot.push({kind:"gear",world,slot,grade,...(gear.weaponId?{weaponId:gear.weaponId,name:gear.name}:{}),n:1});
   }
   if(tier>=2&&rng()<[0,0,.01,.025,.05][tier]){
     const e=egg(s,pick(unlocked),"daily",rng,time);
@@ -46,13 +46,13 @@ export function roll(g,time,rng=Math.random){
   next.dailySupply={day:g.day,tier,loot};
   return next;
 }
-function prize({kind,n,id,world,slot,grade},i){
+function prize({kind,n,id,world,slot,grade,weaponId,name:awarded},i){
   let sprite=item(kind),name=labels[kind];
   if(kind==="material"){sprite=material(id);name=W.materials[id]}
   if(kind==="egg")name=tiers[grade]+" egg";
   if(kind==="gear"){
-    sprite=equipment({slot,tier:grade});
-    name=rarity[grade]+" "+W.themes[world]+" "+slots[slot];
+    sprite=equipment({slot,tier:grade,weaponId});
+    name=rarity[grade]+" "+(awarded||W.themes[world]+" "+slots[slot]);
   }
   return '<li style="--i:'+i+'"><span>'+sprite+'</span><b>'+name+'</b><strong>×'+n+'</strong></li>';
 }

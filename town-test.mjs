@@ -87,7 +87,7 @@ const test=async()=>{
      await doAction("go wardrobe");
      q("#look0").value="Iron";
      await doAction("saveLook 0");
-     if(save().worn[5].name!=="Briar sabre"||save().workshop.presets[0].name!=="Iron")throw Error("wardrobe");
+     if(save().worn[5].name!=="Mossguard Saber"||save().workshop.presets[0].name!=="Iron")throw Error("wardrobe");
      await doAction("back");
    }
    if(i===7){

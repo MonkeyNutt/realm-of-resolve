@@ -178,6 +178,31 @@ export function gear(r, luck = 1, boss = false) {
     name: boss ? relics[r.world] : set + " " + slots[slot],
   };
 }
+import {drop} from "./weapon-loot.mjs";
+// Derive a separate stream from the original gear ticket. Do not advance
+// the expedition's egg, material or map sequence for weapon selection.
+export function equipmentDrop(g,type,ticket){
+ const r=g.run;
+ let n=(ticket*4294967296)>>>0;
+ n=Math.imul(n^(n>>>16),0x7feb352d);
+ n=Math.imul(n^(n>>>15),0x846ca68b);
+ const stream={seed:(n^(n>>>16))>>>0};
+ const d=drop(g,type,rand(stream),rand(stream),rand(stream),relics[r.world]);
+ if(!d)return "";
+ const it=Wk.weapon(d,r.world);
+ if(d.group==="relic")it.unique=true;
+ r.items.push(it);
+ return " · "+it.name;
+}
+export function loot(g,type,luck,hidden=false){
+ const r=g.run,ticket=rand(r);
+ let msg=equipmentDrop(g,type,ticket);
+ if(ticket<(type==="chest"?(hidden?.15:.09):.035)){
+   const it=gear(r,luck);
+   if(it.slot!==5){r.items.push(it);msg+=" · "+it.name}
+ }
+ return msg;
+}
 export function ready(r) {
   return !r.fight && r.pos === r.exit && !r.foes.some((e) => e.kind === 2 || e.mini&&!e.wandering || e.mandatory);
 }
@@ -275,11 +300,7 @@ export function move(g, d) {
   }
   if (t === "$" || t === "?") {
     if(t==="?")msg+=uncover(r);
-    if(rand(r)<(t==="?" ? .15 : .09)){
-      const item=gear(r,derived(g).luck);
-      r.items.push(item);
-      msg+=" "+item.name;
-    }
+    msg+=loot(g,"chest",derived(g).luck,t==="?");
     r.herbs++;
     r.gold+=6;
     msg+=" "+Wk.cargo(r,t==="?"?2:roll(r,2),t==="?"?2:1)+" · herb · 6 gold";
@@ -363,11 +384,7 @@ export function act(g, id) {
     r.kills.push(r.world * 3 + e.kind);
     out.msg = "Victory! +" + gold + " gold";
     out.msg+=" · "+Wk.cargo(r,boss?2:roll(r,2));
-    if (rand(r) < (boss ? .05 : .035)) {
-      let item = gear(r, p.luck, boss);
-      r.items.push(item);
-      out.msg += " · " + item.name;
-    }
+    out.msg+=boss?equipmentDrop(g,"boss",rand(r)):loot(g,e.mini?"mini":e.species%12>=8?"elite":"regular",p.luck);
     if (boss) {
       g.sanctuary ??= Sanctuary.upgrade(g).sanctuary;
       const tier = Sanctuary.defeat(g.sanctuary,r,e,()=>rand(r),Date.now());

@@ -1,10 +1,10 @@
 import {hero} from "./art.js";
-import {samples,sprite,drawHand} from "./weapon-samples.mjs";
+import {samples,sprite,drawHand,paired} from "./weapon-samples.mjs";
 
 export function training(range,index,heroData=null){
 const canvas=(n=48)=>Object.assign(document.createElement("canvas"),{width:n,height:n});
 const held=canvas(32),body=canvas(),pair=[canvas(32),canvas(32)];
- if(index===5||index===17)pair.forEach((tile,i)=>sprite(tile,index,0,i?1:-1));
+ if(paired(index))pair.forEach((tile,i)=>sprite(tile,index,0,i?1:-1));
 function actor(c,x,y,d,t,swing=0){
  const side=[0,-1,0,1][d],back=d===2;
  hero(body,heroData||{role:0,skin:0,dye:0,hair:0,outfit:0,worn:{}},t,back,side,0,null,true);
@@ -31,7 +31,7 @@ function stage(t,progress,paused){
  for(const x of [51,222])rect("#151226",x-18,59,36,3);
  const u=Math.min(1,progress/.55),hit=progress>.54,arc=progress>=0?Math.sin(progress*Math.PI):0;
  const color="#"+samples[index][3],family=samples[index][1];
- const close=["Sword","Greatsword","Dual Daggers","Katana","Scythe","Fist Weapons"].includes(family);
+ const close=["Sword","Greatsword","Dual Daggers","Katana","Scythe","Fist Weapons","Battleaxe","Warhammer","Spear / Lance","Halberd","Whip","Flail / Mace"].includes(family);
  const target=222+(hit&&!paused?Math.round(Math.sin(progress*28)*2):0);
  rect("#905133",target-3,23,6,37);rect("#b7753d",target-21,30,42,5);
  rect("#d69354",target-8,14,16,13);rect("#723643",target-11,26,22,23);
@@ -41,27 +41,27 @@ function stage(t,progress,paused){
  if(progress<0)return;
  const x=74+u*144,y=33;
  if(!close&&!hit){
-   if(index===4){
+   if(family==="Instrument"){
      for(let j=0;j<3;j++)for(let v=-8;v<=8;v++){
        rect(j===0?"#b8f5da":color,x-j*12-v*v/12,y+v,2,1);
      }
-   }else if(family==="Bow"){
+   }else if(family==="Bow"||family==="Crossbow"){
      rect(color,x-24,y,30,2);for(let i=-4;i<=4;i++)rect("#fffada",x+6-Math.abs(i),y+i,2,1);
    }else if(family==="Grimoire")rect(color,x-7,y-7,14,14);
    else for(let j=0;j<10;j++)rect(j===0?"#fff8c3":color,x-j*4,y+Math.sin(j+u*7)*5,6-j*.4,5);
  }
- if((close&&u>.53&&index!==5)||hit&&index===16){
+ if((close&&u>.53&&family!=="Fist Weapons")||hit&&index===16){
    const a=progress*5;
    for(let j=0;j<40;j++){
      const q=a-3+j*.06;
-     for(const s of index===17?[-1,1]:[1]){
+     for(const s of family==="Dual Daggers"?[-1,1]:[1]){
        rect(s<0?"#efffff":color,219+Math.sin(q)*26,y+s*Math.cos(q)*22,3,3);
      }
    }
  }
  if(hit){
    const r=(progress-.54)*65;
-   if(index===5)for(const dir of [-1,1]){
+   if(family==="Fist Weapons")for(const dir of [-1,1]){
      rect("#99b8a1",191,y+dir*6,25,3);
      rect("#dda43e",212,y+dir*6-4,12,10);
    }

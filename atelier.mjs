@@ -19,7 +19,7 @@ export function preview(g,id){
  if(id<=-10){
    const [name,slot]=W.milestones[-id-10];
    it=W.item(name,slot,4,5);
- }else it=id<0?W.offers(g.day)[-id-1]:W.recipe(g,id).product;
+ }else it=id<0?W.offers(g.day,g)[-id-1]:W.recipe(g,id).product;
  return it?{...g,worn:{...g.worn,[it.slot]:it}}:g;
 }
 function stock(s,w,cost){
@@ -34,11 +34,11 @@ function select(s){
 }
 function recipes(g,station){
  const s=W.state(g);
- return select(s)+list(W.patterns,(_,k)=>{
-   const id=world*W.patterns.length+k,r=W.recipe(g,id);
+ return select(s)+list(W.recipeIds(world),id=>{
+   const r=W.recipe(g,id);
    if(station!=="studio"&&station!==r.station)return "";
    const owned=s.owned.includes(id);
-   return `<article class="benchCard"><div class="line">${r.product?hero(id):'<canvas width="48" height="48" data-type="design" data-id="'+id+'"></canvas>'}<div class="grow"><b>${r.product?equipment(r.product):item(r.kind==="potions"?"potion":r.kind)}${r.name}</b><br>${tag(r.tier)} · ${r.product?slots[r.kind]:r.kind}</div></div>
+   return `<article class="benchCard"><div class="line">${r.product?hero(id):'<canvas width="48" height="48" data-type="design" data-id="'+id+'"></canvas>'}<div class="grow"><b>${r.product?equipment(r.product):item(r.kind==="potions"?"potion":r.kind)}${r.name}${r.seasonal?" · Seasonal":""}</b><br>${tag(r.tier)} · ${r.product?slots[r.kind]:r.kind}</div></div>
     ${owned?g.home&&["chair","nest","lamp","banner"].includes(r.kind)?nav("residence","Place from storage"):btn("place "+id,s.placed[r.kind]===id?"Put away":"Display"):r.need?"<small>"+r.need+"</small>":
      stock(s,world,r.cost)+btn("crafting "+id,"Craft",!W.affordable(s,world,r.cost))}</article>`;
  });
@@ -46,9 +46,9 @@ function recipes(g,station){
 export function market(g){
  const s=W.state(g);
  return `<h3>Today's arrivals</h3><small>One of each per day · ${item("gold")}${g.gold} gold</small>`+
- list(W.offers(g.day),(it,i)=>{
+ list(W.offers(g.day,g),(it,i)=>{
    const sold=s.shopDay===g.day&&s.sold.includes(i);
-   return '<article class="benchCard"><div class="line">'+hero(-i-1)+'<div>'+tag(it.tier)+'<br>'+equipment(it)+it.name+(i===2?" · Seasonal":"")+'</div></div>'+
+   return '<article class="benchCard"><div class="line">'+hero(-i-1)+'<div>'+tag(it.tier)+'<br>'+equipment(it)+it.name+(i===2||i===5?" · Seasonal":"")+'</div></div>'+
     btn("stock "+i,sold?"Sold":item("gold")+W.prices[i]+" gold",sold||g.gold<W.prices[i])+'</article>';
  })+(s.plans.includes("tool")?"":btn("plan","Pick finish recipe · 15 gold",g.gold<15));
 }

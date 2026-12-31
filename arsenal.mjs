@@ -39,6 +39,7 @@ export function track(g){
  g.gearSequence??=0;
  for(const it of [...Object.values(g.worn),...g.gear]){
    if(!it)continue;
+   if(it.weaponId)(g.weaponSeen??={})[it.weaponId]=true;
    if(it.acquiredOrder==null)it.acquiredOrder=++g.gearSequence;
    else g.gearSequence=Math.max(g.gearSequence,it.acquiredOrder);
  }

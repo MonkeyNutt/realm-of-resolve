@@ -1,4 +1,5 @@
-// Artwork study only. No item grants or player state.
+import {weapons} from "./weapon-catalog.mjs";
+import {forgeArt,tint} from "./weapon-forge-art.mjs";
 // Coordinates in 64 units. Sample at native resolution for crisp pixel clusters.
 export const samples=[
  ["Traveler’s Edge","Sword",0,"d1dcf0","Steel, leather and a bronze guard"],
@@ -311,7 +312,8 @@ export function sprite(canvas,id,time=0,part=0){
    fill(ink,"M36 32L41 35H36ZM47 32L43 35H48ZM37 37L42 39L47 37L44 41H40Z");
    dot(w>0?sun:gold,39,34,1);dot(sun,45,34,1);
  }
- switch(id){
+ if(id>=20)forgeArt(weapons.get(sampleIds[id]),recipes[id],{c,t,w,part,fill,line,band,dot,grad,turn,glint,gem,eye,ink,gold,sun,bone,snow});
+ else switch(id){
  case 2:case 14:bow(id===14);break;
  case 4:harp();break;
  case 5:fists();break;
@@ -345,11 +347,22 @@ export function sprite(canvas,id,time=0,part=0){
 }
 
 const sampleIds=["travelers-edge","ironbound","willow-bow","mossguard-saber","bone-harp","goblin-crushers","frostveil","vipers-tongue","silent-snow","funeral-pyre","the-fleshbound-gospel","the-watching-one","hellglass","heart-of-the-mire","wings-of-orionis","dawnkeeper","singularity","mercy-malice","harvest-moon","the-longest-night"];
+const recipes=[];
+const variants=[2,3,6,2,5,6,3,4,0,2,4,6];
+for(const [i,d]of [...weapons.values()].entries()){
+ if(sampleIds.includes(d.id)||!(d.group==="standard"||d.seasonal))continue;
+ const recipe=d.seasonal?variants[i-184]:i;
+ recipes[samples.length]=recipe;
+ samples.push([d.name,d.family,d.tier,tint(d,recipe),d.notes+" · "+d.source,d.seasonal?d.group:""]);
+ sampleIds.push(d.id);
+}
+export const paired=index=>["Dual Daggers","Fist Weapons"].includes(samples[index][1]);
 export const sampleIndex=id=>sampleIds.indexOf(id);
 export function drawHand(c,index,held,pair,side,back,t,swing){
  c.save();
- const floating=[10,11,13,16,19].includes(index);
- const big=[1,9,12,18].includes(index);
+ const family=samples[index][1];
+ const floating=[10,11,13,16,19].includes(index)||["Grimoire","Orb","Chakrams"].includes(family);
+ const big=[1,9,12,18].includes(index)||["Greatsword","Scythe","Halberd","Spear / Lance","Staff"].includes(family);
  const mirrored=side>0||(!side&&back);
  if(mirrored){c.translate(48,0);c.scale(-1,1)}
  function hold(hand,angle,size,offsetX,offsetY){
@@ -358,18 +371,19 @@ export function drawHand(c,index,held,pair,side,back,t,swing){
  }
  const hand=side?14:12;
  if(floating)hold(hand-8,0,22,11,19+Math.round(Math.sin(t/310)*2));
- else if(index===5||index===17){
+ else if(paired(index)){
    // Paint each hand from its own isolated sprite.
    for(const u of [hand,side?25:36]){
      c.save();c.translate(u,33);
      if(u!==hand)c.scale(-1,1);
      c.rotate(-swing);
-     c.rotate(index===17?-.9:0);
-     c.drawImage(pair[Number(u!==hand)],-13,index===5?-16:-21,26,26);
+     c.rotate(family==="Dual Daggers"?-.9:0);
+     c.drawImage(pair[Number(u!==hand)],-13,family==="Fist Weapons"?-16:-21,26,26);
      c.restore();
    }
  }else if(index===2||index===14)hold(hand-3,2.43,30,15,15);
- else if(index===4)hold(hand,0,24,10,16);
+ else if(family==="Bow")hold(hand-3,-.8,30,15,15);
+ else if(family==="Instrument")hold(hand,0,24,10,16);
  else hold(hand,big?-1.12:-1.16,big?34:28,big?9:7,big?25:21);
  c.restore();
 }
@@ -380,7 +394,7 @@ export function equippedSample(c,index,side,back,t,swing){
  if(!frame){
    const make=()=>Object.assign(document.createElement("canvas"),{width:32,height:32});
    frame={held:make(),pair:[]};
-   if(index===5||index===17)frame.pair=[-1,1].map(part=>{
+   if(paired(index))frame.pair=[-1,1].map(part=>{
      const tile=make();sprite(tile,index,0,part);return tile;
    });
    canvases.set(index,frame);

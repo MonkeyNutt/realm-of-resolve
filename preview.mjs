@@ -45,6 +45,7 @@ return http.createServer((req,res)=>{
       store(g,save,{divine,monthly});draw();
     });
     finish.className="simulate";finish.scrollIntoView({block:"nearest"});`));
+  if(f==="weapon-loot.mjs")return res.end(fs.readFileSync(f,"utf8").replace("function season(g){",'function season(g){const demo=new URLSearchParams(location.search).get("season");if(["Spring","Summer","Autumn","Winter"].includes(demo))return demo;'));
   if(f==="app.js")return res.end(fs.readFileSync(f,"utf8").replace("Supply.roll(g,time)","Supply.roll(g,time,globalThis.dailyPreviewRng)"));
   if(f==="valley.mjs")return res.end(fs.readFileSync(f,"utf8").replace("const climate=weather(g);","const climate=globalThis.riversideDemo||weather(g);"));
   if(f==="remote.js")return res.end(fs.readFileSync(f,"utf8").replace("async function remote(action,body){","async function remote(action,body){if(globalThis.demoTransport)return globalThis.demoTransport(action,structuredClone(body));"));
