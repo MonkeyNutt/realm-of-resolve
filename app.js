@@ -7,6 +7,7 @@ import * as Legacy from "./heirlooms.mjs";
 import * as Guide from "./guide-data.mjs";
 import {spirit as spiritTip} from "./elowen.mjs";
 import {river} from "./valley.mjs";
+import * as Relics from "./relic-ui.mjs";
 import * as Combat from "./combat.mjs";
 import * as C from "./chapter.mjs";
 import * as Book from "./chronicle.mjs";
@@ -962,6 +963,7 @@ function checkDate() {
 const pause = (ms) =>
   new Promise((resolve) => setTimeout(resolve, prefs.still ? 40 : ms));
 async function fight(n) {
+  const before=g.run.items.length;
   let r = g.run,
     e = D.enemy(r),
     p = R.derived(g);
@@ -974,6 +976,8 @@ async function fight(n) {
     const still=prefs.still||matchMedia("(prefers-reduced-motion: reduce)").matches;
     try{
       await Combat.play($("#duel"),view,turn,Depths.paintBattle,fx,still,prefs.low);
+      const found=Relics.firstFind(g,before);
+      if(found)await Relics.reveal(found,still);
     }finally{
       cast="";render();
     }
@@ -1029,6 +1033,8 @@ async function fight(n) {
       await pause(580);
     } else fx("win");
   }
+  const found=Relics.firstFind(g,before);
+  if(found)await Relics.reveal(found,quietChest());
   if (out.msg) {toast(out.msg);celebrate(out.msg)}
   cast = "";
   render();

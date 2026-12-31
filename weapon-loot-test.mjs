@@ -17,10 +17,10 @@ for(let world=0;world<6;world++){
    for(const d of pool)assert(seen.has(d.id),d.id);
  }
  for(const [type,rate] of Object.entries(rates)){
-   const pick=x=>drop(g,type,x,.99,.3,W.relics[world]);
+   const pick=x=>drop(g,type,x,.99,.3);
    assert(!pick(rate));assert(pick(rate-.00001));
    if(type==="boss"){
-     assert.equal(pick(.049999).name,W.relics[world]);
+     assert.equal(pick(.049999).group,"relic");
      assert.equal(pick(.05).group,"Winter");
      assert.equal(pick(.07).group,"standard");
    }

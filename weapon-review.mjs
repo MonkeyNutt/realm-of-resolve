@@ -4,9 +4,18 @@ import {equipment} from "./items.mjs";
 import {colors,rarity} from "./rules.js";
 
 const $=s=>document.querySelector(s),dialog=$("dialog"),grid=$("#grid");
-import {weapons} from "./weapon-catalog.mjs";
+import {weapons,named} from "./weapon-catalog.mjs";
+const relics=new URLSearchParams(location.search).has("relics");
 const standard=new URLSearchParams(location.search).has("standard");
-const ids=standard?[...weapons.values()].filter(d=>d.group==="standard"||d.seasonal).map(d=>samples.findIndex(a=>a[0]===d.name)):samples.slice(0,20).map((_,i)=>i);
+const ids=standard||relics?[...weapons.values()].filter(d=>relics?d.group==="relic":d.group==="standard"||d.seasonal).map(d=>samples.findIndex(a=>a[0]===d.name)):samples.slice(0,20).map((_,i)=>i);
+if(relics||standard)$("header small").textContent="REALM OF RESOLVE  /  PHASE "+(relics?"04":"03");
+if(relics){
+ $("header p").textContent="Choose a relic to try it on or fight its boss for a guaranteed preview drop.";
+ if(location.hostname==="127.0.0.1")$("#attack").insertAdjacentHTML("afterend",' <button id="tryBoss">Fight this boss</button>');
+ $("h1").textContent="Boss relics";
+ $("footer").textContent="Six dungeons · 24 Epic weapons · Local art preview";
+ grid.setAttribute("aria-label","24 relics");
+}
 if(standard){
  $("h1").textContent="Standard & seasonal weapons";
  $("footer").textContent="140 standard · 12 seasonal · Local art preview";
@@ -45,6 +54,11 @@ function inspect(i){
  $("#number").textContent=(pos+1)+" / "+ids.length;
  $("#kind").textContent=[rarity[tier],family,group].filter(Boolean).join(" · ");
  $("#name").textContent=name;$("#note").textContent=note;
+ if(relics){
+   const d=named.get(name);
+   $("#note").textContent=d.source+" · "+(d.lore||d.notes);
+   if($("#tryBoss"))$("#tryBoss").onclick=()=>location.href="./?arsenal=relic"+pos+"&sample="+Date.now()+"#boss"+d.world;
+ }
  $(".bagRow b").textContent=name;$(".bagRow b").style.color=colors[tier];$(".bagRow span").textContent=family;
  $("#large").width=$("#large").height=tier>=3?64:32;
  sprite($("#mini"),index);

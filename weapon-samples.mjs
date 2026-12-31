@@ -1,4 +1,5 @@
 import {weapons} from "./weapon-catalog.mjs";
+import {relicArt,relicColors} from "./relic-art.mjs";
 import {forgeArt,tint} from "./weapon-forge-art.mjs";
 // Coordinates in 64 units. Sample at native resolution for crisp pixel clusters.
 export const samples=[
@@ -312,7 +313,8 @@ export function sprite(canvas,id,time=0,part=0){
    fill(ink,"M36 32L41 35H36ZM47 32L43 35H48ZM37 37L42 39L47 37L44 41H40Z");
    dot(w>0?sun:gold,39,34,1);dot(sun,45,34,1);
  }
- if(id>=20)forgeArt(weapons.get(sampleIds[id]),recipes[id],{c,t,w,part,fill,line,band,dot,grad,turn,glint,gem,eye,ink,gold,sun,bone,snow});
+ if(recipes[id]==="relic")relicArt(weapons.get(sampleIds[id]),{c,t,w,part,fill,line,band,dot,grad,turn,glint,gem,eye,ink,gold,sun,bone,snow});
+ else if(id>=20)forgeArt(weapons.get(sampleIds[id]),recipes[id],{c,t,w,part,fill,line,band,dot,grad,turn,glint,gem,eye,ink,gold,sun,bone,snow});
  else switch(id){
  case 2:case 14:bow(id===14);break;
  case 4:harp();break;
@@ -354,6 +356,12 @@ for(const [i,d]of [...weapons.values()].entries()){
  const recipe=d.seasonal?variants[i-184]:i;
  recipes[samples.length]=recipe;
  samples.push([d.name,d.family,d.tier,tint(d,recipe),d.notes+" · "+d.source,d.seasonal?d.group:""]);
+ sampleIds.push(d.id);
+}
+for(const d of weapons.values()){
+ if(d.group!=="relic"||sampleIds.includes(d.id))continue;
+ recipes[samples.length]="relic";
+ samples.push([d.name,d.family,3,relicColors[d.world],d.lore||d.notes,"Boss Relic"]);
  sampleIds.push(d.id);
 }
 export const paired=index=>["Dual Daggers","Fist Weapons"].includes(samples[index][1]);

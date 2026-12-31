@@ -1,3 +1,4 @@
+import {collection,resonance} from "./relic-ui.mjs";
 import {dpad} from "./dpad.mjs";
 import {item} from "./items.mjs";
 import {equipped,trail as legacyTrail} from "./heirlooms.mjs";
@@ -291,6 +292,7 @@ export function paintBattle(el,g,t,step,lesson){
  });
  const target=point(group.findIndex(e=>e.pos===r.fight),group.length);
  const motion=pose(step,null,{x:51,y:112},target);
+ if(!lesson)resonance(c,g,t,group);
  A.hero(actor,g,t,true,0,0,motion.swing);
  c.save();
  if(motion.flash)c.filter="brightness(6) grayscale(1)";
@@ -322,7 +324,7 @@ export function bestiary(g){
  const j=X.journal(g);
  return D.worlds.map(([name],world)=>{
    const entries=X.names.slice(world*12,world*12+12);
-   return '<details><summary>'+name+' · '+entries.filter((_,i)=>j.book[world*12+i]).length+'/12</summary>'+entries.map((label,n)=>{
+   return '<details><summary>'+name+' · '+entries.filter((_,i)=>j.book[world*12+i]).length+'/12</summary>'+collection(g,world)+entries.map((label,n)=>{
      const id=world*12+n,rec=j.book[id];
      if(!rec)return "<p>Undiscovered</p>";
      const [lore,stats,weak,loot,master]=X.threshold(id),e=X.enemy({world,pack:{},pressure:0,floor:n===11?5:1},n,0,n===9);

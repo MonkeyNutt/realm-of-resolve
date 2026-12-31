@@ -88,7 +88,7 @@ const followerDemo=S.species.findIndex((_,i)=>String(i)===petDemo);
 const dailyTier=["normal","uncommon","rare","epic","legendary","hatch"].indexOf(chestParams.get("chest"));
 const polish=new URLSearchParams(location.search).get("polish");
 const rebalance=new URLSearchParams(location.search).get("rebalance");
-const slot=globalThis.demoSlot=bagDemo?"preview.weapons."+bagDemo+"."+(chestParams.get("season")||"local"):followerDemo>=0?'preview.follower.'+followerDemo:dailyTier>=0?'preview.chest.'+dailyTier+'.'+(chestParams.get('sample')||1):duelId!==null?"enemy.preview":polish?"preview.polish":rebalance?"rebalance."+rebalance:archive?"preview.library."+archive:activity?"preview.activity."+activity:monthly?"preview.monthly."+monthly:weekly?"preview.weekly":dailyMode==="draw"?"preview.sample":daily?"preview.daily":guideMode?"awakening.guide."+guideMode:restoration?"awakening.restore."+restoration:light?"awakening.light."+light:steps?"awakening.steps":awakening?"awakening.preview":styling==="new"?"look.new":styling==="edit"?"look.edit":valley?"river.guest":duel?"duel."+duel:demo?"chapter."+story:guild?"guild."+guest:globalThis.localHouse?"house."+localHouse.id:boss?"phase3.boss."+boss[1]:"realm.guest";
+const slot=globalThis.demoSlot=bagDemo?"preview.weapons."+bagDemo+"."+(chestParams.get("season")||"local")+(boss?"."+boss[1]+"."+(chestParams.get("sample")||0):""):followerDemo>=0?'preview.follower.'+followerDemo:dailyTier>=0?'preview.chest.'+dailyTier+'.'+(chestParams.get('sample')||1):duelId!==null?"enemy.preview":polish?"preview.polish":rebalance?"rebalance."+rebalance:archive?"preview.library."+archive:activity?"preview.activity."+activity:monthly?"preview.monthly."+monthly:weekly?"preview.weekly":dailyMode==="draw"?"preview.sample":daily?"preview.daily":guideMode?"awakening.guide."+guideMode:restoration?"awakening.restore."+restoration:light?"awakening.light."+light:steps?"awakening.steps":awakening?"awakening.preview":styling==="new"?"look.new":styling==="edit"?"look.edit":valley?"river.guest":duel?"duel."+duel:demo?"chapter."+story:guild?"guild."+guest:globalThis.localHouse?"house."+localHouse.id:boss?"phase3.boss."+boss[1]:"realm.guest";
 export function seed(game){
  if(awakening||styling==="new")return;
  // Disposable sample of today's pool. Never change the persistent preview hero.
@@ -153,12 +153,13 @@ export function seed(game){
    game=S.upgrade(game);
    Object.assign(game,{won:6,lv:25,hair:2,dye:4,weaponVersion:1});
    game.stats.forEach(stat=>stat.lv=12);
-   const gear=weaponSamples.slice(0,bagDemo==="standard"?weaponSamples.length:20).map(([name])=>{
+   const gear=weaponSamples.slice(0,["standard","relics"].includes(bagDemo)?weaponSamples.length:20).map(([name])=>{
      const d=named.get(name);
      return {...item(name,5,d.tier,d.world??5),weaponId:d.id};
    });
    game.gear.push(item("Rime cuirass",1,2,3),item("Reed pendant",7,2,2),item("Briar guard",6,1,0),
      item("Astral cape",10,3,5),item("Hollow helm",0,2,1),...gear, {...gear[6]}, {...gear[6]});
+   if(bagDemo==="relics")game.gear=gear.filter(it=>named.get(it.name).group==="relic").map(it=>({...it,unique:true}));
    if(bagDemo==="standard")game.gear=gear.filter(it=>{
      const d=named.get(it.name);return d.seasonal||d.group==="standard";
    });
@@ -194,6 +195,7 @@ export function seed(game){
      X.encounter(game,r.foes[0]);
    }
  }
+ if(boss&&/^relic\d+$/.test(bagDemo)&&existing)return;
  if(!duel&&existing&&(!boss||existing.game.run?.fight))return;
  if(archive){
    if(["sanctum","blessing","favor",...trialGuests,"sentinel",...benchmark].includes(archive)){
@@ -324,12 +326,18 @@ export function seed(game){
      const r=game.run;r.floor=5;X.floor(r);r.pos=r.exit-1;X.reveal(r);
      S.placeWall(game.sanctuary,r,X.width,()=>D.rand(r));
      X.encounter(game,r.foes.find(e=>e.kind===2));
+     if(/^relic\d+$/.test(bagDemo)){
+       game.gear=[];game.worn={};game.weaponSeen={};
+       const target=D.enemy(r);
+       Object.assign(target,{phase:2,hp:1,shield:false,pillars:0});
+       r.foes=[target];r.hp=180;
+     }
    }
  }
  localStorage.setItem(slot,JSON.stringify({game,rev:1}));
 }
 export async function enter(){
- if(bagDemo){
+ if(bagDemo&&!boss){
    if(bagDemo==="chest")return;
    const button=document.createElement("button");
    button.dataset.a="go "+(["shop","forge","dungeons"].includes(bagDemo)?bagDemo:"inventory");

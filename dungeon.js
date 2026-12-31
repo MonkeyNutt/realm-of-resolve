@@ -187,7 +187,7 @@ export function equipmentDrop(g,type,ticket){
  n=Math.imul(n^(n>>>16),0x7feb352d);
  n=Math.imul(n^(n>>>15),0x846ca68b);
  const stream={seed:(n^(n>>>16))>>>0};
- const d=drop(g,type,rand(stream),rand(stream),rand(stream),relics[r.world]);
+ const d=drop(g,type,rand(stream),rand(stream),rand(stream));
  if(!d)return "";
  const it=Wk.weapon(d,r.world);
  if(d.group==="relic")it.unique=true;

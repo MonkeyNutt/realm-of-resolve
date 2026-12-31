@@ -244,6 +244,22 @@ const records=[
 const universal=new Set(["travelers-edge","dawnkeeper","gatekeepers-practice-blade"]);
 // Narrative text for the approved inspection samples, separate from art notes.
 const stories={
+ "kings-ransom":"A ransom paid in full. The king kept the prisoner.",
+ "goblin-knucklebreakers":"The left fist whistles. The right one answers.",
+ "scepter-of-stolen-wishes":"Each key unlocks a wish someone else made.",
+ "the-hollow-choir":"The last string sings in the voice of whoever is listening.",
+ "oath-of-the-entombed":"A promise stands guard long after its maker falls.",
+ "the-book-of-forgotten-names":"One line remains blank. The ink is still wet.",
+ "the-seventh-head":"Six heads fell silent. The lash began to whisper.",
+ "vythrassas-spite":"The bowstring tightens at the scent of an open wound.",
+ "mountains-end":"The giant split a peak to let the morning through.",
+ "rings-of-the-aurora":"Once a pair of shackles, now they hold the northern lights.",
+ "the-winter-king":"The peak inside the storm is the giant’s first home.",
+ "blood-of-the-general":"A single drop still climbs the blade toward its master.",
+ "infernal-dominion":"The banner casts the shadows of an army.",
+ "siege-of-the-damned":"Behind the teeth, a furnace waits for orders.",
+ "the-elders-eye":"Look long enough and a distant star looks back.",
+ "talons-of-the-first-dragon":"The smallest talon carved the valley below the Keep.",
  "travelers-edge":"The leather has worn smooth where a hundred travelers rested their thumbs.",
  ironbound:"Three rivets hold the iron plates together. A fourth marks the smith who made them.",
  "willow-bow":"A single willow branch, bent on the bank of the river below Ever-Eve.",

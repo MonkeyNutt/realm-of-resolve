@@ -119,10 +119,11 @@ export function record(g,r,e,wins){
  if(wins===1)plaque.first=g.day;
  plaque.best=Math.min(plaque.best??Infinity,e.turn+1);
 }
+import {relicPools,discovered} from "./weapon-loot.mjs";
 export function plaque(g,w){
  const j=g.expeditions,id=w*12+11,n=j.book[id]?.wins||0,stats=j.plaques?.[w];
- const set=[W.relics[w],worlds[w][4]+" Plate",worlds[w][4]+" Crest"];
- return "First victory "+(stats?.first||"unknown")+" · Wins "+n+" · Best "+(stats?.best?stats.best+" turns":"unknown")+" · Relics "+set.filter(name=>j.relics.includes(name)).length+"/3 · Mastery "+Math.min(100,n*20)+"%";
+ const set=[worlds[w][4]+" Plate",worlds[w][4]+" Crest"];
+ return "First victory "+(stats?.first||"unknown")+" · Wins "+n+" · Best "+(stats?.best?stats.best+" turns":"unknown")+" · Boss relics "+relicPools[w].filter(d=>discovered(g,d)).length+"/4 · Armor "+set.filter(name=>j.relics.includes(name)).length+"/2 · Mastery "+Math.min(100,n*20)+"%";
 }
 export function buy(g,kind){
  const h=home(g),cost=Object.hasOwn(shop,kind)?shop[kind]:0;

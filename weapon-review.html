@@ -21,7 +21,7 @@ button:hover,button:focus-visible,button[aria-pressed=true]{border-color:#ffda89
 .tile{position:relative;display:flex;flex-direction:column;align-items:center;padding:6px 3px 9px;background:radial-gradient(ellipse at 50% 40%,color-mix(in srgb,var(--tint) 13%,#19182c),#141527 80%);border-color:#3d3854;border-bottom:3px solid var(--rank)}
 .tile:hover,.tile:focus-visible{border-color:var(--rank)}
 .tile i{position:absolute;left:8px;top:6px;font:15px body;color:#958caa}
-.tile b{font:21px body;line-height:1.1}
+.tile b{overflow-wrap:anywhere;max-width:100%;font:21px body;line-height:1.1}
 .tile span{font:16px body;color:var(--rank);margin-top:4px}
 canvas,svg{image-rendering:pixelated;vertical-align:middle}
 .tile canvas{width:min(114px,100%);margin:auto}

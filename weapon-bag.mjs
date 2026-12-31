@@ -31,7 +31,7 @@ function icon(it,large=false){
 }
 function badge(it){
  const d=design(it);
- return d?.group==="relic"?" · Boss Relic":d?.seasonal?" · "+d.group:"";
+ return d?.group==="relic"?" · ♛ Boss Relic":d?.seasonal?" · "+d.group:"";
 }
 function entry(g,it,i,count,worn=false){
  const info=[it.displayed?"Displayed":"",!compatible(it,g.role)?"Class restricted":"",it.locked?"Locked":""].filter(Boolean);
