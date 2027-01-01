@@ -25,6 +25,8 @@ const server=http.createServer((req,res)=>{
  res.end(fs.readFileSync(f,"utf8").replace('>import "./reset.js"; import "./app.js";</script>',`>
  const check=async()=>{
    if(!sessionStorage.test)localStorage.setItem("realm.guest",JSON.stringify({game:${JSON.stringify(game)},rev:1}));
+   const old="resolve-"+new URL("./",location.href).href+"::weapon-combat-6";
+   if(!sessionStorage.test)await caches.open(old);
    await import("./app.js");
    const click=async a=>{
      document.querySelector('[data-a="'+a+'"]').click();
@@ -44,6 +46,16 @@ const server=http.createServer((req,res)=>{
      const clip=await fetch("./story-awakening.wav");
      if((await clip.arrayBuffer()).byteLength!==Number(sessionStorage.bytes))throw Error("offline audio");
      await Promise.all([import("./awakening.mjs"),import("./shrine-ui.mjs"),import("./restoration.mjs"),import("./guide.mjs")]);
+     const {samples,sprite}=await import("./weapon-samples.mjs");
+     const tile=document.createElement("canvas");tile.width=tile.height=32;
+     if(samples.length!==209)throw Error("Incomplete offline armory");
+     for(const i of samples.keys())sprite(tile,i,810);
+     const keys=await caches.keys(),active=keys.find(key=>key.endsWith("weapon-integration-7"));
+     if(!active||keys.includes(old))throw Error("Cache upgrade failed");
+     const cache=await caches.open(active);
+     for(const path of ["weapon-effects.mjs","weapon-stage.mjs","weapon-catalog.mjs","relic-ui.mjs","divine-weapons.mjs"]){
+       if(!await cache.match("./"+path))throw Error("Uncached "+path);
+     }
      await click("go chronicle");
      if(!navigator.serviceWorker.controller||!document.body.innerText.includes("Patch the roof"))throw Error("missing errand");
      await fetch("./result?PASS");

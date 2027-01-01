@@ -7,7 +7,7 @@ export async function replica(){
   const {PGlite}=await import(process.env.PGLITE_MODULE||"../guardian-database-test/package/dist/index.js");
   const db=new PGlite();
   await db.exec(read("supabase-fixture.sql"));
-  for(let i=0;i<2;i++)await db.exec(read("divine-review.sql")+read("guardian-adapter.sql"));
+  for(let i=0;i<2;i++)await db.exec(read("divine-review.sql")+read("guardian-adapter.sql")+read("weapon-review.sql"));
   async function rpc(name,{action,token,payload,projection}){
     const normal=name==="realm";
     if(!normal&&name!=="realm_verified")throw Error("Unknown function");

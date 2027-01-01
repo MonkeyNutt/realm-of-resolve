@@ -18,6 +18,7 @@ await runBrowser(false,async({device,size,visit,js,send,click,ready,wait,assert,
       const {owner}=await remote("register",{});
       const game=M.upgrade(R.fresh());game.name='${name}';R.rollover(game);
       game.awakening={version:1,status:'skipped'};game.divineCalling={version:1,stage:"open"};game.share=[true,true,true];
+      game.sanctuary.progress.quests=1500;
       const monthly=await import('./monthly.mjs');
       monthly.state(game).history.push({...monthly.templates[2],id:'walk',eligible:true,completed:Date.now()-2000});
       game.sanctuary.owned["0/0"]={count:1,discovered:Date.now()};
@@ -44,6 +45,20 @@ await runBrowser(false,async({device,size,visit,js,send,click,ready,wait,assert,
   phone();await click('[data-a="go friends"]');await click('[data-a^="accept "]');
   await ready('[data-a^="inspect "]');await sync();
   console.log("PASS two independent registrations, Friends search, request and acceptance");
+  const gift=()=>invoke(`
+    const G=await import('./divine-weapons.mjs'),W=await import('./workshop.mjs');
+    return S.claimWeapon(S.game,next=>{W.state(next);return G.claim(next,1,"singularity")});`);
+  const before=await invoke("return S.game.gear.length");
+  await invoke(`const write=Storage.prototype.setItem;
+    window.restoreStorage=()=>Storage.prototype.setItem=write;
+    Storage.prototype.setItem=function(k,v){if(k==='realm.'+S.owner)throw Error("Interrupted");return write.call(this,k,v)}`);
+  await assert.rejects(gift(),/Interrupted/);
+  await invoke("restoreStorage()");
+  assert.equal(await invoke("return S.game.gear.length"),before);
+  await visit("");await wait(1600);await sync();
+  assert.equal(await invoke("return S.game.gear.filter(it=>it.weaponId==='singularity').length"),1);
+  assert.equal(await gift(),false);
+  console.log("PASS interrupted local write after cloud commit, reconnect and no duplicate on retry");
   await openTrial();await click(".offering");await click(".confirm");
   await click("#sentinel .skip");await ready("[data-move]");await sync();
   await send("Network.enable");
@@ -56,6 +71,7 @@ await runBrowser(false,async({device,size,visit,js,send,click,ready,wait,assert,
   await visit("");await wait(1200);if(errors.length)console.log(errors.map(x=>x.slice(0,350)));await ready('[data-a="go friends"]');await sync();
   assert.equal(await invoke("return S.game.sanctuary.slots[0].end"),end);
   assert.equal(await invoke("return S.game.divine.active.battle.turn"),1);
+  assert.equal(await invoke("return S.game.gear.filter(it=>it.weaponId===\u0027singularity\u0027).length"),1);
   console.log("PASS offline queue, second login, exact turn and hatch timer");
   await openTrial();await click(".resume");await ready("[data-move]");
   await js("window.setTimeout=((timer)=>(f,ms,...args)=>timer(f,Math.min(ms,80),...args))(window.setTimeout.bind(window))");

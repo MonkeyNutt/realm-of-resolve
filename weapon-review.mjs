@@ -9,7 +9,8 @@ import {weapons,named} from "./weapon-catalog.mjs";
 const gifts=new URLSearchParams(location.search).has("divine");
 const relics=new URLSearchParams(location.search).has("relics");
 const standard=new URLSearchParams(location.search).has("standard");
-const combat=new URLSearchParams(location.search).has("combat");
+const final=new URLSearchParams(location.search).has("final");
+const combat=final||new URLSearchParams(location.search).has("combat");
 const ids=combat?samples.map((_,i)=>i).sort((a,b)=>(samples[b][2]??3)-(samples[a][2]??3)):standard||relics||gifts?[...weapons.values()].filter(d=>gifts?["divine","legacy","tutorial"].includes(d.group):relics?d.group==="relic":d.group==="standard"||d.seasonal).map(d=>samples.findIndex(a=>a[0]===d.name)):samples.slice(0,20).map((_,i)=>i);
 if(combat){
  $("header small").textContent="REALM OF RESOLVE  /  PHASE 06";
@@ -22,6 +23,17 @@ if(combat){
  $("#motion").insertAdjacentHTML("afterend",'<button id="mode"></button>');
  function mode(){$("#mode").textContent="Effects · "+["Full","Reduced","Off"][prefs.weaponEffects||0]}
  mode();$("#mode").onclick=()=>{prefs.weaponEffects=((prefs.weaponEffects||0)+1)%3;localStorage.setItem("sound",JSON.stringify(prefs));mode();motion()};
+}
+if(final){
+ $("header small").textContent="REALM OF RESOLVE  /  PHASE 07";
+ $("h1").textContent="The Weapon Overhaul";
+ $("header p").textContent="Play as Rowan with all classes unlocked, or choose a weapon below to try it in battle.";
+ const nav=document.createElement("div");nav.className="bar";
+ for(const [label,url] of [["Play from hub","./?arsenal=final"],["Claim Divine weapons","./?arsenal=divine"],["Boss discoveries","weapon-review.html?relics"],["Old save","./?arsenal=migration"]]){
+   const button=document.createElement("button");button.textContent=label;
+   button.onclick=()=>location.href=url;nav.append(button);
+ }
+ $("header p").after(nav);
 }
 if(gifts){
  $("#attack").insertAdjacentHTML("afterend",' <button id="playGift">Try in game</button>');

@@ -5,6 +5,7 @@ import {classes,fresh} from "./rules.js";
 import {item,state,act,protectedItem,bank,relics} from "./workshop.mjs";
 import {migrateWeapons,design,groups,canWear,changeClass,wear,remove} from "./arsenal.mjs";
 import {names,claimId} from "./heirlooms.mjs";
+for(const d of weapons.values())assert(d.lore,d.id);
 assert.equal(weapons.size,209);assert.equal(named.size,209);
 assert.deepEqual(roles.map(x=>x[0]),classes.map(x=>x[0]));
 assert.equal(new Set(roles.flatMap(x=>x.slice(1))).size,20);

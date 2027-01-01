@@ -1,0 +1,50 @@
+import {replica} from "./supabase-local.mjs";
+import {randomBytes} from "node:crypto";
+import assert from "node:assert/strict";
+import {fresh,rollover} from "./rules.js";
+import {upgrade} from "./sanctuary/model.mjs";
+import {migrateWeapons,track} from "./arsenal.mjs";
+import {claim} from "./divine-weapons.mjs";
+import {item,state} from "./workshop.mjs";
+import {claimId} from "./heirlooms.mjs";
+const {db,request}=await replica();
+async function create(name){
+ const token=randomBytes(32).toString("hex");
+ const {owner}=await request({action:"register",token,payload:{}});
+ const call=(action,payload={})=>request({action,token,payload:{owner,...payload}});
+ const g=upgrade(fresh());g.name=name;rollover(g);state(g);
+ g.sanctuary.progress.quests=1500;
+ g.worn[5]=item("Briar sabre",5,1,0);g.worn[5].uid="private-marker";
+ g.worn[6]=item("Briar guard",6,1,0);
+ g.share=[false,false,false];
+ assert.equal((await call("save",{rev:0,game:g})).rev,1);
+ return {call,owner};
+}
+try{
+ const a=await create("Frost"),b=await create("Ember");
+ const second=await b.call("load");
+ const profile=async()=> (await b.call("friends")).list[0]?.profile;
+ await a.call("request",{code:b.owner});assert(!await profile());
+ await b.call("accept",{code:a.owner});
+ const old=await a.call("load");
+ const device=()=>{const g=structuredClone(old.game);migrateWeapons(g);track(g);return g};
+ const one=device(),two=device();
+ assert(claim(one,1,"singularity"));assert(claim(two,1,"worldrender"));
+ const race=await Promise.all([one,two].map(game=>a.call("save",{rev:old.rev,game})));
+ assert.equal(race.filter(r=>r.status===409).length,1);
+ const saved=await a.call("load");
+ assert.equal(saved.game.gear.length,1);assert(!claim(saved.game,1,"ouroboros"));
+ assert.equal((await a.call("save",{rev:saved.rev,game:old.game})).status,409);
+ const p=await profile();assert.equal(p.worn[5].weaponId,"mossguard-saber");assert.equal(p.worn[6].name,"Briar guard");
+ assert(!/private-marker|divineWeapons|weaponSeen|singularity|worldrender|token/i.test(JSON.stringify(p)));
+ const g=saved.game;
+ g.awakening={claim:{id:claimId,role:5},showLegacy:true};
+ assert.equal((await a.call("save",{rev:saved.rev,game:g})).rev,3);
+ assert.equal((await profile()).worn[5].weaponId,"twin-embers");
+ g.awakening.showLegacy=false;g.worn[5].weaponId="unknown";
+ assert.equal((await a.call("save",{rev:3,game:g})).rev,4);
+ assert(!(await profile()).worn[5]);
+ await a.call("remove",{code:b.owner});assert(!await profile());
+ assert.deepEqual(await b.call("load"),second);
+ console.log("PASS two local heroes, competing claims, retry, stale write, old weapon, off-hand, Legacy, private fields and removal");
+}finally{await db.close()}

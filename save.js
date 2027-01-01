@@ -90,7 +90,7 @@ export function choiceBlocked(local){
   const cloud=conflict.game;
   if(differentGeneration(game,cloud))return local;
   if(local&&cloud?.chest&&(game?.chest||'')<cloud.chest)return true;
-  if(local&&guardianSync&&cloud?.divine&&missingRecords(cloud,game))return true;
+  if(local&&missingRecords(cloud,game))return true;
   const keep=local?game:cloud,discard=local?cloud:game;
   return !!discard && owned(discard) && !keep?.awakening?.claim?.id;
 }
@@ -177,12 +177,20 @@ export async function sync() {
 }
 // A signed-in claim uses the existing revision-checked save. Do not expose a
 // speculative reward or let an older tab overwrite a successful claim.
-export async function claimSupply(hero,build){
+export function claimWeapon(hero,apply){
+  return claimSupply(hero,()=>{
+    const next=structuredClone(hero);
+    if(!apply(next))return false;
+    track(next);
+    return next;
+  },"claim this weapon");
+}
+export async function claimSupply(hero,build,action="open your daily chest"){
   const commit=async()=>{
     if(owner&&dirty&&!busy)await sync();
     if(conflict||busy||dirty||hero!==game||stamp!==(read()?.stamp||""))
-      throw Error("Finish syncing your save before opening the chest.");
-    if(owner&&!navigator.onLine)throw Error("Connect to open your daily chest.");
+      throw Error("Finish syncing your save before you "+action+".");
+    if(owner&&!navigator.onLine)throw Error("Connect to "+action+".");
     busy=true;
     const before=stamp;
     try{

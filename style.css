@@ -1424,6 +1424,11 @@ button:focus-visible {outline:3px solid #ffe396;outline-offset:-4px}
 @media(max-width:390px){
  .gearIcon :is(canvas,svg){width:20px;height:20px}
  .bagControls select,.bagHead button{padding:5px;font-size:16px}
+ .bagControls #gearSort{flex:.85}
+ .bagHead h3{white-space:nowrap;font-size:12px}
+ .inside .relic{gap:8px;padding:6px}
+ .inside .relic canvas{width:48px;height:48px}
+ .inside .relic button{font-size:16px;padding:5px}
  .gearEntry{padding:8px}.gearEntry b{font-size:18px}
  #inspectGear{padding:9px}
  #inspectGear button{padding:6px;font-size:16px}

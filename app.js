@@ -1134,9 +1134,9 @@ async function handle(action) {
       const goal=Gifts.goals[n];
       return confirmBox(d.name,equipment({slot:5,tier:4,weaponId:d.id})+" Divine · "+d.family+
        "<p>"+esc(d.lore)+"</p>"+goal.label+" · "+goal.n+"<p>"+
-       (d.classes.includes(g.role)?"Your class can equip this.":"Switch to a compatible class to equip this.")+" This choice is permanent.</p>",()=>{
-         const ok=Gifts.claim(g,n,d.id);
-         if(ok)save();
+       (d.classes.includes(g.role)?"Your class can equip this.":"Switch to a compatible class to equip this.")+" This choice is permanent.</p>",async()=>{
+         let ok;
+         try{ok=await S.claimWeapon(g,next=>Gifts.claim(next,n,d.id))}catch(e){render();throw e}
          render();toast(ok?d.name+" claimed":"Choice unavailable");
        },"Claim weapon");
     }
@@ -1391,8 +1391,14 @@ async function handle(action) {
       });
       return;
     }
+    case "divine":
+      if(n===0){
+        const ok=await S.claimWeapon(g,next=>Wk.act(next,"divine",0,now()));
+        render();toast(ok?"Dawnkeeper claimed":"Claim unavailable");return;
+      }
+      // Other Divine workshop rewards use the original armor flow.
     case "policy": case "saveLook": case "wearPreset": case "lock": case "plan": case "stock":
-    case "divine": case "visit": case "delivery": case "complete": case "place": case "crafting":
+    case "visit": case "delivery": case "complete": case "place": case "crafting":
       if(a==="delivery"&&!atGuild())return toast("Visit Guild reception");
       if(!Wk.act(g,a==="wearPreset"?"applyLook":a,a==="policy"?b:n,now(),$("#look"+n)?.value))return toast("Check requirements or enter a name.");
       if(a==="crafting")Life.progress(g,"craft");

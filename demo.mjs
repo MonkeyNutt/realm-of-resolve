@@ -182,6 +182,21 @@ export function seed(game){
        game.gear.push({...item(blade.name,5,0,0),weaponId:blade.id});
      }
    }
+   if(bagDemo==="final"){
+     game.stats.forEach(stat=>stat.lv=15);
+     Object.assign(game,{energy:100,potions:10,ether:8,gold:500,role:0});
+     game.awakening={status:"active",checkpoint:"restoration",lightStage:"restored"};
+     restore(game);game.awakening.checkpoint="complete";game.awakening.showLegacy=false;
+     game.sanctuary.owned["0/0"]={count:1,discovered:Date.now()};game.sanctuary.equipped="0/0";
+     game.gear=[];game.worn={6:item("Briar guard",6,1,0)};
+     for(const d of weapons.values()){
+       if(!["standard","relic"].includes(d.group)&&!d.seasonal)continue;
+       const it={...item(d.name,5,d.tier,d.world??0),weaponId:d.id};
+       if(d.group==="relic")it.unique=true;
+       if(d.id==="frostveil")game.worn[5]=it;else game.gear.push(it);
+     }
+     for(const {key,n} of Gifts.goals)game.sanctuary.progress[key]=n;
+   }
    if(bagDemo==="migration"){
      delete game.weaponVersion;
      game.gear=[item("Bone Main hand",5,2,1),item("Briar sabre",5,1,0),item("Rime cuirass",1,2,3)];
@@ -364,7 +379,7 @@ export function seed(game){
 }
 export async function enter(){
  if(bagDemo&&!boss){
-   if(bagDemo==="chest")return;
+   if(bagDemo==="chest"||bagDemo==="final")return;
    const button=document.createElement("button");
    button.dataset.a="go "+(["divine","eternity"].includes(bagDemo)?"divine":["shop","forge","dungeons"].includes(bagDemo)?bagDemo:"inventory");
    document.querySelector("#app").append(button);button.click();button.remove();return;
