@@ -1,3 +1,4 @@
+import {current,level,ranged,gesture,strike,sound} from "./weapon-effects.mjs";
 import {hues,patterns} from "./workshop.mjs";
 import {names,group} from "./expedition.mjs";
 
@@ -47,6 +48,7 @@ export async function play(duel,view,turn,draw,fx,still,low){
    const target=q('[data-a="target '+e.pos+'"]');
    if(target)target.textContent=names[e.species]+" · "+e.hp;
  }
+ const weapon=turn.power?current(view):null;
  const effect=view.workshop?.placed?.effect;
  const tint=effect!=null?hues[Math.floor(effect/patterns.length)]:hues[view.worn[5]?.world];
  duel.inert=true;
@@ -71,12 +73,13 @@ export async function play(duel,view,turn,draw,fx,still,low){
          update(q(".playerHP"),turn.after,turn.max,"");
          update(q(".playerMP"),turn.mpAfter,turn.mana,"");
        }
-       fx(!reply&&turn.phase?"portal":reply?.dodge?"step":type==="melee"?"attack":"spell");
+       if(weapon&&!reply&&!turn.phase&&level()!==2)sound(weapon);
+       else fx(!reply&&turn.phase?"portal":reply?.dodge?"step":type==="melee"?"attack":"spell");
      }
      const start=performance.now();
      function frame(){
        const u=Math.min(1,(performance.now()-start)/step.ms);
-       draw(canvas,view,still?1200:performance.now(),{...step,u,still,low,turn,tint});
+       draw(canvas,view,still?1200:performance.now(),{...step,u,still,low,turn,tint,weapon:step.foe?null:weapon});
        if(!still&&u<1)raf=requestAnimationFrame(frame);
      }
      frame();
@@ -96,11 +99,14 @@ export function pose(s,pos,from,to){
  const hit=pos==null?s.reply:s.targets?.find(h=>h.pos===pos);
  const u=s.u;
  if(active){
+   if(s.weapon&&pos==null&&level()!==2&&s.type==="melee"&&ranged(s.weapon)){
+     return {swing:gesture(s.weapon.family,u,s.impact)};
+   }
    if(s.type==="melee"){
      const reach=s.impact?(1-u)**3:Math.max(-.08,(u-.18)/.82)**2;
      const mix=reach*(s.foe?.kind===2 ? .72 : .62);
      return {x:(to.x-from.x)*mix,y:(to.y-from.y)*mix-Math.sin(mix*4)*5,
-       swing:s.impact?1.8*(1-u):-.5+2.3*u*u};
+       swing:s.weapon&&level()!==2?gesture(s.weapon.family,u,s.impact):s.impact?1.8*(1-u):-.5+2.3*u*u};
    }
    return {y:-4*Math.sin((s.impact?1+u:u)*Math.PI/2)};
  }
@@ -128,6 +134,10 @@ export function overlay(c,s,foes){
  if(!still&&!impact&&!hold&&type==="support")pulse(hero,17+5*u,12);
  for(const dest of destinations){
    if(still||hold)continue;
+   if(s.weapon&&level()!==2){
+     strike(c,s.weapon,source,dest,u,impact,low||destinations.length>1&&dest!==destinations[0],s.tint);
+     if(type==="melee")continue;
+   }
    if(impact){
      if(!low&&!reply?.dodge&&u<.65)pulse(dest,5+u*(boss?40:26),boss?12:7);
    }else if(type==="melee"){

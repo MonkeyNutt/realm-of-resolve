@@ -1,5 +1,6 @@
 import {weapon as heirloom,names} from "./heirlooms.mjs";
 import {eternal,lights} from "./eternal-art.mjs";
+import {level} from "./weapon-effects.mjs";
 import {weapons} from "./weapon-catalog.mjs";
 import {relicArt,relicColors} from "./relic-art.mjs";
 import {forgeArt,tint} from "./weapon-forge-art.mjs";
@@ -29,6 +30,7 @@ export const samples=[
 const ink="#110e23",gold="#ef9b35",sun="#ffed93",bronze="#a74e26",snow="#fffbe5",bone="#f5d7ac";
 const tau=Math.PI*2;
 export function sprite(canvas,id,time=0,part=0){
+ if(level())time=0;
  const recipe=recipes[id];
  if(recipe?.legacy!=null){
    const ctx=canvas.getContext("2d");ctx.clearRect(0,0,canvas.width,canvas.height);
@@ -384,6 +386,7 @@ export const paired=index=>recipes[index]?.legacy==null&&["Dual Daggers","Fist W
 export const sampleIndex=id=>sampleIds.indexOf(id);
 export function drawHand(c,index,held,pair,side,back,t,swing){
  c.save();
+ if(level())t=0;
  const family=samples[index][1];
  const floating=[10,11,13,16,19].includes(index)||["Grimoire","Orb","Chakrams"].includes(family);
  const big=[1,9,12,18].includes(index)||["Greatsword","Scythe","Halberd","Spear / Lance","Staff"].includes(family);
@@ -395,18 +398,23 @@ export function drawHand(c,index,held,pair,side,back,t,swing){
  }
  const hand=side?14:12;
  if(recipes[index]?.legacy!=null)hold(hand,-.24,24,12,18);
- else if(floating)hold(hand-8,0,22,11,19+Math.round(Math.sin(t/310)*2));
+ else if(floating)hold(hand-3,0,20,10,19+Math.round(Math.sin(t/310)*2));
  else if(paired(index)){
    // Paint each hand from its own isolated sprite.
    for(const u of [hand,side?25:36]){
-     c.save();c.translate(u,33);
+     c.save();c.translate(u,family==="Fist Weapons"?29:33);
      if(u!==hand)c.scale(-1,1);
      c.rotate(-swing);
-     c.rotate(family==="Dual Daggers"?-.9:0);
+     c.rotate(family==="Dual Daggers"?1.65:0);
      c.drawImage(pair[Number(u!==hand)],-13,family==="Fist Weapons"?-16:-21,26,26);
      c.restore();
    }
- }else if(index===2||index===14)hold(hand-3,2.43,30,15,15);
+ }else if(family==="Greatsword")hold(hand,-.93,34,9,25);
+ else if(family==="Katana"&&!swing){
+   c.translate(hand,32);c.rotate(.75);c.fillStyle="#1b1630";c.fillRect(-2,0,5,16);
+   c.fillStyle="#"+samples[index][3];c.fillRect(-5,0,11,2);c.fillRect(-1,-8,3,8);c.fillRect(-2,13,5,2);
+ }
+ else if(index===2||index===14)hold(hand-3,2.43,30,15,15);
  else if(family==="Bow")hold(hand-3,-.8,30,15,15);
  else if(family==="Instrument")hold(hand,0,24,10,16);
  else hold(hand,big?-1.12:-1.16,big?34:28,big?9:7,big?25:21);
@@ -424,7 +432,7 @@ export function equippedSample(c,index,side,back,t,swing){
    });
    canvases.set(index,frame);
  }
- const tick=samples[index][2]<2?0:Math.floor(t/110);
+ const tick=level()||samples[index][2]<2?0:Math.floor(t/110);
  if(frame.tick!==tick){sprite(frame.held,index,t);frame.tick=tick}
  drawHand(c,index,frame.held,frame.pair,side,back,t,swing||0);
 }

@@ -1,3 +1,4 @@
+import {level as weaponLevel} from "./weapon-effects.mjs";
 import {design as weaponDesign} from "./arsenal.mjs";
 import {sampleIndex,equippedSample} from "./weapon-samples.mjs";
 import {hues,patterns} from "./workshop.mjs";
@@ -290,7 +291,7 @@ export function hero(el, g, t = 0, back = false, side = 0, stride = 0, swing = n
   let idle = Math.round(Math.sin(t / 370) * 0.65);
   oval(24, 45, 15, 2, "#10102580");
   const aura=g.divine?.aura;
-  if(g.eternalArsenal&&g.eternalAura){
+  if(g.eternalArsenal&&g.eternalAura&&!weaponLevel()){
     c.save();
     for(let j=0;j<3;j++){
       const u=((t+j*600)%4200)/1800;
@@ -461,11 +462,17 @@ export function hero(el, g, t = 0, back = false, side = 0, stride = 0, swing = n
     c.translate(10+Math.sin(swing)*4,30);c.rotate(swing);c.translate(-10,-30);
   }
   const legacy=equipped(g);
-  const hand=legacy==null?weaponDesign(gear[5]):null;
+  // Public profiles may identify the main hand only by slot key and name.
+  const hand=legacy==null&&gear[5]?weaponDesign(gear[5].slot==null?{...gear[5],slot:5}:gear[5]):null;
   const sample=sampleIndex(hand?.id);
   if(sample>=0){
     c.save();c.setTransform(1,0,0,1,0,0);
     c.imageSmoothingEnabled=false;
+    const glowId=g.workshop?.placed?.effect;
+    if(glowId!=null&&!weaponLevel()){
+      c.fillStyle=hues[Math.floor(glowId/patterns.length)];
+      for(let j=0;j<3;j++)c.fillRect((side>0||!side&&back?34:8)+j*2,31-(j*8+Math.floor(t/110))%18,2,2);
+    }
     equippedSample(c,sample,side,back,t,swing);
     c.restore();
   }else if(legacy!=null||g.worn?.[5]?.name==="Gatekeeper’s practice blade"){
@@ -477,13 +484,13 @@ export function hero(el, g, t = 0, back = false, side = 0, stride = 0, swing = n
       heirlooms.set(id,tile);
     }
     c.imageSmoothingEnabled=false;c.drawImage(heirlooms.get(id),0,0);
-    if(legacy!=null)for(let j=0;j<3;j++)box(5+j*8,27-(j*9+Math.floor(t/100))%24,2,2,j?"#ffdd88":"#5affef");
+    if(legacy!=null&&!weaponLevel())for(let j=0;j<3;j++)box(5+j*8,27-(j*9+Math.floor(t/100))%24,2,2,j?"#ffdd88":"#5affef");
     c.restore();
   }else{
   const effect=g.workshop?.placed?.effect;
   const blade = effect!=null?hues[Math.floor(effect/patterns.length)]:equip(5,metal);
   const rank=gear[5]?.tier||0;
-  if(effect!=null||rank>=2){
+  if(!weaponLevel()&&(effect!=null||rank>=2)){
     glow(7,23,9,blade+"88");
     for(let j=0;j<3+rank;j++){
       const y=31-(j*7+Math.floor(t/90))%19;

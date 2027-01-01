@@ -1,3 +1,4 @@
+import {level as weaponLevel} from "./weapon-effects.mjs";
 import {collection,resonance} from "./relic-ui.mjs";
 import {dpad} from "./dpad.mjs";
 import {item} from "./items.mjs";
@@ -292,7 +293,7 @@ export function paintBattle(el,g,t,step,lesson){
  });
  const target=point(group.findIndex(e=>e.pos===r.fight),group.length);
  const motion=pose(step,null,{x:51,y:112},target);
- if(!lesson)resonance(c,g,t,group);
+ if(!lesson&&!weaponLevel())resonance(c,g,t,group);
  A.hero(actor,g,t,true,0,0,motion.swing);
  c.save();
  if(motion.flash)c.filter="brightness(6) grayscale(1)";
@@ -303,7 +304,7 @@ export function paintBattle(el,g,t,step,lesson){
    c.drawImage(pet,85,110,35,35);
  }
  overlay(c,step,group);
- if(step?.type&&!step.foe&&!step.still&&!step.low&&!step.hold&&!step.impact&&step.turn.power)legacyTrail(c,equipped(g),step.u,target.x,target.y);
+ if(!weaponLevel()&&step?.type&&!step.foe&&!step.still&&!step.low&&!step.hold&&!step.impact&&step.turn.power)legacyTrail(c,equipped(g),step.u,target.x,target.y);
 }
 export function training(g,selected){
  const j=X.journal(g),disabled=!!g.run;

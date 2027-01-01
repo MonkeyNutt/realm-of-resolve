@@ -1,3 +1,4 @@
+import {configure,level} from "./weapon-effects.mjs";
 import { phase } from "./art.js";
 export let prefs = JSON.parse(
   localStorage.getItem("sound") || '{"music":25,"fx":40,"still":false}',
@@ -206,6 +207,31 @@ setInterval(() => {
   if (n % 8 === 0)
     tone(base + 12, rate * 5, prefs.music * 0.24, "triangle", 0, true);
 }, 30);
+// Short unpitched-feeling transients follow the existing effects volume.
+const sweeps={
+ Sword:[990,140],Greatsword:[395,48],"Dual Daggers":[1670,270],Scythe:[720,88],
+ Staff:[250,1030],Battleaxe:[350,52],Warhammer:[155,32],"Spear / Lance":[1260,180],
+ Bow:[840,255],Crossbow:[532,92],Wand:[820,1980],Grimoire:[318,644],Orb:[130,590],
+ "Fist Weapons":[231,53],Instrument:[934,471],Katana:[1940,372],Halberd:[460,65],
+ Whip:[1920,89],"Flail / Mace":[410,35],Chakrams:[1440,453]
+};
+export function weaponSound(d){
+ if(!ctx||!prefs.fx||document.hidden||level()===2||!sweeps[d.family])return;
+ const [from,to]=sweeps[d.family];
+ function sweep(a,b,delay,volume){
+   const start=ctx.currentTime+delay,o=ctx.createOscillator(),gain=ctx.createGain();
+   o.type=a>b?"triangle":"sine";
+   o.frequency.setValueAtTime(a,start);o.frequency.exponentialRampToValueAtTime(b,start+.095);
+   gain.gain.setValueAtTime(.0001,start);
+   gain.gain.exponentialRampToValueAtTime(volume*prefs.fx*.0008,start+.004);
+   gain.gain.exponentialRampToValueAtTime(.0001,start+.13);
+   o.connect(gain).connect(ctx.destination);o.start(start);o.stop(start+.14);
+ }
+ sweep(from,to,0,1);
+ if(["Fist Weapons","Dual Daggers"].includes(d.family))sweep(from*.9,to,.065,.7);
+ if(d.tier>=3&&level()===0)sweep(1960,610,.02,.23);
+}
+configure(prefs,weaponSound);
 export function fx(id = "tap") {
   if(id==="brook"){tone(17,1.1,prefs.fx*.13,"sine");tone(24,.65,prefs.fx*.1,"sine",.32);return}
   let notes = {

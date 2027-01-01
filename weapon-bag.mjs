@@ -3,6 +3,7 @@ import {classes,colors,slots,rarity} from "./rules.js";
 import {protectedItem,value} from "./workshop.mjs";
 import {design,groups,label,canWear,compatible} from "./arsenal.mjs";
 import {samples,sprite,sampleIndex} from "./weapon-samples.mjs";
+import {level as weaponLevel} from "./weapon-effects.mjs";
 import {training} from "./weapon-stage.mjs";
 import {bosses} from "./weapon-catalog.mjs";
 import {weapon as heirloom} from "./heirlooms.mjs";
@@ -66,7 +67,7 @@ export function bind(){
 }
 export function paint(t){
  for(const el of visible){
-   const i=Number(el.dataset.weapon),tick=samples[i][2]<2?0:Math.floor(t/110);
+   const i=Number(el.dataset.weapon),tick=weaponLevel()||samples[i][2]<2?0:Math.floor(t/110);
    if(el.tick===tick)continue;
    el.tick=tick;
    let frame=frames.get(i);
@@ -119,7 +120,7 @@ export function inspect(g,it,{screen,run,still}){
      stage.draw(t);stage.stage(t,p>=1?-1:still?.64:p,still);
      if(p>=1){stage=null;dialog.querySelector('[data-a="dummy"]').disabled=false}
    }
-   if(stage||!still&&id>=0&&samples[id][2]>=2)frame=requestAnimationFrame(animate);
+   if(stage||!still&&!weaponLevel()&&id>=0&&samples[id][2]>=2)frame=requestAnimationFrame(animate);
  }
  const close=()=>{cancelAnimationFrame(frame);dialog.close();dialog.remove()};
  dialog.oncancel=e=>{e.preventDefault();close()};

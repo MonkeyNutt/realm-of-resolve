@@ -82,7 +82,7 @@ const daily=dailyMode==="1"||dailyMode==="draw";
 const target=new URLSearchParams(location.search).get("enemy");
 const duelId=/^(?:[0-9]|[1-6][0-9]|7[01])$/.test(target)?Number(target):null;
 import {samples as weaponSamples} from "./weapon-samples.mjs";
-import {named} from "./weapon-catalog.mjs";
+import {named,weapons} from "./weapon-catalog.mjs";
 const bagDemo=new URLSearchParams(location.search).get("arsenal");
 const chestParams=new URLSearchParams(location.search);
 const petDemo=chestParams.get("follower");
@@ -90,7 +90,8 @@ const followerDemo=S.species.findIndex((_,i)=>String(i)===petDemo);
 const dailyTier=["normal","uncommon","rare","epic","legendary","hatch"].indexOf(chestParams.get("chest"));
 const polish=new URLSearchParams(location.search).get("polish");
 const rebalance=new URLSearchParams(location.search).get("rebalance");
-const slot=globalThis.demoSlot=bagDemo?"preview.weapons."+bagDemo+"."+(chestParams.get("season")||"local")+(boss?"."+boss[1]+"."+(chestParams.get("sample")||0):""):followerDemo>=0?'preview.follower.'+followerDemo:dailyTier>=0?'preview.chest.'+dailyTier+'.'+(chestParams.get('sample')||1):duelId!==null?"enemy.preview":polish?"preview.polish":rebalance?"rebalance."+rebalance:archive?"preview.library."+archive:activity?"preview.activity."+activity:monthly?"preview.monthly."+monthly:weekly?"preview.weekly":dailyMode==="draw"?"preview.sample":daily?"preview.daily":guideMode?"awakening.guide."+guideMode:restoration?"awakening.restore."+restoration:light?"awakening.light."+light:steps?"awakening.steps":awakening?"awakening.preview":styling==="new"?"look.new":styling==="edit"?"look.edit":valley?"river.guest":duel?"duel."+duel:demo?"chapter."+story:guild?"guild."+guest:globalThis.localHouse?"house."+localHouse.id:boss?"phase3.boss."+boss[1]:"realm.guest";
+const spar=duel&&weapons.get(chestParams.get("spar"));
+const slot=globalThis.demoSlot=spar?"preview.spar."+spar.id+"."+duel:bagDemo?"preview.weapons."+bagDemo+"."+(chestParams.get("season")||"local")+(boss?"."+boss[1]+"."+(chestParams.get("sample")||0):""):followerDemo>=0?'preview.follower.'+followerDemo:dailyTier>=0?'preview.chest.'+dailyTier+'.'+(chestParams.get('sample')||1):duelId!==null?"enemy.preview":polish?"preview.polish":rebalance?"rebalance."+rebalance:archive?"preview.library."+archive:activity?"preview.activity."+activity:monthly?"preview.monthly."+monthly:weekly?"preview.weekly":dailyMode==="draw"?"preview.sample":daily?"preview.daily":guideMode?"awakening.guide."+guideMode:restoration?"awakening.restore."+restoration:light?"awakening.light."+light:steps?"awakening.steps":awakening?"awakening.preview":styling==="new"?"look.new":styling==="edit"?"look.edit":valley?"river.guest":duel?"duel."+duel:demo?"chapter."+story:guild?"guild."+guest:globalThis.localHouse?"house."+localHouse.id:boss?"phase3.boss."+boss[1]:"realm.guest";
 export function seed(game){
  if(awakening||styling==="new")return;
  // Disposable sample of today's pool. Never change the persistent preview hero.
@@ -282,7 +283,17 @@ export function seed(game){
    game.won=6;game.energy=100;game.potions=10;game.ether=8;
    game.stats.forEach(stat=>stat.lv=duel==="boss"?12:5);
    game.worn[5]=item("Ember sabre",5,3,4);
-   game.workshop.placed.effect=4*patterns.length+patterns.findIndex(a=>a[2]==="effect");
+   if(spar){
+     if(spar.group==="legacy"){
+       game.role=[...weapons.values()].filter(d=>d.group==="legacy").indexOf(spar);
+       game.awakening={status:"active",checkpoint:"restoration",lightStage:"restored"};
+       restore(game);game.awakening.checkpoint="complete";game.awakening.showLegacy=true;
+     }else{
+       game.role=spar.classes[0];
+       game.worn[5]={...item(spar.name,5,spar.tier,spar.world??0),weaponId:spar.id};
+     }
+   }
+   if(!spar)game.workshop.placed.effect=4*patterns.length+patterns.findIndex(a=>a[2]==="effect");
    game.sanctuary.owned["0/0"]={count:1,discovered:Date.now()};
    game.sanctuary.equipped="0/0";
    game.moves=[1,13,4,2];game.known.push(13,4);
@@ -299,7 +310,7 @@ export function seed(game){
      r.foes.splice(0,foes.length,...foes);
      X.encounter(game,foes[0]);r.group=foes.map(e=>e.pos);
      for(const foe of foes){
-       foe.hp=foe.max=96;
+       foe.hp=foe.max=spar?450:96;
        X.journal(game).book[foe.species]={wins:0,tests:[]};
      }
      if(duel==="finish")foes[0].hp=1;

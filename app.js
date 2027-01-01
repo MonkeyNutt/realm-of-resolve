@@ -21,6 +21,7 @@ import {enter as enterHome} from "./house.mjs";
 import * as X from "./expedition.mjs";
 import * as Depths from "./depths.mjs";
 import {monster} from "./monsters.mjs";
+import {modes as weaponModes} from "./weapon-effects.mjs";
 import * as Gifts from "./divine-weapons.mjs";
 import * as Wk from "./workshop.mjs";
 import * as Atelier from "./atelier.mjs";
@@ -599,6 +600,7 @@ ${btn("shrine",g.awakening?.checkpoint==="firstLight"?"The First Light · Contin
 ${Legacy.owned(g)?btn("ending","Replay the ending")+btn("objectives","First-day objectives"):g.awakening?.checkpoint==="restoration"?btn("ending","Continue Restoration"):""}
 ${btn("goals","Personal goals")}
 ${["music", "fx"].map((k, i) => `<label>${i ? "Effects" : "Music"}<input type="range" min="0" max="100" id="${k}" value="${prefs[k]}"></label>`).join("")}
+${btn("weaponEffects","Weapon Effects · "+weaponModes[prefs.weaponEffects||0])}
 ${btn("low","Low effects · "+(prefs.low?"On":"Off"))}
 ${btn("textSound","Dialogue sounds · "+(prefs.muteText?"Off":"On"))}
 ${btn("motion", "Reduced motion · " + (prefs.still ? "On" : "Off"))}
@@ -1447,6 +1449,8 @@ async function handle(action) {
       }finally{if(trigger.isConnected)trigger.disabled=false}
       return;
     }
+    case "weaponEffects":
+      prefs.weaponEffects=((prefs.weaponEffects||0)+1)%3;localStorage.setItem("sound",JSON.stringify(prefs));break;
     case "low":
       prefs.low=!prefs.low;localStorage.setItem("sound",JSON.stringify(prefs));break;
     case "textSound":
