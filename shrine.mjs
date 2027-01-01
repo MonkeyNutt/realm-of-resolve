@@ -36,7 +36,7 @@ export function trainingHero(hero,checkpoint="gate"){
 }
 function equip(g){
   g.run.tiles[chest]=".";g.run.opened=true;
-  g.worn[5]=item("Gatekeeper’s practice blade",5,0,0);
+  g.worn[5]={...item("Gatekeeper’s practice blade",5,0,0),weaponId:"gatekeepers-practice-blade"};
 }
 export function drink(g){
   const r=g.run;

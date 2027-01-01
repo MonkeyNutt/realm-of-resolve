@@ -290,7 +290,19 @@ export function hero(el, g, t = 0, back = false, side = 0, stride = 0, swing = n
   let idle = Math.round(Math.sin(t / 370) * 0.65);
   oval(24, 45, 15, 2, "#10102580");
   const aura=g.divine?.aura;
-  if(aura){
+  if(g.eternalArsenal&&g.eternalAura){
+    c.save();
+    for(let j=0;j<3;j++){
+      const u=((t+j*600)%4200)/1800;
+      if(u>=1)continue;
+      c.globalAlpha=.78*Math.sin(u*Math.PI);
+      const x=[5,41,24][j],y=32-Math.round(u*24);
+      c.fillStyle=j===1?"#ba9aff":"#fff1a3";
+      c.fillRect(x,y,2,14);c.fillRect(x-3,y+9,8,2);
+      if(j===1)c.fillRect(x-3,y+1,8,4);
+    }
+    c.restore();
+  }else if(aura){
     const palette={might:"#ff834a",life:"#78fab6",tempest:"#78ddff",wisdom:"#c7a1ff",order:"#ffcf77",fate:"#ff90e6",harmony:"#ffe7bc",equilibrium:"#ffffc5"};
     const hue=palette[aura],time=t/870;
     c.save();

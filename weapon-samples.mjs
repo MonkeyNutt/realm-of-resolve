@@ -1,3 +1,5 @@
+import {weapon as heirloom,names} from "./heirlooms.mjs";
+import {eternal,lights} from "./eternal-art.mjs";
 import {weapons} from "./weapon-catalog.mjs";
 import {relicArt,relicColors} from "./relic-art.mjs";
 import {forgeArt,tint} from "./weapon-forge-art.mjs";
@@ -27,6 +29,11 @@ export const samples=[
 const ink="#110e23",gold="#ef9b35",sun="#ffed93",bronze="#a74e26",snow="#fffbe5",bone="#f5d7ac";
 const tau=Math.PI*2;
 export function sprite(canvas,id,time=0,part=0){
+ const recipe=recipes[id];
+ if(recipe?.legacy!=null){
+   const ctx=canvas.getContext("2d");ctx.clearRect(0,0,canvas.width,canvas.height);
+   ctx.save();ctx.scale(canvas.width/32,canvas.height/32);heirloom(ctx,recipe.legacy,time);ctx.restore();return;
+ }
  const n=canvas.width, hi=n>=64, t=samples[id][2]<2?0:time/1000, w=Math.sin(t*3);
  const tmp=document.createElement("canvas");
  tmp.width=tmp.height=n*3;
@@ -313,7 +320,8 @@ export function sprite(canvas,id,time=0,part=0){
    fill(ink,"M36 32L41 35H36ZM47 32L43 35H48ZM37 37L42 39L47 37L44 41H40Z");
    dot(w>0?sun:gold,39,34,1);dot(sun,45,34,1);
  }
- if(recipes[id]==="relic")relicArt(weapons.get(sampleIds[id]),{c,t,w,part,fill,line,band,dot,grad,turn,glint,gem,eye,ink,gold,sun,bone,snow});
+ if(recipe?.divine!=null)eternal(recipe.divine,{c,t,w,part,fill,line,band,dot,grad,turn,glint,gem,eye,ink,gold,sun,snow});
+ else if(recipes[id]==="relic")relicArt(weapons.get(sampleIds[id]),{c,t,w,part,fill,line,band,dot,grad,turn,glint,gem,eye,ink,gold,sun,bone,snow});
  else if(id>=20)forgeArt(weapons.get(sampleIds[id]),recipes[id],{c,t,w,part,fill,line,band,dot,grad,turn,glint,gem,eye,ink,gold,sun,bone,snow});
  else switch(id){
  case 2:case 14:bow(id===14);break;
@@ -364,7 +372,15 @@ for(const d of weapons.values()){
  samples.push([d.name,d.family,3,relicColors[d.world],d.lore||d.notes,"Boss Relic"]);
  sampleIds.push(d.id);
 }
-export const paired=index=>["Dual Daggers","Fist Weapons"].includes(samples[index][1]);
+const divine=[...weapons.values()].filter(d=>d.group==="divine");
+for(const d of weapons.values()){
+ if(sampleIds.includes(d.id))continue;
+ const i=divine.indexOf(d);
+ recipes[samples.length]=i>=0?{divine:i}:{legacy:names.indexOf(d.name)};
+ samples.push([d.name,d.family,d.tier,lights[i]||"67fafa",d.lore||d.notes,i>=0?"Divine":d.group==="legacy"?"Legacy":"Tutorial"]);
+ sampleIds.push(d.id);
+}
+export const paired=index=>recipes[index]?.legacy==null&&["Dual Daggers","Fist Weapons"].includes(samples[index][1]);
 export const sampleIndex=id=>sampleIds.indexOf(id);
 export function drawHand(c,index,held,pair,side,back,t,swing){
  c.save();
@@ -378,7 +394,8 @@ export function drawHand(c,index,held,pair,side,back,t,swing){
    c.rotate(angle-swing);c.drawImage(held,-offsetX,-offsetY,size,size);c.restore();
  }
  const hand=side?14:12;
- if(floating)hold(hand-8,0,22,11,19+Math.round(Math.sin(t/310)*2));
+ if(recipes[index]?.legacy!=null)hold(hand,-.24,24,12,18);
+ else if(floating)hold(hand-8,0,22,11,19+Math.round(Math.sin(t/310)*2));
  else if(paired(index)){
    // Paint each hand from its own isolated sprite.
    for(const u of [hand,side?25:36]){

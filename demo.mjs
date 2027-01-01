@@ -1,4 +1,6 @@
 import {discover} from "./guide-data.mjs";
+import * as Gifts from "./divine-weapons.mjs";
+import {state as craftState} from "./workshop.mjs";
 import {restore} from "./heirlooms.mjs";
 const guideMode=new URLSearchParams(location.search).get("guide");
 globalThis.guidePreview=guideMode==="book"||guideMode==="new";
@@ -165,6 +167,19 @@ export function seed(game){
    });
    else if(["shop","forge","chest","dungeons"].includes(bagDemo)){
      game.gear=[];game.gold=500;game.energy=100;delete game.chest;
+   }
+   if(["divine","eternity","heirlooms"].includes(bagDemo)||/^legacy\d+$/.test(bagDemo)){
+     game.gear=[];game.worn={};craftState(game);
+     if(bagDemo==="divine"||bagDemo==="eternity"){
+       for(const {key,n} of Gifts.goals)game.sanctuary.progress[key]=n;
+       if(bagDemo==="eternity")Gifts.designs.forEach((d,i)=>Gifts.claim(game,i,d.id));
+     }else{
+       game.role=Number(bagDemo.slice(6))||0;
+       game.awakening={status:"active",checkpoint:"restoration",lightStage:"restored"};
+       restore(game);game.awakening.checkpoint="complete";game.awakening.showLegacy=true;
+       const blade=named.get("Gatekeeper’s practice blade");
+       game.gear.push({...item(blade.name,5,0,0),weaponId:blade.id});
+     }
    }
    if(bagDemo==="migration"){
      delete game.weaponVersion;
@@ -340,7 +355,7 @@ export async function enter(){
  if(bagDemo&&!boss){
    if(bagDemo==="chest")return;
    const button=document.createElement("button");
-   button.dataset.a="go "+(["shop","forge","dungeons"].includes(bagDemo)?bagDemo:"inventory");
+   button.dataset.a="go "+(["divine","eternity"].includes(bagDemo)?"divine":["shop","forge","dungeons"].includes(bagDemo)?bagDemo:"inventory");
    document.querySelector("#app").append(button);button.click();button.remove();return;
  }
  if(["inventory","pets","stores","shop","alchemy","dungeons"].includes(polish)){

@@ -21,6 +21,7 @@ import {enter as enterHome} from "./house.mjs";
 import * as X from "./expedition.mjs";
 import * as Depths from "./depths.mjs";
 import {monster} from "./monsters.mjs";
+import * as Gifts from "./divine-weapons.mjs";
 import * as Wk from "./workshop.mjs";
 import * as Atelier from "./atelier.mjs";
 import {mount} from "./town.mjs";
@@ -571,7 +572,7 @@ function hall() {
   return `<p>Best streak ${g.best} · Deepest floor ${g.depth} · Campaign ${g.won}/6</p>
 ${Legacy.owned(g)?card("<h3>Story achievements</h3><b>A Light in the Darkness</b><p>Awaken to the realm and free Aurel from The Pale Hunger.</p>"):""}
 <h3>Titles earned</h3>${row(
-    [...(Legacy.owned(g)?[Legacy.title]:[]),...R.achievements(g),...(g.divine?.titles||[]),...(g.expeditions?.titles||[]),...(g.guildLife?.titles||[])]
+    [...(g.eternalArsenal?[Gifts.title]:[]),...(Legacy.owned(g)?[Legacy.title]:[]),...R.achievements(g),...(g.divine?.titles||[]),...(g.expeditions?.titles||[]),...(g.guildLife?.titles||[])]
       .map((t) => btn("title " + t, t, t === g.title ? "primary" : ""))
       .join(""),
   )}
@@ -756,7 +757,7 @@ function view() {
     case "house":
       return (g.expeditions?.heads||[]).map(w=>card(sprite("codex",12*w+11)+"Mounted · "+D.worlds[w][4])).join("")+Atelier.goods(g)+`<p>Tap a spot to cycle decorations.</p><div class="three town">${list(g.room, (v, i) => btn("decorate " + i, v ? sprite(v === 1 ? "hero" : "building", v === 2 ? 4 : Math.max(0,v - 3)%6) : "·"))}</div>`;
     case "hall":
-      return Book.links(g)+hall();
+      return nav("divine","Divine collection")+Book.links(g)+hall();
     case "chronicle": C.record(g);return Book.archive(g,esc);
     case "story": return Book.scene(g,sceneId,leaf);
     case "projects": return Book.projects(g);
@@ -1121,6 +1122,21 @@ async function handle(action) {
         toast(message);
       }
       break;
+    }
+    case "eternalAura":
+      if(g.eternalArsenal)g.eternalAura=!g.eternalAura;
+      break;
+    case "divinePick":{
+      const d=Gifts.designs.find(d=>d.id===action.split(" ")[2]);
+      if(!d||!Gifts.available(g,n))return;
+      const goal=Gifts.goals[n];
+      return confirmBox(d.name,equipment({slot:5,tier:4,weaponId:d.id})+" Divine · "+d.family+
+       "<p>"+esc(d.lore)+"</p>"+goal.label+" · "+goal.n+"<p>"+
+       (d.classes.includes(g.role)?"Your class can equip this.":"Switch to a compatible class to equip this.")+" This choice is permanent.</p>",()=>{
+         const ok=Gifts.claim(g,n,d.id);
+         if(ok)save();
+         render();toast(ok?d.name+" claimed":"Choice unavailable");
+       },"Claim weapon");
     }
     case "legacy":
       if(!Legacy.owned(g))return;

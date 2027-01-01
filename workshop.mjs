@@ -1,3 +1,4 @@
+import {claim} from "./divine-weapons.mjs";
 import {canWear,protectedWeapon} from "./arsenal.mjs";
 import {bond} from "./guild-life.mjs";
 // Additive save data. Run cargo is only transferred on a successful extraction.
@@ -159,6 +160,7 @@ export function act(g,op,id,now,label=""){
    if(!s.accepted)s.accepted=true;
    else if(s.returned){s.paid=true;g.gold+=35}else return;
  }else if(op==="divine"){
+   if(id===0)return claim(g,0,"dawnkeeper");
    if(!milestones[id]||s.claims.includes(id))return;
    const [name,slot,key,n]=milestones[id];
    if(!(g.sanctuary.progress[key]>=n))return;

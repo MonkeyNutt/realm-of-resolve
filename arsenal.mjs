@@ -1,3 +1,4 @@
+import {complete} from "./divine-weapons.mjs";
 import {named,weapons,replacements} from "./weapon-catalog.mjs";
 
 const aliases=["Briar","Bone|Hollow","Viper|Reed","Glacier|Rime","Cinder","Solar|Astral"];
@@ -36,6 +37,7 @@ function convert(it){
 
 export function track(g){
  if(!Array.isArray(g.gear)||!g.worn)return;
+ complete(g);
  g.gearSequence??=0;
  for(const it of [...Object.values(g.worn),...g.gear]){
    if(!it)continue;

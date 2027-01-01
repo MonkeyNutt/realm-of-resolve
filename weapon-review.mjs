@@ -5,9 +5,17 @@ import {colors,rarity} from "./rules.js";
 
 const $=s=>document.querySelector(s),dialog=$("dialog"),grid=$("#grid");
 import {weapons,named} from "./weapon-catalog.mjs";
+const gifts=new URLSearchParams(location.search).has("divine");
 const relics=new URLSearchParams(location.search).has("relics");
 const standard=new URLSearchParams(location.search).has("standard");
-const ids=standard||relics?[...weapons.values()].filter(d=>relics?d.group==="relic":d.group==="standard"||d.seasonal).map(d=>samples.findIndex(a=>a[0]===d.name)):samples.slice(0,20).map((_,i)=>i);
+const ids=standard||relics||gifts?[...weapons.values()].filter(d=>gifts?["divine","legacy","tutorial"].includes(d.group):relics?d.group==="relic":d.group==="standard"||d.seasonal).map(d=>samples.findIndex(a=>a[0]===d.name)):samples.slice(0,20).map((_,i)=>i);
+if(gifts){
+ $("#attack").insertAdjacentHTML("afterend",' <button id="playGift">Try in game</button>');
+ $("header small").textContent="REALM OF RESOLVE  /  PHASE 05";
+ $("h1").textContent="Divine & Legacy";
+ $("footer").textContent="20 Divine · 12 Legacy · 1 practice blade";
+ grid.setAttribute("aria-label","33 weapons");
+}
 if(relics||standard)$("header small").textContent="REALM OF RESOLVE  /  PHASE "+(relics?"04":"03");
 if(relics){
  $("header p").textContent="Choose a relic to try it on or fight its boss for a guaranteed preview drop.";
@@ -29,14 +37,14 @@ const canvas=(n=48)=>Object.assign(document.createElement("canvas"),{width:n,hei
 let demo;
 let index=0,started=null,paused=matchMedia("(prefers-reduced-motion: reduce)").matches,last=-1000;
 function theme(el,i){
- el.style.setProperty("--rank",colors[samples[i][2]]);
+ el.style.setProperty("--rank",colors[samples[i][2]]||"#67fafa");
  el.style.setProperty("--tint","#"+samples[i][3]);
 }
 for(const [pos,i] of ids.entries()){
  const [name,family,tier,,note,group]=samples[i];
  const b=document.createElement("button");
  b.className="tile";theme(b,i);
- b.innerHTML='<i>'+String(pos+1).padStart(2,"0")+'</i><canvas width="32" height="32"></canvas><b>'+name+'</b><span>'+rarity[tier]+' · '+(group||family)+'</span>';
+ b.innerHTML='<i>'+String(pos+1).padStart(2,"0")+'</i><canvas width="32" height="32"></canvas><b>'+name+'</b><span>'+(gifts?(group==="Legacy"?"Legacy":rarity[tier])+" · "+family:rarity[tier]+" · "+(group||family))+'</span>';
  const art=b.querySelector("canvas");sprite(art,i);tileList.push(art);observer.observe(art);
  b.onclick=()=>inspect(pos);grid.append(b);
 }
@@ -52,14 +60,15 @@ function inspect(i){
  started=null;$("#attack").disabled=false;
  theme(dialog,index);
  $("#number").textContent=(pos+1)+" / "+ids.length;
- $("#kind").textContent=[rarity[tier],family,group].filter(Boolean).join(" · ");
- $("#name").textContent=name;$("#note").textContent=note;
+ $("#kind").textContent=[group==="Legacy"?null:rarity[tier],family,group==="Divine"?null:group].filter(Boolean).join(" · ");
+ $("#name").textContent=name;$("#note").textContent=gifts?(named.get(name).lore||note):note;
+ if(gifts)$("#playGift").onclick=()=>location.href="./?arsenal="+(pos<20?"eternity":pos===32?"heirlooms":"legacy"+(pos-20));
  if(relics){
    const d=named.get(name);
    $("#note").textContent=d.source+" · "+(d.lore||d.notes);
    if($("#tryBoss"))$("#tryBoss").onclick=()=>location.href="./?arsenal=relic"+pos+"&sample="+Date.now()+"#boss"+d.world;
  }
- $(".bagRow b").textContent=name;$(".bagRow b").style.color=colors[tier];$(".bagRow span").textContent=family;
+ $(".bagRow b").textContent=name;$(".bagRow b").style.color=colors[tier]||"#67fafa";$(".bagRow span").textContent=family;
  $("#large").width=$("#large").height=tier>=3?64:32;
  sprite($("#mini"),index);
  demo=training($("#range"),index);
@@ -101,7 +110,7 @@ function frame(time){
  if(document.hidden||time-last<(started===null?110:24))return;
  last=time;
  if(dialog.open)paint(time);
- else if(!paused)for(const [i,a] of tileList.entries())if(visible.has(a)&&samples[ids[i]][2]>1)sprite(a,ids[i],time);
+ else if(!paused)for(const [i,a] of tileList.entries())if(visible.has(a)&&(samples[ids[i]][2]??3)>1)sprite(a,ids[i],time);
 }
 dialog.onclose=()=>{started=null};
 requestAnimationFrame(frame);

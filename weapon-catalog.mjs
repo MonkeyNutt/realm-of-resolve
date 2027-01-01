@@ -244,6 +244,23 @@ const records=[
 const universal=new Set(["travelers-edge","dawnkeeper","gatekeepers-practice-blade"]);
 // Narrative text for the approved inspection samples, separate from art notes.
 const stories={
+ "the-weight-of-heaven":"Before Ever-Eve, the sky rested on seven marble pillars. Their broken tips still gather around this blade.",
+ "the-last-breath":"The Pale Hunger swallowed a star and left its final breath behind. Listen at the edge and you can hear it trying to burn again.",
+ "the-first-constellation":"The first navigators carried no charts. They turned these rings until the lost stars answered.",
+ "worldrender":"A Guardian struck the earth to stop the Hunger at a fault line. The two halves of the axe have been trying to meet ever since.",
+ "judgment-of-the-fallen":"The angel bound her eyes before weighing the kings of the old world. Her scales have yet to find a crown lighter than a promise.",
+ "heavenpiercer":"Six messengers gave one feather each to pierce the storm above the Keep. The feathers return with every thrust.",
+ "the-last-horizon":"The last archer of the western sea fired into a moonless sky. Each star that answered still shines inside the bow.",
+ "godslayer":"Its maker built a sight that could find a god in perfect darkness. When the circles aligned, she lowered the bow.",
+ "creations-whisper":"A splinter of the first morning escaped the Pale Hunger. Beneath its surface new worlds still take shape.",
+ "the-final-chapter":"Every kingdom that fell to the Hunger has a final page here. The page for Ever-Eve remains unwritten.",
+ "hands-of-the-creator":"The first smith shaped the heavens by hand. A trace of every star glimmers beneath these fingers.",
+ "the-song-before-time":"The Guardians remember a chord from before the first sunrise. It trembles in the strings whenever the world falls quiet.",
+ "the-space-between-seconds":"A watchmaker hid one second from the Hunger. Draw the blade and you can stand inside it.",
+ "the-fallen-standard":"A black-winged Guardian planted this banner at the last crossing. At dusk the lost still assemble beneath it.",
+ "chains-of-eternity":"Two links were forged on opposite sides of the night. Pull either one and the distance folds.",
+ "the-unforgiven":"An exiled knight chained the eclipse to his wrist. He swore to carry it until the Light called him home.",
+ "ouroboros":"One serpent guards the dawn and the other devours the dusk. Neither has ever seen the world alone.",
  "kings-ransom":"A ransom paid in full. The king kept the prisoner.",
  "goblin-knucklebreakers":"The left fist whistles. The right one answers.",
  "scepter-of-stolen-wishes":"Each key unlocks a wish someone else made.",

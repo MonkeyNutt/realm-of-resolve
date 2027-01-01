@@ -1,3 +1,5 @@
+import * as Gifts from "./divine-weapons.mjs";
+import {roles} from "./weapon-catalog.mjs";
 import {item,material,equipment} from "./items.mjs";
 import * as W from "./workshop.mjs";
 import {worlds} from "./dungeon.js";
@@ -74,15 +76,28 @@ function build(g,s){
  return '<h3>'+["Restored Cottage","Adventurer’s Home","Hero’s Manor","Estate of Resolve"][w]+'</h3>'+
  stock(s,w,cost)+btn("build","Build · "+price+" gold · "+[2,8,24,48][w]+"h",g.gold<price||!W.affordable(s,w,cost));
 }
+function arsenal(g){
+ const have=Gifts.owned(g),remaining=Gifts.designs.filter(d=>d.id!=="dawnkeeper"&&!have.has(d.id));
+ const choice=Gifts.goals.findIndex((_,i)=>i>0&&Gifts.available(g,i));
+ const prize=g.eternalArsenal?'<article class="benchCard"><canvas data-type="hero" width="48" height="48"></canvas><b>'+Gifts.title+'</b><small>Title unlocked in the Hall · Spectral aura replaces your visible Guardian aura until removed.</small>'+
+ btn("eternalAura",g.eternalAura?"Remove spectral aura":"Wear spectral aura")+'</article>':"";
+ const options=choice>0&&remaining.length?'<details class="benchCard"><summary>Choose a weapon · '+Gifts.goals.filter((_,i)=>i>0&&Gifts.available(g,i)).length+' available</summary>'+
+ remaining.map(d=>'<article class="benchCard"><b>'+equipment({slot:5,weaponId:d.id,tier:4})+d.name+'</b><small>'+d.family+' · '+d.classes.map(i=>roles[i][0]).join(" / ")+'</small>'+
+ btn("divinePick "+choice+" "+d.id,d.classes.includes(g.role)?"Review":"Review · Class change needed")+'</article>').join("")+'</details>':"";
+ return '<h3>Divine weapons · '+have.size+'/20</h3>'+prize+options+
+ '<details class="benchCard"><summary>Real-life milestones</summary>'+Gifts.goals.map(({key,label,n},i)=>
+ '<p>'+label+' · '+Math.min(n,g.sanctuary.progress[key]||0)+' / '+n+'<br><small>'+
+ (Gifts.claimed(g,i)?"Claimed":Gifts.available(g,i)?i?"Choice ready":"Claim Dawnkeeper below":"Locked")+'</small></p>').join("")+'</details>';
+}
 export function page(g,screen){
  const s=W.state(g);
  const head='<div class="benchRow supplyNav">'+nav("wardrobe","Wardrobe")+nav("stores","Materials")+nav("inventory","Bag")+"</div>";
  if(screen==="stores")return head+"<small>Permanent pick and sickle · Walk beside a deposit to gather. Extract to keep materials.</small>"+
  list(worlds,([name],w)=>'<div class="benchCard"><b>'+name+'</b>'+stock(s,w)+'</div>')+goods(g);
- if(screen==="divine")return head+'<small>Earned through real-life progress only.</small>'+
+ if(screen==="divine")return head+'<small>Earned through real-life progress only.</small>'+arsenal(g)+
  list(W.milestones,([name,slot,key,n],i)=>{
-   const p=g.sanctuary.progress[key],claimed=s.claims.includes(i);
-   return '<article class="benchCard">'+hero(-10-i)+'<b>'+name+' · '+slots[slot]+'</b><small>'+({quests:"Completed activities",active:"Active days",streak:"Day streak"})[key]+' · '+p+'/'+n+'</small>'+
+   const p=g.sanctuary.progress[key],claimed=i===0?Gifts.claimed(g,0):s.claims.includes(i);
+   return '<article class="benchCard">'+hero(-10-i)+'<b>'+name+' · '+slots[slot]+'</b><small>'+({quests:"Completed activities",active:"Active days",streak:"Day streak"})[key]+' · '+Math.min(p,n)+'/'+n+'</small>'+
      btn("divine "+i,claimed?"Claimed":"Claim",claimed||p<n)+'</article>';
  })+'<h3>Owned Divine gear</h3>'+list([...g.gear,...Object.values(g.worn)].filter(it=>it.tier===4),it=>'<b>'+esc(it.name)+'</b>');
  if(screen==="wardrobe")return head+'<div class="line"><canvas width="48" height="48" class="sprite big" data-type="hero"></canvas><div>'+list(Object.values(g.worn),it=>tag(it.tier)+" "+esc(it.name)+"<br>")+'</div></div>'+
