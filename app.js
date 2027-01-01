@@ -1,4 +1,5 @@
 import * as Arsenal from "./arsenal.mjs";
+import * as Armor from "./armor-ui.mjs";
 import * as Bag from "./weapon-bag.mjs";
 import {item,equipment} from "./items.mjs";
 import * as Supply from "./daily-chest.mjs";
@@ -559,6 +560,10 @@ function itemInfo(it) {
   return it ? equipment(it)+rarity(it.tier)+" · "+esc(it.name)+"<br><small>"+R.slots[it.slot]+" · Cosmetic · Lv."+(it.lv||1)+"</small>" : "<small>Empty</small>";
 }
 function inventory(shop = false) {
+  if(!shop)return Armor.panel(g,()=>inventoryContents(),()=>Bag.worn(g).replace("<details ","<details open "));
+  return inventoryContents(true);
+}
+function inventoryContents(shop=false){
   return row(nav("wardrobe","Wardrobe")+nav("stores","Materials"))+`<p>${icon(2)} ${g.gold} · ${item("potion")}${g.potions} potions · ${item("ether")}${g.ether} ethers · ${item("herb")}${g.herbs} herbs</p>
 ${
   shop
@@ -878,6 +883,7 @@ function paint(time) {
     document.documentElement.style.setProperty("--px", scale + "px");
   }
   Bag.paint(t);
+  if(screen==="inventory")Armor.paint(g,t,quietChest());
   const relic=$("[data-heirloom]");
   if(relic){const ctx=relic.getContext("2d");ctx.clearRect(0,0,32,32);Legacy.weapon(ctx,g.awakening.claim.role,t)}
   const valley=$("#river");
@@ -1071,6 +1077,9 @@ async function handle(action) {
   }
   if(screen==="board"&&activeGoals&&a.startsWith("trial"))return activeGoals.action(g,a,n);
   switch (a) {
+    case "armor":
+      if(screen!=="inventory")go("inventory");
+      return Armor.action(g,b,action.split(" ")[2],{save,render,toast,confirmBox});
     case "guide":return openGuide(b);
     case "book": {
       const i=Number(action.split(" ")[2]),s=C.state(g);
@@ -1155,6 +1164,7 @@ async function handle(action) {
     case "go":
       if (["town", "dungeons"].includes(b)) fx("portal");
       if (b === "pets" || b === "petShop") UI.reset();
+      if(b==="inventory")Armor.reset();
       go(b);
       return;
     case "pickLook":
@@ -1562,6 +1572,7 @@ app.addEventListener("click", (e) => {
   }
 });
 app.addEventListener("change",e=>{
+  if(e.target.matches("[data-appearance]")){Armor.change(g,e.target);save();render(true);return}
   if(Bag.change(e.target)){render(true);document.getElementById(e.target.id)?.focus({preventScroll:true})}
 });
 app.addEventListener("input", (e) => {

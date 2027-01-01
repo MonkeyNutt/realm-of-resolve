@@ -1,0 +1,12 @@
+# Equipment and inventory foundation
+
+Run `node preview.mjs 48275` and open http://127.0.0.1:48275/realm-of-resolve/?arsenal=armor-all for a seeded local game. Use `?arsenal=armor` for Mushroom Sage at 4/6 and `?arsenal=armor-migration` for a previous Rime cuirass alongside an unmapped pendant. These are discrete demo slots in demo.mjs. No account or production backend required. The loopback server disables hosted sync and the service worker.
+
+Open Sets, inspect and apply a set, then use Equipped to mix six looks, hide the cape or helmet, or restore the underlying gear. The selector shows the assigned override. The item above it remains physically equipped. Equip Owned Pieces respects level, battle and display restrictions and leaves appearance choices intact. In Outfits name and save up to three snapshots. They capture discovered armor appearances, visibility, effects and supported Legacy weapon toggle. Ordinary weapons remain physical gear. The existing Wardrobe's equipment presets remain separate.
+
+- armor-catalog.mjs is the frozen key map from the 209 numbered rows in The-Armor-Overhaul.md. Keep keys immutable. armor.mjs expands six keyed parts per set. Only Phase 1 IDs have art and only those can be unlocked in this build.
+- armor-art.mjs exposes the existing art layers. art.js composites those in the hero renderer in compact and enlarged forms. items.mjs caches individual stamps. armor-ui.mjs, armor.css, weapon-bag.mjs, index.html and app.js provide navigation, fitting and controls.
+- save.js snapshots pre-migration records once. The local additive armor v1 block stores seen ID flags, per-slot look IDs, favorite set keys, three indexed outfits, visibility, effects and reduced horror. Derived progress uses seen IDs. The initial alias pass recognizes exact Rare Glacier/Rime names in world 3 with matching slots. No changes to instance identity, stats or unmapped gear. Only transferred bag or worn pieces count. Run items alone are insufficient. Full source remapping, exclusives, class awards, cinematics, all combat poses, cloud schema and Friends are later work.
+- sw.js and chapter-offline-test.mjs track the new offline bundle. Test with Node running armor-inventory-test.mjs --shots, armor-review-test.mjs, arsenal-test.mjs, weapon-bag-browser-test.mjs, weapon-final-test.mjs, weapon-loot-test.mjs, weapon-sync-test.mjs and chapter-offline-test.mjs. Browser scripts require Chrome. Shots are written one level above the repo.
+
+Stop for Phase 2 approval. No hosted changes.

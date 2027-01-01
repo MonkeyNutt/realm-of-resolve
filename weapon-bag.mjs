@@ -1,3 +1,5 @@
+import {piece,count as collected,ready,visible as revealed} from "./armor.mjs";
+import {facts} from "./armor-ui.mjs";
 import {equipment} from "./items.mjs";
 import {classes,colors,slots,rarity} from "./rules.js";
 import {protectedItem,value} from "./workshop.mjs";
@@ -11,8 +13,14 @@ import {weapon as heirloom} from "./heirlooms.mjs";
 const filterNames=["All equipment","Weapons","Armor","Accessories","Equippable","Favorites"];
 const sortNames=["Newest","Rarity","Name"];
 let filter=0,sort=0;
+const extras={armorSlot:"",armorTier:"",armorFamily:"",armorSet:"",armorCopies:""};
+function field(id,title,options){
+ return '<select id="'+id+'" aria-label="'+title+'"><option value="">'+title+'</option>'+
+ options.map(x=>'<option '+(extras[id]===x?'selected':'')+'>'+escape(x)+'</option>').join("")+'</select>';
+}
 export function change(el){
- if(el.id==="gearFilter")filter=el.selectedIndex;
+ if(Object.hasOwn(extras,el.id))extras[el.id]=el.value;
+ else if(el.id==="gearFilter"){filter=el.selectedIndex;for(const k in extras)extras[k]=""}
  else if(el.id==="gearSort")sort=el.selectedIndex;
  else return false;
  return true;
@@ -23,7 +31,7 @@ const select=(id,aria,names,i)=>'<select id="'+id+'" aria-label="'+aria+'">'+nam
 const indexOf=it=>sampleIndex(design(it)?.id);
 const tint=it=>colors[it.tier]||colors[0];
 const mark=it=>it.favorite?'<span class="favMark" aria-label="Favorite">★</span>':"";
-const family=it=>design(it)?.family||slots[it.slot];
+const family=it=>design(it)?.family||piece(it)?.set.family||slots[it.slot];
 function icon(it,large=false){
  const i=indexOf(it);
  if(i<0&&design(it)?.group!=="tutorial")return equipment(it);
@@ -39,6 +47,7 @@ function entry(g,it,i,count,worn=false){
  return '<button class="gearEntry" data-a="'+(worn?"viewWorn ":"viewItem ")+i+'"><span class="gearIcon">'+icon(it)+'</span>'+
    '<span><b style="color:'+tint(it)+'">'+escape(label(it))+ (count>1?" ×"+count:"")+mark(it)+'</b>'+
    '<small>'+rarity[it.tier]+' · '+family(it)+badge(it)+'</small>'+
+   (piece(it)?'<small>'+slots[it.slot]+' · '+collected(g,piece(it).set)+'/6</small>':"")+
    (info.length?'<small class="restriction">'+info.join(" · ")+'</small>':"")+'</span><span aria-hidden="true">›</span></button>';
 }
 export function worn(g){
@@ -46,9 +55,16 @@ export function worn(g){
  slots.map((slot,i)=>g.worn[i]?entry(g,g.worn[i],i,1,true):'<small>'+slot+' · Empty</small>').join("")+'</details>';
 }
 export function bag(g){
- const rows=groups(g,filterNames[filter],sortNames[sort]);
+ const armor=filterNames[filter]==="Armor";
+ const choices=ready.filter(d=>revealed(g,d));
+ const rows=groups(g,filterNames[filter],sortNames[sort]).filter(({it,count})=>!armor||
+  ((!extras.armorSlot||slots[it.slot]===extras.armorSlot)&&(!extras.armorTier||rarity[it.tier]===extras.armorTier)&&
+   (!extras.armorFamily||family(it)===extras.armorFamily)&&(!extras.armorSet||piece(it)?.set.name===extras.armorSet)&&
+   (!extras.armorCopies||count>1)));
  return '<div class="bagHead"><h3>Bag · '+g.gear.length+'</h3>'+btn("go guild",classes[g.role][0]+" · Classes")+'</div>'+
  '<div class="bagControls">'+select("gearFilter","Filter equipment",filterNames,filter)+select("gearSort","Sort equipment",sortNames,sort)+'</div>'+
+ (armor?'<div class="bagControls">'+field("armorSlot","All slots",slots.filter((_,i)=>[0,1,2,3,4,10].includes(i)))+field("armorTier","All rarities",rarity)+
+ field("armorFamily","All families",[...new Set(choices.map(d=>d.family))])+field("armorSet","All sets",choices.map(d=>d.name))+field("armorCopies","All copies",["Duplicates"])+'</div>':"")+
  '<section class="bagRows">'+(rows.map(({it,i,count})=>entry(g,it,i,count)).join("")||
  '<small>'+(g.gear.length?'No matches. Try All equipment.':'Craft gear or bring it home from a dungeon.')+'</small>')+'</section>';
 }
@@ -96,8 +112,8 @@ export function inspect(g,it,{screen,run,still}){
  const lore=d?.lore||d?.notes||"Cosmetic equipment";
  dialog.innerHTML='<div class="inspectHead"><small>'+rarity[it.tier]+' · '+family(it)+badge(it)+'</small>'+btn("close","Close")+'</div>'+
    '<h2 id="gearName">'+escape(label(it))+'</h2><div class="gearArt">'+icon(it,true)+'</div>'+
-   '<p>'+escape(lore)+'</p><div class="gearFacts"><small>Compatible classes</small>'+allowed+
-   '<small>Source</small>'+escape(source)+'</div>'+
+   (piece(it)?facts(g,piece(it))+'<small>'+slots[slot]+' · Lv. '+(it.lv||1)+' · '+(it.cosmetic?'Cosmetic':'Power '+Number(it.power||0))+'</small>':'<p>'+escape(lore)+'</p><div class="gearFacts"><small>Compatible classes</small>'+allowed+
+   '<small>Source</small>'+escape(source)+'</div>')+
    (reason?'<p class="restriction">'+reason+'</p>':"")+
    (id>=0?'<canvas width="282" height="70" id="bagTarget" hidden></canvas>'+btn("dummy","Preview attack"):"")+
    '<div class="row">'+(worn?btn("removeGear "+slot,"Unequip",g.run?.fight):shop?"":btn("wear "+i,"Equip",!canWear(g,it)))+

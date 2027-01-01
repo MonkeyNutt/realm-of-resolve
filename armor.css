@@ -1,0 +1,22 @@
+.arTabs,.arRow,.arPieces,.arCards{display:grid;gap:5px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.arTabs{position:sticky;top:0;z-index:2;background:#18172b;padding:4px 0}
+.arTabs button,.arRow button,.arCards button,.arPieces button{min-width:0;padding:7px 2px;overflow-wrap:anywhere;font-size:15px}
+.arTabs button{font-size:clamp(12px,3.6vw,16px)}
+.arPanel,.arSlot,.arSlot label{display:grid;gap:8px;min-width:0}
+.arPanel h3,.arPanel p{margin:3px 0}
+.arSlot,.arStage{padding:8px;border:1px solid #49435b;background:#141525;border-radius:6px;min-width:0}
+.arSlot select,.arSlot input{width:100%;max-width:100%;min-width:0}
+.arStage{background:radial-gradient(ellipse at 50% 38%,#443465,#161628 70%)}
+.arStage canvas{display:block;margin:auto;width:144px;max-width:100%;image-rendering:pixelated}
+.arStage canvas[width="80"]{width:240px}
+.arRow{display:flex;flex-wrap:wrap}
+.arRow button{flex:1 1 auto;width:auto;padding:6px}
+.arPieces{grid-template-columns:repeat(3,minmax(0,1fr))}
+.arCards{grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr))}
+.arCards button,.arPieces button{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;background:linear-gradient(#2b2846,#18162a);border-color:#584974}
+.arCards small,.arPieces small{font-size:14px}
+.arPieces img.itemStamp,.arCards img.itemStamp{width:48px;height:48px}
+.arPanel .bagRows .gearIcon img.itemStamp,.arPanel .wornList .gearIcon img.itemStamp{width:36px;height:36px}
+.arPanel .wornList{max-width:100%}
+.gearArt img.itemStamp{width:96px;height:96px}
+#armorSet,#armorFamily{max-width:100%;min-width:0}

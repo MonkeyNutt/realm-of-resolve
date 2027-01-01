@@ -67,8 +67,16 @@ export function item(key,tint){
 }
 export const material=id=>materials[id]?item(...materials[id]):"";
 import {sampleIndex,sprite} from "./weapon-samples.mjs";
+import {piece} from "./armor.mjs";
+import {icon as armorIcon} from "./armor-art.mjs";
 const stamps=new Map();
+export function armorStamp(p){
+ if(!stamps.has(p.id))stamps.set(p.id,armorIcon(p.set.art,p.index).toDataURL());
+ return '<img class="itemStamp" style="image-rendering:pixelated" alt="" src="'+stamps.get(p.id)+'">';
+}
 export function equipment(it){
+ const p=piece(it);
+ if(p&&typeof document!=="undefined")return armorStamp(p);
  const id=it.slot===5&&it.weaponId?sampleIndex(it.weaponId):-1;
  if(id>=0&&typeof document!=="undefined"){
    if(!stamps.has(id)){

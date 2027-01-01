@@ -1,3 +1,4 @@
+import {migrateArmor} from "./armor.mjs";
 import {track,migrateWeapons} from "./arsenal.mjs";
 import {acknowledged,missingRecords} from "./quest-sync.mjs";
 import {now,resumeClock} from "./sanctuary/time.mjs";
@@ -15,6 +16,8 @@ function prepare(key,record){
   if(!game.weaponVersion&&game.name&&!localStorage.getItem(key+".pre-weapons")){
     localStorage.setItem(key+".pre-weapons",JSON.stringify(record));
   }
+  if(!game.armor&&game.name&&!localStorage.getItem(key+".pre-armor"))localStorage.setItem(key+".pre-armor",JSON.stringify(record));
+  migrateArmor(game);
   migrateWeapons(game);
   track(game);
   if(!game.chapter&&!localStorage.getItem(key+".pre-chapter"))
@@ -57,6 +60,7 @@ export function store(g) {
     location.reload();
     throw Error("Save changed in another tab.");
   }
+  migrateArmor(g);
   migrateWeapons(g);
   track(g);
   g.sanctuary.lastSeen=now();

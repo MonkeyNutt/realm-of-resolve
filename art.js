@@ -257,8 +257,12 @@ function styledHair(id,mane,side,back,band,face){
 
 import {weapon,equipped} from "./heirlooms.mjs";
 const heirlooms=new Map();
-export function hero(el, g, t = 0, back = false, side = 0, stride = 0, swing = null, unarmed = false) {
+import {current as armorAt} from "./armor.mjs";
+import {layer as armorLayer} from "./armor-art.mjs";
+export function hero(el, g, t = 0, back = false, side = 0, stride = 0, swing = null, unarmed = false, expanded = false) {
   init(el, t);
+  const ox=expanded?16:0,oy=expanded?21:0;
+  c.save();c.translate(ox,oy);
   let gear = g.worn || {},
     role = g.role || 0,
     coat = role
@@ -280,9 +284,24 @@ export function hero(el, g, t = 0, back = false, side = 0, stride = 0, swing = n
     face = skin[g.skin],
     mane = hair[g.dye],
     metal = "#b6ccea";
-  const helmet=gear[0]||[4,6,8].includes(role);
-  const hat=!helmet&&[2,3,5,9,11].includes(role);
-  const covered=helmet||hat;
+  const armor=g.armor, look=armor?[0,1,2,3,4,5].map(i=>armorAt(g,i)?.set.art??-1):[];
+  const customHead=look[0]>=0&&!armor?.helmet,omitCape=armor?.cape||look[5]>=0;
+  function layer(i){
+    if(!(look[i]>=0)||i===0&&armor.helmet||i===5&&armor.cape)return;
+    const tile=armorLayer(look[i],i,{side:Math.sign(side),back:!!back,t:armor.effects===false?1:Math.floor(t/100)/10,walk:Math.round(stride),safe:!!armor.safe,burst:0});
+    c.save();c.setTransform(1,0,0,1,ox,oy);c.imageSmoothingEnabled=false;
+    if(side>0){c.translate(48,0);c.scale(-1,1)}
+    c.translate(24,15+(i===2||i===3?0:idle));
+    if(!expanded&&i===5)c.scale(.64,.74);
+    if(!expanded&&i===0){
+      const height=[15,12,16,24,22,23,22,17,16,20,26,16,18,21,18,18,24,16,24,23][look[i]];
+      if(height>14){c.translate(0,2);c.scale(1,16/height)}
+    }
+    c.drawImage(tile,-40,-36);c.restore();
+  }
+  const helmet=!customHead&&!armor?.helmet&&(gear[0]||[4,6,8].includes(role));
+  const hat=!customHead&&!armor?.helmet&&!helmet&&[2,3,5,9,11].includes(role);
+  const covered=helmet||hat||customHead;
   function equip(i, def) {
     const it=gear[i];
     if(!it)return def;
@@ -340,6 +359,7 @@ export function hero(el, g, t = 0, back = false, side = 0, stride = 0, swing = n
         24 + 20 * Math.sin(t / 500 + j * 2),
         gold,
       );
+  if(!back)layer(5);
   if (side) {
     // Left profile, mirrored as a complete pose for right travel.
     c.save();
@@ -354,7 +374,7 @@ export function hero(el, g, t = 0, back = false, side = 0, stride = 0, swing = n
       shade(x - 3, step < 0 ? 38 : 40, 12, 6, equip(3, "#794533"));
     }
     c.translate(0, idle);
-    for (let j = 0; j < 16; j++) {
+    if(!omitCape)for (let j = 0; j < 16; j++) {
       const x = 26 + Math.floor(j * (stride ? .68 : .43));
       box(x, 24 + j, 10, 1, ink);
       box(x + 1, 24 + j, 7, 1, tone(cape, -38));
@@ -362,7 +382,7 @@ export function hero(el, g, t = 0, back = false, side = 0, stride = 0, swing = n
     }
     shade(16, 23, 16, 14, equip(1, coat));
     box(17, 33, 14, 3, "#50262a");
-    shade(14, 23, 20, 6, cape);
+    if(!omitCape)shade(14, 23, 20, 6, cape);
     gem(16, 26, 2, equip(7, gold));
     shade(20, 26, 10, 8, equip(1, coat));
     shade(12, 31, 10, 7, equip(4, "#925232"));
@@ -384,7 +404,7 @@ export function hero(el, g, t = 0, back = false, side = 0, stride = 0, swing = n
     c.save();
     c.translate(0, idle);
     let cape = equip(10, g.cloak ? gold : "#a92e38");
-    for (let j = 0; j < 16; j++) {
+    if(!omitCape)for (let j = 0; j < 16; j++) {
       let r = 6 + Math.floor(j / 3);
       box(24 - r, 25 + j, 2 * r + 1, 1, ink);
       box(25 - r, 25 + j, 2 * r - 1, 1, tone(cape, -38));
@@ -400,8 +420,8 @@ export function hero(el, g, t = 0, back = false, side = 0, stride = 0, swing = n
     box(17, 33, 15, 3, "#50262a");
     shade(21, 32, 7, 5, gold);
     box(23, 34, 3, 1, "#784226");
-    if (back) shade(16, 25, 17, 16, cape);
-    else {
+    if(back&&!omitCape) shade(16, 25, 17, 16, cape);
+    else if(!back&&!omitCape) {
       box(15, 23, 19, 4, cape);
       box(18, 27, 10, 2, tone(cape, 45));
       gem(24, 28, 2, equip(7, gold));
@@ -423,11 +443,14 @@ export function hero(el, g, t = 0, back = false, side = 0, stride = 0, swing = n
     }
   }
   if(!back||side)expression(g.expression,face,side,t);
-  if(gear[10]?.tier>=3){
+  layer(2);layer(3);layer(1);layer(4);
+  if(back)layer(5);
+  if(!omitCape&&gear[10]?.tier>=3){
     for(const x of side?[36]:[12,35])spark(x,38,shine);
     if(back)gem(24,33,4,shine);
   }
-  if (helmet) {
+  if(customHead)layer(0);
+  else if (helmet) {
     let col = equip(0, metal);
     shade(12, 7, 25, 10, col);
     shade(11, 13, 27, 5, col);
@@ -457,7 +480,7 @@ export function hero(el, g, t = 0, back = false, side = 0, stride = 0, swing = n
     }
   }
   c.save();
-  if(unarmed){c.restore();c.restore();return}
+  if(unarmed){c.restore();c.restore();c.restore();return}
   if(swing!=null){
     c.translate(10+Math.sin(swing)*4,30);c.rotate(swing);c.translate(-10,-30);
   }
@@ -466,7 +489,7 @@ export function hero(el, g, t = 0, back = false, side = 0, stride = 0, swing = n
   const hand=legacy==null&&gear[5]?weaponDesign(gear[5].slot==null?{...gear[5],slot:5}:gear[5]):null;
   const sample=sampleIndex(hand?.id);
   if(sample>=0){
-    c.save();c.setTransform(1,0,0,1,0,0);
+    c.save();c.setTransform(1,0,0,1,ox,oy);
     c.imageSmoothingEnabled=false;
     const glowId=g.workshop?.placed?.effect;
     if(glowId!=null&&!weaponLevel()){
@@ -532,7 +555,7 @@ export function hero(el, g, t = 0, back = false, side = 0, stride = 0, swing = n
     gem(37, 31, 4, gold);
     gem(37, 31, 2, coat);
   }
-  c.restore();
+  c.restore();c.restore();
 }
 export function creature(el, id, t = 0, monster = false, hat = false) {
   init(el, t);

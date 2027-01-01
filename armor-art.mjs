@@ -447,7 +447,7 @@ function canvas(n){
  const e=document.createElement("canvas");e.width=e.height=n;return e;
 }
 const tileCache=new Map();
-function layer(id,slot,pose){
+export function layer(id,slot,pose){
  const {t,back,side,walk,safe,icon,burst}=pose;
  const motion=slot===5||slot===0&&[12,17,18].includes(id)||slot===1&&id===13;
  const key=[id,slot,back,side,slot>=2&&slot<=4?walk:0,safe,icon,motion?t:0,slot===5?burst:0].join("/");

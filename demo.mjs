@@ -92,6 +92,7 @@ const polish=new URLSearchParams(location.search).get("polish");
 const rebalance=new URLSearchParams(location.search).get("rebalance");
 const spar=duel&&weapons.get(chestParams.get("spar"));
 const slot=globalThis.demoSlot=spar?"preview.spar."+spar.id+"."+duel:bagDemo?"preview.weapons."+bagDemo+"."+(chestParams.get("season")||"local")+(boss?"."+boss[1]+"."+(chestParams.get("sample")||0):""):followerDemo>=0?'preview.follower.'+followerDemo:dailyTier>=0?'preview.chest.'+dailyTier+'.'+(chestParams.get('sample')||1):duelId!==null?"enemy.preview":polish?"preview.polish":rebalance?"rebalance."+rebalance:archive?"preview.library."+archive:activity?"preview.activity."+activity:monthly?"preview.monthly."+monthly:weekly?"preview.weekly":dailyMode==="draw"?"preview.sample":daily?"preview.daily":guideMode?"awakening.guide."+guideMode:restoration?"awakening.restore."+restoration:light?"awakening.light."+light:steps?"awakening.steps":awakening?"awakening.preview":styling==="new"?"look.new":styling==="edit"?"look.edit":valley?"river.guest":duel?"duel."+duel:demo?"chapter."+story:guild?"guild."+guest:globalThis.localHouse?"house."+localHouse.id:boss?"phase3.boss."+boss[1]:"realm.guest";
+import {ready as readyArmor,migrateArmor as seedArmor} from "./armor.mjs";
 export function seed(game){
  if(awakening||styling==="new")return;
  // Disposable sample of today's pool. Never change the persistent preview hero.
@@ -196,6 +197,30 @@ export function seed(game){
        if(d.id==="frostveil")game.worn[5]=it;else game.gear.push(it);
      }
      for(const {key,n} of Gifts.goals)game.sanctuary.progress[key]=n;
+   }
+   if(["armor","armor-all","armor-migration"].includes(bagDemo)){
+     game.gear=[item("Rime cuirass",1,2,3),item("Reed pendant",7,2,2)];
+     game.worn={5:gear[6]};
+     game.stats.forEach(s=>s.lv=15);
+     if(bagDemo!=="armor-migration"){
+       seedArmor(game);
+       game.awakening={status:"active",checkpoint:"restoration",lightStage:"restored"};
+       restore(game);game.awakening.checkpoint="complete";
+       game.energy=100;
+       for(const d of readyArmor){
+         if(["divine","legacy","tutorial"].includes(d.group)){
+           for(const p of d.parts)game.armor.seen[p.id]=true;
+           continue;
+         }
+         for(const p of d.parts){
+           if((bagDemo==="armor"&&d.art===4&&p.index>=4)||(d.art===6&&p.index===1))continue;
+           const it={...item(p.name,p.slot,["Common","Uncommon","Rare","Epic"].indexOf(d.tier),3),armorId:p.id};
+           if(d.art===1)game.worn[p.slot]=it;
+           else game.gear.push(it);
+         }
+       }
+       game.gear.push(...gear.slice(0,3),{...game.gear[2]});
+     }
    }
    if(bagDemo==="migration"){
      delete game.weaponVersion;
