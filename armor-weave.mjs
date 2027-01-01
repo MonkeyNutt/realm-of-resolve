@@ -12,10 +12,10 @@ function shade(hex,f){
 }
 export function collection(){
  return catalog.filter(([id])=>patterns.has(id)).map(([key,name,tier,group,family,source,weapon])=>{
-  const [origin,head,back,mark,dyes,action,lore,resonance]=patterns.get(key);
+  const [origin,head,back,mark,dyes,action,lore,resonance,parts]=patterns.get(key);
   const [main,trim,light]=dyes.split(" ");
   const p=[shade(main,.33),shade(main,.61),"#"+main,shade(main,1.52),shade(trim,.56),"#"+trim,"#"+light];
-  return {key,name,tier,group,family,weapon,origin,head,back,mark,p,action,lore,resonance,effect:action.split(" — ")[0]};
+  return {parts,key,name,tier,group,family,weapon,origin,head,back,mark,p,action,lore,resonance,effect:action.split(" — ")[0]};
  });
 }
 
@@ -26,7 +26,7 @@ export function weave(c,D,slot,{back,side,t,safe,walk,burst,icon},brush){
  const [d,s,m,l,a,b,g]=D.p;
  const {box:B,line:L,oval:O,poly:P,gem:G,star:S,ring:H,mirror:M}=brush(c);
  const wave=R(sin(t*3)),f=side?-4:0;
- const plate=has(family,"Knight Paladin Juggernaut Dragonplate Samurai Gladiator")||has(h,"ray wing guard");
+ const plate=group==="boss"||has(family,"Knight Paladin Juggernaut Dragonplate Samurai Gladiator")||has(h,"ray wing guard");
  const robe=has(family,"Mage Cleric Archmage Monk Necromancer Occultist Royal")||has(k,"ribbons petals stars");
  const wild=has(family,"Berserker Druid")||has(h,"bull tree stag");
  const cursed=has(h,"skull jaw death flesh oni sack eye")||has(k,"tendrils cross");
@@ -182,10 +182,39 @@ export function weave(c,D,slot,{back,side,t,safe,walk,burst,icon},brush){
   if(h==="moon"){O(b,0,-13,9);O(d,4,-16,8);S(g,5,-13)}
   if(h==="halo"||h==="disk"){H(b,0,-7,16,13);H(l,0,-7,14,12);for(let j=0;j<6;j++)eye(15*cos(j*1.047),-7+13*sin(j*1.047),2)}
   if(h==="phoenix")M(()=>{for(let j=0;j<5;j++)feather(3,-6+j,9+j*2,-19+j*2,j%2?b:g)});
+  if(group==="boss"){
+   if(has(k,"throne rags")||D.key==="crownslayer"){
+    B(a,-11,-12,23,7);B(b,-10,-11,21,4);
+    for(let j=-2;j<=2;j++){spike(5*j,-10,6*j+2,-21+Math.abs(j)*2+(k==="flags"&&j===1?6:0),b);G(g,5*j,-9,1)}
+   }
+   if(k==="throne")M(()=>{P("#78ac42",9,-3,20,-7,14,3);P(gold,6,6,8,2,9,8)});
+   if(!back&&has(h,"skull death")){
+    const wyrm=k==="feathers",jaw=k==="neck",royal=k==="rags";
+    const ivory=wyrm?gold:royal?l:bone;
+    P(ivory,-8,-5,8,-5,7,3,4,4,4,8,-4,8,-4,4,-7,3);
+    M(()=>{
+     P(ink,1,0,7,-3,6,2,2,3);B(g,3,0,2,1);
+     L(a,8,-5,7,2);L(snow,2,-1,6,-4);
+     if(jaw)P(snow,3,4,7,3,4,12);
+     if(wyrm){P(b,5,-5,17,-18,11,-4);L(l,6,-5,15,-16)}
+     if(royal){L(g,5,1,11,-3,2);L(g,11,-3,13,-10)}
+     if(k==="cannons")B(d,6,3,4,6);
+    });
+    B(d,-1,3,2,2);B(d,-4,6,9,1);for(let x=-3;x<=3;x+=2)B(a,x,6,1,3);
+   }
+   if(k==="faces")M(()=>skull(10,-4,5));
+   if(k==="neck")M(()=>{P(bone,6,2,11,2,8,11);spike(7,-6,17,-14,b)});
+   if(k==="cobra"&&!back)eye(f,-5);
+   if(k==="storm"&&!back)for(let j=-3;j<=3;j++)spike(j*3,4,j*2,17-2*Math.abs(j),j%2?b:l);
+   if(k==="crystal"){H(g,0,-1,14,14);H(l,0,-1,13,13)}
+   if(k==="flags"&&mark==="fire")for(let j=0;j<8;j++)L(j%2?d:b,0,-8,2*j,-22+j,3);
+   if(k==="blades"||k==="torn")M(()=>{P(b,7,-7,14,-13,18,-23,18,-11,11,-2);L(g,10,-8,15,-13)});
+   if(!back&&has(h,"bull jaw hood snakes"))M(()=>L(g,3,1,8,-1,2));
+  }
   if(!back){
    if(h==="blind"){B(b,-12,-2,25,6);B(l,-11,-1,19);L(a,10,0,17,9,2)}
    if(h==="goggles"||h==="scholar")for(let q of [-1,1]){O(a,f+q*5,0,5,4);O(g,f+q*5,0,3);B(snow,f+q*5-2,-2,2,2)}
-   if(h==="skull")skull(f,0,9);
+   if(h==="skull"&&group!=="boss")skull(f,0,9);
    if(h==="eye"||h==="disk")eye(f,0,8);
    if(has(h,"blank porcelain flesh sack mask shadow")){
     P(h==="blank"||h==="porcelain"?snow:m,f-10,-5,f+10,-5,f+7,6,f,11,f-7,6);
@@ -258,6 +287,16 @@ export function weave(c,D,slot,{back,side,t,safe,walk,burst,icon},brush){
     if(k==="stars"){H(l,0,0,25,12,-9);for(let j=0;j<8;j++)S(g,j*3,j%3*5,1)}
     if(k==="storm"){O(s,12,-2,12,6);O(m,21,-4+wave,8,5);L(g,20,-1,16,7,2);L(l,16,7,22,6);L(g,22,6,18,14)}
    }
+  });
+  if(group==="boss")M(()=>{
+   if(k==="throne"){B(a,13,-21,8,36);B(b,14,-20,4,33);G(g,17,-21,4);for(let j=0;j<5;j++)O(gold,15+j*2,14+j%3,3,2)}
+   if(k==="coffin"){P(d,0,-29,16,-24,20,-12,15,18,0,22);L(b,1,-28,16,-23,2);L(b,16,-23,19,-12,2);L(l,19,-12,15,18);for(let j=0;j<6;j++)H(g,14+j%2*3,-10+4*j,2,3)}
+   if(k==="faces")for(let j=0;j<4;j++)skull(17+j%2*4,-16+j*10+wave,5);
+   if(k==="neck"||k==="cobra"){L(a,4,12,21,-2,6);O(m,21,-6,6,9);O(b,21,-6,4,7);eye(21,-8);P(bone,19,-2,21,4,22,-2)}
+   if(k==="blades")for(let j=0;j<3;j++){let x=12+6*j,y=-18+4*j+wave;P(b,x-2,y,x+2,y,x,y+24);L(g,x,y,x,y+18);B(l,x-4,y,9,2)}
+   if(k==="cannons"){L(d,7,9,20,-16,11);L(b,9,9,22,-16,6);O(a,23,-13,7,6);O(d,23,-13,5,4);O(g,23,-13,3,2)}
+   if(k==="tendrils")for(let j=0;j<3;j++)eye(20+j%2*5,-13+j*13+wave,4);
+   if(k==="shade")for(let j=0;j<3;j++){H(gold,17+j*3,-7+j*9,2,2);B(gold,17+j*3,-5+j*9,1,6);B(gold,17+j*3,j*9,3)}
   });
   if(has(k,"cloth tabard apron drape scales"))crest(0,8);
   return;
@@ -346,6 +385,42 @@ export function signature(D,t,burst,safe,brush){
   if(k==="beads"||k==="chest"||mark==="coin")for(let j=0;j<6;j++)O(g,r*cos(t+j),9+13*sin(t+j),1);
   if(k==="shade"||k==="mist"||k==="portal"||k==="cross"){B(g,r,3+rise,2);B(g,r+4,3+rise,2)}
   if(h==="stag"&&mark==="lantern"){L(gold,r,-10,r,3);O(g,r,4+rise,2,3)}
+  if(group==="boss"){
+   // Relics inherit a distinct motion from their trophy or mantle.
+   const v=(t*1.3)%1,x=R(20+9*burst),y=R(22-39*v);
+   switch(k){
+    case "flags":
+     if(mark==="fire"){B(d,x,13,7,15);B(g,x+1,15,4);L(b,x+3,21,x+10,13,2)}
+     else for(let i=0;i<12;i++)O(i%2?b:g,x+4*sin(t*4+i/2),26-i*(2+burst*2),1);
+     break;
+    case "pipes":for(let i=0;i<4;i++)O(i%2?l:g,x+3*sin(i+t*3),-7-i*4+rise,1+R(i*burst));break;
+    case "shade":case "bones":case "faces":{
+     const u=x+R(4*sin(t*4));
+     O(g,u,y,4);B(d,u-2,y-1);B(d,u+1,y-1);L(l,u,y+2,u+rise,y+8,2);
+     if(k==="faces")H(g,0,2,x+3,5+R(9*burst),0,5);
+     break;
+    }
+    case "coffin":for(let j=0;j<8;j++)H(j%2?b:l,x-6+rise,4*j-9,2,3);B(g,x,-4,4,2);break;
+    case "neck":case "roots":case "cobra":
+     L(m,12,22,x,y,4);O(b,x,y,4,3);B(g,x+1,y-1,2);L(g,x+2,y+2,x+2,y+7);
+     if(k==="roots")L(l,15,10,x+7,y-4,2);break;
+    case "pelt":case "crystal":case "rings":
+     for(let j=0;j<4;j++){
+      const a=t+1.57*j;
+      G(j%2?g:l,x+5*cos(a),6+18*sin(a),2);
+      if(k==="rings")H(j%2?b:g,0,0,x+3,5,12*cos(a),3);
+     }break;
+    case "blades":case "cannons":
+     for(let j=0;j<4;j++)L(j%2?b:g,x-5+j*2,y+j*4,x+j*2,y-6+j*4,2);
+     if(k==="cannons"){O(b,x,y-6,4);B(d,x-2,y-7,2);B(d,x+1,y-7,2)}
+     break;
+    case "feathers":H(gold,0,6+rise,x,x,0,4);S(g,x,6+rise,3);break;
+    case "wings":case "tendrils":
+     for(let j=0;j<5;j++){const h=5*j-19;L(l,x-j*3,h,x-j*3-3,h+5);S(g,x-j*3,h,j%2+1)}
+     if(k==="tendrils"){O(b,x,y,4,3);B(d,x,y-2,1,5)}break;
+   }
+   return;
+  }
   if(burst>.12&&epic){
    if(k==="forest"||k==="phoenix"){L(a,4,24,r,-12,3);for(let j=0;j<9;j++)O(j%2?b:m,r+5*cos(j),-12+7*sin(j),4)}
    else if(k==="cross"||k==="flags"){B(a,r,-14,2,38);B(m,r-7,-4,16,2);O(b,r,-8,4);B(d,r-2,-9,4)}

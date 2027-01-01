@@ -1,5 +1,5 @@
 const prefix = "resolve-" + self.registration.scope + "::";
-const version = prefix + "armor-season-3";
+const version = prefix + "armor-boss-4";
 const shell = ["./armor-patterns.mjs","./armor-weave.mjs","./armor-loot.mjs","./armor-art.mjs","./armor.mjs","./armor-catalog.mjs","./armor-ui.mjs","./armor.css","./weapon-effects.mjs","./divine-weapons.mjs","./eternal-art.mjs","./relic-art.mjs","./relic-ui.mjs","./weapon-loot.mjs","./weapon-forge-art.mjs","./arsenal.mjs","./weapon-catalog.mjs","./weapon-bag.mjs","./weapon-samples.mjs","./weapon-stage.mjs","./daily-chest.mjs","./dpad.mjs","./items.mjs","./provisions.mjs","./guardian-outbox.mjs","./domains.mjs","./life.mjs","./honors.mjs","./patterns.mjs","./domain-art.mjs","./might.mjs","./might-art.mjs","./sentinel-record.mjs","./sentinel.mjs","./sentinel-ui.mjs","./sentinel-art.mjs","./divine.mjs","./monuments.mjs","./sanctum.mjs","./sanctum-art.mjs","./calling.mjs","./resolve-book.mjs","./archive-art.mjs","./quest-sync.mjs","./activity.mjs","./monthly.mjs","./weekly.mjs","./weekly-ui.mjs","./reset.js","./remote.js","./config.js",
   "./",
   "./index.html",

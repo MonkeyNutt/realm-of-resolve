@@ -487,7 +487,7 @@ export function icon(id,slot,safe=false){
 // Uses the same coordinates in the wardrobe and the walking hero.
 export function accents(c,id,t,season,paired,cycle){
  const d=designs[id],full=d?.group==="seasonal";
- if(!cycle&&!full)return;
+ if(!cycle&&!full&&!(d?.group==="boss"&&paired))return;
  const {box:B,line:L,star:S,oval:O}=brush(c);
  const colors=["#ffadce","#ffe564","#fb7931","#c7faff"];
  const i=["Spring","Summer","Autumn","Winter"].indexOf(d?.family);
@@ -499,6 +499,40 @@ export function accents(c,id,t,season,paired,cycle){
   if(j===3){B(k,x,y,2,2);B(white,x,y)}
  }
  if(cycle)for(let j=0;j<4;j++)mote(j,20*cos(t+j*1.57),12+14*sin(t+j*1.57));
+ if(d?.group==="boss"&&paired){
+  const [,s,m,l,,b,g]=d.p;
+  const {ring:H,line:L,gem:G}=brush(c);
+  const wave=R(sin(t*5)*2);
+  for(let j=0;j<6;j++){
+   const u=(t+j/6)%1,x=R(-21+21*u),y=R(12+3*sin(u*7)),z=R(18-30*u),a=u*6.28;
+   switch(d.key){
+    case "crownslayer":L(b,x,y,x+4,12+3*sin(a+1));O(g,x,y-1,1);break;
+    case "ironjaw-enforcer":O(j%2?g:l,-17+wave,12-12*u,1+j%2);break;
+    case "the-wishbound":H(g,x,z,2,2);B(b,x,z+2,1,4);break;
+    case "grumwicks-greed":O(gold,x,z-10,1,2);break;
+    case "gravebreaker":O(g,-21*u,y-4,2);B(l,-21*u,y-3,1,3);break;
+    case "the-last-pallbearer":H(j%2?l:g,x,13-5*u,2,2);break;
+    case "the-choir-of-flesh":L(g,x,y,x,y-5+wave);O(b,x-1,y,1);break;
+    case "vareths-eternal-reign":L(l,-20+7*cos(a),9+5*sin(a),-16+7*cos(a),7+5*sin(a),2);break;
+    case "fangharvester":O(g,-20+wave,4+18*u,1,2);break;
+    case "mireborn-sentinel":L(g,-19+3*cos(a),z,-19+3*cos(a+1),z-5);break;
+    case "the-evergrowing":L(b,x,12,x-5,y+wave,2);break;
+    case "vythrassas-brood":if(j<3)H(g,(j-1)*23,j===1?12:-4,4+wave,4+wave);break;
+    case "giantsbane":G(l,x,20-8*sin(a),2);break;
+    case "the-aurora-warden":H(j%2?g:b,-10,10,13,3,6*cos(a),7);break;
+    case "the-frozen-star":S(g,-10+10*cos(a),12+6*sin(a),1);break;
+    case "haldreks-dominion":S(l,x,z,2);S(g,-x,z-5,1);break;
+    case "hellforged-executioner":L(g,-17,y,-17+9*cos(a),y+8*sin(a));break;
+    case "the-ashen-commander":B(g,-24+8*u,z,1,3);B(b,24-8*u,z,1,3);break;
+    case "the-siege-vessel":H(g,-20+wave,z,2,3);break;
+    case "azraths-ascension":L(b,x,y,x+2,y-6+wave,2);B(g,x,y,2,2);break;
+    case "the-dawnslayer":S(g,-19,15-18*u,j===0?4:1);break;
+    case "starwing-valkyrie":S(g,x,12-18*sin(a/2),1);break;
+    case "the-astral-parasite":O(g,-20,11,4,3+wave);B(s,-21,9,2,5);break;
+    case "orionis-reborn":L(l,-19,13,0,-13);L(l,0,-13,21,11);S(g,x,13-26*u,1);break;
+   }
+  }
+ }
  if(!full)return;
  const g=d.p[6];
  for(let j=0;j<(d.family===season?6:2);j++){

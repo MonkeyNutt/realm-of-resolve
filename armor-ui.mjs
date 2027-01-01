@@ -1,4 +1,5 @@
-import {positions,progress,seasons,titles,ready,pieces,sets,known,count,visible,current,piece,applySet,assign,equipOwned,favorite,saveOutfit,useOutfit,migrateArmor} from "./armor.mjs";
+import {monster} from "./monsters.mjs";
+import {bossSets,defeated,seasonalTitles,positions,progress,seasons,titles,ready,pieces,sets,known,count,visible,current,piece,applySet,assign,equipOwned,favorite,saveOutfit,useOutfit,migrateArmor} from "./armor.mjs";
 import {render as portrait,slots} from "./armor-art.mjs";
 import {armorStamp} from "./items.mjs";
 import {hero} from "./art.js";
@@ -10,7 +11,7 @@ const btn=(cmd,text,on=false,disabled=false)=>'<button data-a="armor '+cmd+'"'+(
 const row=s=>'<div class="arRow">'+s+'</div>';
 const color={Common:"#fff8e0",Uncommon:"#86ee82",Rare:"#71c5ff",Epic:"#dc96ff",Divine:"#ffab52",Legacy:"#59fce1"};
 const tabs=["Bag","Equipped","Sets","Outfits"];
-const filters=["All","Owned","Incomplete","Favorites","Seasonal"];
+const filters=["All","Owned","Incomplete","Favorites","Seasonal","Boss"];
 let tab=0,detail=null,filter=0,dir=0,walking=false,rotating=false,armed=false,reveal=-9000,last=-200,frame=null,attack=-1000;
 const flavor=[
  "Every hero once wore something ordinary.",
@@ -37,9 +38,9 @@ const flavor=[
 export {titles};
 const source=d=>d.group==="seasonal"?d.source:d.family+" · "+d.source;
 const lore=d=>flavor[d.art]||d.visual.lore;
-let family="";
+let family="",region=-1;
 function seasonDetails(g){
- const awards=titles(g);
+ const awards=seasonalTitles(g);
  return '<article class="arSlot"><b>'+season(g)+' active</b><small>Returning annually · Shop / Blacksmith / Bosses</small>'+
  progress(g).map((n,i)=>'<small>'+seasons[i]+' · '+n+'/18</small>').join("")+
  '<small>'+awards.join(" · ")+'</small>'+(awards.length===5?btn("cycle",g.armor.cycle?"Remove cycle aura":"Wear cycle aura"):"")+'</article>';
@@ -56,16 +57,22 @@ function stage(d){
 function collection(g){
  const latest=sets.get(g.armor.latest);
  const all=ready.filter(d=>visible(g,d));
+ const groups=bossSets.filter((pool,i)=>(region<0||region===i)&&(defeated(g,i)||pool.some(d=>count(g,d))));
+ const vault=groups.map(pool=>'<h3>'+pool[0].source+' · '+pool.reduce((n,d)=>n+count(g,d),0)+'/24</h3><div class="arCards">'+pool.map(d=>count(g,d)?
+ btn("detail "+d.id,armorStamp(d.parts.find(p=>known(g,p)))+'<span>'+d.name+'</span><small>'+count(g,d)+'/6</small>'):
+ '<button disabled><span>?</span>Unknown set<small>0/6</small></button>').join("")+'</div>').join("");
+
  const list=all.filter(d=>(!family||d.family===family)&&[true,count(g,d)>0,count(g,d)<6,g.armor.favorites.includes(d.id),d.group==="seasonal"][filter]);
  return '<h3>Armor sets · '+all.filter(d=>count(g,d)===6).length+'/'+all.length+' complete</h3>'+
  row(filters.map((f,i)=>btn("filter "+i,f,i===filter)).join(""))+
+ (filter===5?((region>=0?btn("filter 5","All defeated bosses"):"")+(vault||"<p>Defeat a dungeon boss to uncover its armor.</p>")):
  '<select id="armorCollection" aria-label="Filter armor family"><option value="">All families</option>'+
  [...new Set(all.filter(d=>filter!==4||d.group==="seasonal").map(d=>d.family))].map(f=>'<option '+(family===f?"selected":"")+'>'+f+'</option>').join("")+'</select>'+
  (filter===4?seasonDetails(g):"")+
  (!filter&&!family&&latest&&count(g,latest)===6?row(btn("detail "+latest.id,"Latest completion · "+latest.name)):"")+
  '<div class="arCards">'+list.map(d=>'<button data-a="armor detail '+d.id+'">'+
  (count(g,d)?armorStamp(d.parts.find(p=>known(g,p))):'<span>?</span>')+'<span style="color:'+color[d.tier]+'">'+(g.armor.favorites.includes(d.id)?"★ ":"")+d.name+'</span><small>'+d.tier+' · '+count(g,d)+'/6</small></button>').join("")+'</div>'+
- (!list.length?'<p>No matching sets.</p>':"");
+ (!list.length?'<p>No matching sets.</p>':""));
 }
 function showSet(g,d){
  const n=count(g,d),fav=g.armor.favorites.includes(d.id),locked=!!g.run?.fight;
@@ -75,10 +82,10 @@ function showSet(g,d){
  (n?stage(d):"<p>Undiscovered</p>")+
  (n?'<p>'+lore(d)+'</p><small>'+d.visual.effect+' · '+(n===6?"Unlocked":"Complete all six pieces")+'</small>':"")+
  '<div class="arPieces">'+d.parts.map(p=>'<button data-a="armor piece '+p.id+'" '+(!known(g,p)||locked?'disabled':'')+'>'+
- (known(g,p)?armorStamp(p):'<span>?</span>')+'<small>'+slots[p.index]+'</small></button>').join("")+'</div>'+
+ (known(g,p)?armorStamp(p):'<span>?</span>')+'<small>'+(known(g,p)&&p.description?p.description:slots[p.index])+'</small></button>').join("")+'</div>'+
  '<small>Tap an owned piece to apply its appearance.</small>'+
  row(btn("apply","Apply Appearance",true,n!==6||locked)+btn("wear","Equip Owned Pieces",false,!wearable||locked))+
- (n===6?row(btn("replay","Replay Reveal")+(d.visual.weapon?btn("pair",armed?"Hide weapon":d.visual.weapon,armed):"")):"")+
+ (n===6?row(btn("replay",d.family==="Sovereign"?"Show Transformation":"Replay Reveal")+(d.visual.weapon?btn("pair",armed?"Hide weapon":d.visual.weapon,armed):"")):"")+
  (armed&&d.visual.resonance?'<small>Resonance · '+d.visual.resonance+'</small>':"");
 }
 function fitting(g){
@@ -101,7 +108,7 @@ function outfits(g){
   row(btn("save "+i,p?"Overwrite":"Save current")+(p?btn("use "+i,"Apply",true)+btn("rename "+i,"Rename")+btn("delete "+i,"Delete"):""))+'</section>';
  }).join("");
 }
-export function reset(){family="";tab=filter=dir=0;detail=frame=null;walking=rotating=armed=false}
+export function reset(){region=-1;family="";tab=filter=dir=0;detail=frame=null;walking=rotating=armed=false}
 export function panel(g,bag,worn){
  migrateArmor(g);
  if(detail&&!visible(g,detail))detail=null;
@@ -124,9 +131,10 @@ export function action(g,command,arg,{render,save,toast,confirmBox}){
   if(detail&&detail.id===a.latest&&count(g,detail)===6)reveal=performance.now();
   render();return;
  }
- if(command==="filter"){filter=n;family="";render(true);return}
+ if(command==="vault"){tab=2;filter=5;region=n;family="";detail=null;reset();render();return}
+ if(command==="filter"){region=-1;filter=n;family="";render(true);return}
  if(command==="family"){family=document.getElementById("armorCollection").value;render();return}
- if(command==="cycle"&&titles(g).length===5){a.cycle=!a.cycle;update();return}
+ if(command==="cycle"&&seasonalTitles(g).length===5){a.cycle=!a.cycle;update();return}
  if(command==="fav"&&detail){
   if(!favorite(g,detail))return toast("Choose up to three favorite sets.");
  }else if(command==="replay"||command==="attack"){
@@ -178,6 +186,24 @@ export function paint(g,t,still){
   sprite(frame,samples.findIndex(s=>s[0]===detail.visual.weapon),1000);
  }
  const dt=performance.now()-reveal;
+ if(detail.family==="Sovereign"&&count(g,detail)===6&&dt<2400&&(!still||dt<1400)){
+  const c=el.getContext("2d"),v=still?1:Math.sin(Math.PI*dt/2400);
+  const w=bossSets.findIndex(pool=>pool.includes(detail));
+  c.clearRect(0,0,80,80);c.save();c.translate(40,40);c.scale(.72+.2*v,.72+.2*v);
+  c.fillStyle=detail.visual.p[6];
+  for(let i=0;i<36;i++){const a=i*Math.PI/18+(still?0:dt/900);c.fillRect(Math.round(38*Math.cos(a)),Math.round(38*Math.sin(a)),2,2)}
+  const t0=still?1000:dt;
+  for(let i=0;i<18;i++){
+   const x=(i*31)%74-37,y=Math.floor((t0/25+i*19)%68)-32;
+   if(w===0)c.fillRect(x,y,3,4);
+   if(w===1)c.fillRect(x,-y,2,7);
+   if(w===2)c.fillRect(x,Math.round(y+4*Math.sin(i+t0/120)),2,3);
+   if(w===3){c.fillRect(x-2,y,5,1);c.fillRect(x,y-2,1,5)}
+   if(w===4)c.fillRect(x,-y,2,i%7+1);
+   if(w===5){c.fillRect(x,y,1,1);if(i%3===0)c.fillRect(x-1,y,3,1)}
+  }
+  monster(c,w*12+11,0,36,still?0:dt,true,2,false);c.restore();return;
+ }
  portrait(el,detail.parts.map(p=>known(g,p)?detail.art:-1),{t:t/1000,dir:facing,safe:g.armor.safe,walking:walking&&!still,
   burst:!still&&dt<2400?Math.sin(dt*Math.PI/2400):0,fx:g.armor.effects,weapon:armed?frame:null,season:season(g)});
 }

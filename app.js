@@ -985,8 +985,7 @@ async function fight(n) {
     const still=prefs.still||matchMedia("(prefers-reduced-motion: reduce)").matches;
     try{
       await Combat.play($("#duel"),view,turn,Depths.paintBattle,fx,still,prefs.low);
-      const found=Relics.firstFind(g,before);
-      if(found)await Relics.reveal(found,still);
+      await Relics.finds(g,before,still);
     }finally{
       cast="";render();
     }
@@ -1042,8 +1041,7 @@ async function fight(n) {
       await pause(580);
     } else fx("win");
   }
-  const found=Relics.firstFind(g,before);
-  if(found)await Relics.reveal(found,quietChest());
+  await Relics.finds(g,before,quietChest());
   if (out.msg) {toast(out.msg);celebrate(out.msg)}
   cast = "";
   render();

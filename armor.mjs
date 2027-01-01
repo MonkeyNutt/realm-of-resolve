@@ -33,10 +33,23 @@ for(const [id,name,tier,group,family,source,weapon] of catalog){
  const words=(nouns[family]||"Hood Tunic Leggings Boots Gloves Cape").split(" ");
  const stem=name==="Frostbound Sentinel"?"Frostbound":name.replace(/^The /,"").replace(/ Attire$/,"");
  set.parts=keys.map((key,index)=>{
-  const p={id:id+"."+key,index,slot:positions[index],name:stem+" "+words[index],set};
+  const p={id:id+"."+key,index,slot:positions[index],name:stem+" "+words[index],description:set.visual?.parts?.[index],set};
   pieces.set(p.id,p);return p;
  });
  sets.set(id,set);
+}
+const bosses=[...sets.values()].filter(d=>d.group==="boss");
+export const bossSets=Array.from({length:6},(_,i)=>bosses.slice(i*4,i*4+4));
+export const defeated=(g,w)=>!!(g.expeditions?.book?.[12*w+11]?.wins||g.kills?.[w*3+2]);
+export const lines=["HEY! That’s MY crown!","You wear the bones of a king. Shall I add yours?","Our blood flows within you, little hunter.","You carry my winter, mortal.","You dare march beneath my banner?","I have seen this form among the stars. Have you come to replace me?"];
+export function matching(g,w){
+ const pool=bossSets[w];
+ const worn=positions.map((_,i)=>current(g,i)?.set);
+ return worn.filter(d=>pool.includes(d));
+}
+export function recognition(g,w){
+ const a=matching(g,w);
+ return a.length===6&&a.every(d=>d===bossSets[w][3])?lines[w]:null;
 }
 export const ready=artKeys.map(id=>sets.get(id));
 export function piece(it){
@@ -70,10 +83,16 @@ const seasonal=ready.filter(d=>d.group==="seasonal");
 export function progress(g){
  return seasons.map(s=>seasonal.filter(d=>d.family===s).reduce((n,d)=>n+count(g,d),0));
 }
-export function titles(g){
+export function seasonalTitles(g){
  const earned=progress(g).flatMap((n,i)=>n===18?[awards[i]]:[]);
  if(earned.length===4)earned.push("The Eternal Cycle");
  return earned;
+}
+const honors=["Usurper of the Underground","Heir to the Crypt","The Many-Headed","Winter Incarnate","Hell’s Successor","Heir of Orionis"];
+export function titles(g){
+ const earned=honors.filter((_,i)=>bossSets[i].every(d=>count(g,d)===6));
+ if(earned.length===6)earned.push("The Sovereign of Six");
+ return [...seasonalTitles(g),...earned];
 }
 export function current(g,i){
  const p=pieces.get(g.armor?.look?.[positions[i]]);

@@ -92,7 +92,7 @@ const polish=new URLSearchParams(location.search).get("polish");
 const rebalance=new URLSearchParams(location.search).get("rebalance");
 const spar=duel&&weapons.get(chestParams.get("spar"));
 const slot=globalThis.demoSlot=spar?"preview.spar."+spar.id+"."+duel:bagDemo?"preview.weapons."+bagDemo+"."+(chestParams.get("season")||"local")+(boss?"."+boss[1]+"."+(chestParams.get("sample")||0):""):followerDemo>=0?'preview.follower.'+followerDemo:dailyTier>=0?'preview.chest.'+dailyTier+'.'+(chestParams.get('sample')||1):duelId!==null?"enemy.preview":polish?"preview.polish":rebalance?"rebalance."+rebalance:archive?"preview.library."+archive:activity?"preview.activity."+activity:monthly?"preview.monthly."+monthly:weekly?"preview.weekly":dailyMode==="draw"?"preview.sample":daily?"preview.daily":guideMode?"awakening.guide."+guideMode:restoration?"awakening.restore."+restoration:light?"awakening.light."+light:steps?"awakening.steps":awakening?"awakening.preview":styling==="new"?"look.new":styling==="edit"?"look.edit":valley?"river.guest":duel?"duel."+duel:demo?"chapter."+story:guild?"guild."+guest:globalThis.localHouse?"house."+localHouse.id:boss?"phase3.boss."+boss[1]:"realm.guest";
-import {ready as readyArmor,migrateArmor as seedArmor} from "./armor.mjs";
+import {bossSets,ready as readyArmor,migrateArmor as seedArmor} from "./armor.mjs";
 export function seed(game){
  if(awakening||styling==="new")return;
  // Disposable sample of today's pool. Never change the persistent preview hero.
@@ -242,6 +242,17 @@ export function seed(game){
        }else if(d.id==="village-sentinel")for(const p of d.parts.slice(0,5))game.armor.seen[p.id]=true;
      }
    }
+   if(["armor-vault","armor-book","armor-win","armor-king","armor-loss"].includes(bagDemo)){
+     game.gear=[];game.worn={};seedArmor(game);
+     if(!boss)for(const [i,pool] of bossSets.entries()){
+       X.journal(game).book[12*i+11]={wins:1};
+       for(const d of pool)for(const p of d.parts){
+         if(bagDemo==="armor-book"&&(d!==pool[0]||p.index>1))continue;
+         game.armor.seen[p.id]=true;
+         if(d.family==="Sovereign")game.gear.push({...item(p.name,p.slot,3,i),armorId:p.id});
+       }
+     }
+   }
    if(bagDemo==="migration"){
      delete game.weaponVersion;
      game.gear=[item("Bone Main hand",5,2,1),item("Briar sabre",5,1,0),item("Rime cuirass",1,2,3)];
@@ -271,7 +282,7 @@ export function seed(game){
      X.encounter(game,r.foes[0]);
    }
  }
- if(boss&&(bagDemo==="armor-boss"||/^relic\d+$/.test(bagDemo))&&existing)return;
+ if(boss&&(["armor-boss","armor-win","armor-loss","armor-king"].includes(bagDemo)||/^relic\d+$/.test(bagDemo))&&existing)return;
  if(!duel&&existing&&(!boss||existing.game.run?.fight))return;
  if(archive){
    if(["sanctum","blessing","favor",...trialGuests,"sentinel",...benchmark].includes(archive)){
@@ -412,11 +423,21 @@ export function seed(game){
      const r=game.run;r.floor=5;X.floor(r);r.pos=r.exit-1;X.reveal(r);
      S.placeWall(game.sanctuary,r,X.width,()=>D.rand(r));
      X.encounter(game,r.foes.find(e=>e.kind===2));
-     if(bagDemo==="armor-boss"||/^relic\d+$/.test(bagDemo)){
+     if(["armor-boss","armor-win","armor-loss","armor-king"].includes(bagDemo)||/^relic\d+$/.test(bagDemo)){
        game.gear=[];game.worn={};game.weaponSeen={};
        const target=D.enemy(r);
        Object.assign(target,{phase:2,hp:1,shield:false,pillars:0});
        r.foes=[target];r.hp=180;
+       if(["armor-win","armor-king"].includes(bagDemo)){r.pos=r.exit;r.hp=Math.min(r.hp,100)}
+       if(bagDemo==="armor-king")for(const p of bossSets[w][3].parts){
+         game.armor.seen[p.id]=true;game.armor.look[p.slot]=p.id;
+       }
+       if(bagDemo==="armor-loss"){
+         D.equipmentDrop(game,"boss",.8);
+         const guard=X.enemy(r,0,target.pos);
+         Object.assign(guard,{hp:500,max:500,force:100,mandatory:true});
+         r.foes=[guard];r.hp=1;X.encounter(game,guard);
+       }
      }
    }
  }
@@ -426,8 +447,18 @@ export async function enter(){
  if(bagDemo&&!boss){
    if(bagDemo==="chest"||bagDemo==="final")return;
    const button=document.createElement("button");
-   button.dataset.a="go "+(bagDemo==="armor-shop"?"shop":bagDemo==="armor-forge"?"forge":["divine","eternity"].includes(bagDemo)?"divine":["shop","forge","dungeons"].includes(bagDemo)?bagDemo:"inventory");
-   document.querySelector("#app").append(button);button.click();button.remove();return;
+   button.dataset.a="go "+(bagDemo==="armor-book"?"bestiary":bagDemo==="armor-shop"?"shop":bagDemo==="armor-forge"?"forge":["divine","eternity"].includes(bagDemo)?"divine":["shop","forge","dungeons"].includes(bagDemo)?bagDemo:"inventory");
+   document.querySelector("#app").append(button);button.click();
+   if(bagDemo==="armor-vault"){
+     await new Promise(resolve=>setTimeout(resolve,250));
+     for(const action of ["armor tab 2","armor filter 5"]){
+       const selector='[data-a="'+action+'"]';
+       for(let i=0;i<60&&!document.querySelector(selector);i++)await new Promise(requestAnimationFrame);
+       document.querySelector(selector)?.click();
+       await new Promise(resolve=>setTimeout(resolve,120));
+     }
+   }
+   button.remove();return;
  }
  if(["inventory","pets","stores","shop","alchemy","dungeons"].includes(polish)){
    const button=document.createElement("button");button.dataset.a="go "+polish;

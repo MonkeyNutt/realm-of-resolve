@@ -1,4 +1,4 @@
-import {ready,positions,known,count} from "./armor.mjs";
+import {bossSets,ready,positions,known,count} from "./armor.mjs";
 import {season} from "./weapon-loot.mjs";
 import {item,state,affordable} from "./workshop.mjs";
 
@@ -30,8 +30,16 @@ export function dress(g,it,x,dungeon=false){
  return {...it,name:p.name,slot:p.slot,armorId:p.id};
 }
 export const seasonalSet=(g,tier)=>ready.find(d=>d.group==="seasonal"&&d.family===season(g)&&d.tier===tiers[tier]);
-// Keep the first 12 points reserved until Phase 4. Uses an independent
-// deterministic stream from the existing boss ticket, never advances the run.
+// Completed sets retain one fifth of their weight until the entire pool is complete.
+export function bossArmor(g,x,choice,part){
+ if(x>=.12)return seasonalDrop(g,x,choice);
+ const pool=bossSets[g.run.world];
+ const missing=pool.map(d=>d.parts.filter(p=>!pending(g,p)));
+ const weights=[35,30,20,15].map((v,i)=>missing[i].length?5*v:v);
+ let n=choice*weights.reduce((a,b)=>a+b);
+ const i=weights.findIndex(v=>(n-=v)<0);
+ return outfitItem(pick(missing[i].length?missing[i]:pool[i].parts,part),g.run.world);
+}
 export function seasonalDrop(g,x,choice){
  if(x<.12||x>=.17)return;
  const d=seasonalSet(g,3);

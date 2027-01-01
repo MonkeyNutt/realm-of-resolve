@@ -1,4 +1,5 @@
 import {level as weaponLevel} from "./weapon-effects.mjs";
+import {recognition} from "./armor.mjs";
 import {collection,resonance} from "./relic-ui.mjs";
 import {dpad} from "./dpad.mjs";
 import {item} from "./items.mjs";
@@ -244,7 +245,7 @@ export function battle(g,menu,lesson){
  <div class="arena3"><canvas width="224" height="156"></canvas>
  <output></output></div>
  <article>
- ${lesson?lesson.hint:r.intro&&boss?"<b>“"+X.lines[r.world]+"”</b><br>":""}
+ ${lesson?lesson.hint:r.intro&&boss?"<b>“"+(recognition(g,r.world)||X.lines[r.world])+"”</b><br>":""}
  <strong>Incoming · ${group.map(a=>moveLabel(a,X.intent(a))).join(" / ")}</strong> ${boss&&!lesson?" · "+advice[r.world]:""}
  <div class="benchRow">${targets}</div>
  <div class="vitals"><div>HP <span class="playerHP">${r.hp}/${p.hp}</span>${gauge(r.hp,p.hp,"#6cd19b")}</div><div>MP <span class="playerMP">${r.mp}/${p.mp}</span>${gauge(r.mp,p.mp,"#60b7ed")}</div></div>

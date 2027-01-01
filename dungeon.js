@@ -1,4 +1,4 @@
-import {dress,seasonalDrop} from "./armor-loot.mjs";
+import {dress,bossArmor} from "./armor-loot.mjs";
 import {depart,unpack,remaining} from "./provisions.mjs";
 import {extraction} from "./guild-life.mjs";
 import * as Wk from "./workshop.mjs";
@@ -190,8 +190,9 @@ export function equipmentDrop(g,type,ticket){
  const stream={seed:(n^(n>>>16))>>>0};
  const d=drop(g,type,rand(stream),rand(stream),rand(stream));
  let bonus="";
- if(type==="boss"&&r.floor===5){
-  const armor=seasonalDrop(g,rand(stream),rand(stream));
+ if(type==="boss"&&r.floor===5&&!r.armorRolled){
+  r.armorRolled=true;
+  const armor=bossArmor(g,rand(stream),rand(stream),rand(stream));
   if(armor){r.items.push(armor);bonus=" · "+armor.name+" (extract to keep)"}
  }
  if(!d)return bonus;

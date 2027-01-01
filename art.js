@@ -259,7 +259,7 @@ import {weapon,equipped} from "./heirlooms.mjs";
 const heirlooms=new Map();
 import {current as armorAt} from "./armor.mjs";
 import {season as armorSeason} from "./weapon-loot.mjs";
-import {titles as armorTitles} from "./armor.mjs";
+import {seasonalTitles as armorTitles} from "./armor.mjs";
 import {accents,layer as armorLayer} from "./armor-art.mjs";
 export function hero(el, g, t = 0, back = false, side = 0, stride = 0, swing = null, unarmed = false, expanded = false) {
   init(el, t);
@@ -491,7 +491,7 @@ export function hero(el, g, t = 0, back = false, side = 0, stride = 0, swing = n
   const hand=legacy==null&&gear[5]?weaponDesign(gear[5].slot==null?{...gear[5],slot:5}:gear[5]):null;
   if(armor&&armor.effects!==false){
     const set=look[0]>=0&&look.every(n=>n===look[0])?armorAt(g,0).set:null;
-    if(set?.group==="seasonal"||armor.cycle){
+    if(set?.group==="seasonal"||set?.group==="boss"||armor.cycle){
       c.save();c.setTransform(1,0,0,1,ox+24,oy+15);
       if(side>0||!side&&back)c.scale(-1,1);
       accents(c,set?.art,t/1000,armorSeason(g),!!hand&&hand.name===set?.visual.weapon,armor.cycle&&armorTitles(g).length===5);

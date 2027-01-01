@@ -45,7 +45,7 @@ return http.createServer((req,res)=>{
       store(g,save,{divine,monthly});draw();
     });
     finish.className="simulate";finish.scrollIntoView({block:"nearest"});`));
-  if(f==="dungeon.js")return res.end(fs.readFileSync(f,"utf8").replace("seasonalDrop(g,rand(stream),rand(stream))",'seasonalDrop(g,new URLSearchParams(location.search).get("arsenal")==="armor-boss" ? .14 : rand(stream),rand(stream))'));
+  if(f==="dungeon.js")return res.end(fs.readFileSync(f,"utf8").replace("bossArmor(g,rand(stream),rand(stream),rand(stream))",'bossArmor(g,({"armor-boss":.14,"armor-win":.05,"armor-loss":.05,"armor-king":.05})[new URLSearchParams(location.search).get("arsenal")]??rand(stream),rand(stream),rand(stream))'));
   if(f==="weapon-loot.mjs")return res.end(fs.readFileSync(f,"utf8").replace("if(x>=rates[type])return;",'if(type==="boss"&&/^relic[0-9]+$/.test(new URLSearchParams(location.search).get("arsenal")))return relicPools[g.run.world][Number(new URLSearchParams(location.search).get("arsenal").slice(5))%4];if(x>=rates[type])return;').replace("function season(g){",'function season(g){const demo=new URLSearchParams(location.search).get("season");if(["Spring","Summer","Autumn","Winter"].includes(demo))return demo;'));
   if(f==="app.js")return res.end(fs.readFileSync(f,"utf8").replace("Supply.roll(g,time)","Supply.roll(g,time,globalThis.dailyPreviewRng)"));
   if(f==="valley.mjs")return res.end(fs.readFileSync(f,"utf8").replace("const climate=weather(g);","const climate=globalThis.riversideDemo||weather(g);"));

@@ -54,8 +54,8 @@ for(const d of ready)if(d.group==="seasonal")for(const p of d.parts)g.armor.seen
 assert.equal(titles(g).length,5);
 let armor=0,weapon=0;
 for(let i=0;i<20000;i++){
- g.run.items=[];equipmentDrop(g,"boss",i/20000);
- for(const it of g.run.items){if(it.weaponId)weapon++;if(it.armorId)armor++}
+ g.run.items=[];delete g.run.armorRolled;equipmentDrop(g,"boss",i/20000);
+ for(const it of g.run.items){if(it.weaponId)weapon++;if(it.armorId&&pieces.get(it.armorId).set.group==='standard')armor++}
 }
 console.log({armor,weapon,rolls:20000,reachable:reached.size});
 assert(Math.abs(armor/20000-.05)<.006&&Math.abs(weapon/20000-.15)<.01);
