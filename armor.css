@@ -1,3 +1,6 @@
+.arStock>summary{padding:12px 6px;color:#ffcf7c;cursor:pointer;background:#22203a;border:1px solid #67547d}
+.arStock .itemStamp{width:44px;height:44px}
+#armorCollection{width:100%;min-width:0}
 .arTabs,.arRow,.arPieces,.arCards{display:grid;gap:5px;grid-template-columns:repeat(4,minmax(0,1fr))}
 .arTabs{position:sticky;top:0;z-index:2;background:#18172b;padding:4px 0}
 .arTabs button,.arRow button,.arCards button,.arPieces button{min-width:0;padding:7px 2px;overflow-wrap:anywhere;font-size:15px}

@@ -1,3 +1,4 @@
+import {collection,weave,signature} from "./armor-weave.mjs";
 // Phase 1. Native integer-pixel layers. Origin = centre of head (24,15 on hero).
 export const slots=["Helmet","Chest","Legs","Boots","Gloves","Cape"];
 export const designs=[
@@ -22,6 +23,11 @@ export const designs=[
  ["The Headless Horseman","Seasonal","Midnight Ride","150e29 2a2049 4c3b6c 90789e a22d1a ff781b ffed45","Harvest Moon"],
  ["The Dawnbreaker","Legacy","Morning Glory","27254a 70779b cdd8ed fffbdb ae5421 ffc844 36ffe2","Daybreak Greatsword"]
 ].map(([name,tier,effect,p,weapon])=>({name,tier,effect,p:p.split(" ").map(v=>"#"+v),weapon}));
+for(const design of collection()){
+ const i=designs.findIndex(d=>d.name===design.name);
+ if(i<0)designs.push(design);
+ else designs[i]={...design,...designs[i],weapon:design.weapon||designs[i].weapon};
+}
 const ink="#100d22",white="#fffdea",gold="#ffcf55",ice="#58ffff",blood="#ed2947";
 const R=Math.round, sin=Math.sin,cos=Math.cos;
 function brush(c){
@@ -57,6 +63,7 @@ function brush(c){
  return {box,line,oval,poly,gem,star,ring,mirror};
 }
 function part(c,id,slot,pose){
+ if(id>=20)return weave(c,designs[id],slot,pose,brush);
  const {back,side,t,safe,icon,walk,burst}=pose;
  const [d,s,m,l,a,b,g]=designs[id].p;
  const {box:B,line:L,oval:O,poly:P,gem:G,star:S,ring:H,mirror:M}=brush(c);
@@ -449,7 +456,7 @@ function canvas(n){
 const tileCache=new Map();
 export function layer(id,slot,pose){
  const {t,back,side,walk,safe,icon,burst}=pose;
- const motion=slot===5||slot===0&&[12,17,18].includes(id)||slot===1&&id===13;
+ const motion=id>=20&&slot<2||slot===5||slot===0&&[12,17,18].includes(id)||slot===1&&id===13;
  const key=[id,slot,back,side,slot>=2&&slot<=4?walk:0,safe,icon,motion?t:0,slot===5?burst:0].join("/");
  if(tileCache.has(key))return tileCache.get(key);
  const e=canvas(80),c=e.getContext("2d",{willReadFrequently:true});c.translate(40,36);
@@ -477,7 +484,37 @@ export function icon(id,slot,safe=false){
  const u=R(w*scale),v=R(h*scale);
  c.drawImage(tile,x,y,w,h,R((40-u)/2),R((40-v)/2),u,v);return out;
 }
-export function render(el,look,{dir=0,t=0,walking=false,safe=false,fx=true,burst=0,weapon=null}={}){
+// Uses the same coordinates in the wardrobe and the walking hero.
+export function accents(c,id,t,season,paired,cycle){
+ const d=designs[id],full=d?.group==="seasonal";
+ if(!cycle&&!full)return;
+ const {box:B,line:L,star:S,oval:O}=brush(c);
+ const colors=["#ffadce","#ffe564","#fb7931","#c7faff"];
+ const i=["Spring","Summer","Autumn","Winter"].indexOf(d?.family);
+ function mote(j,x,y){
+  const k=colors[j];
+  if(j===0){B(k,x-1,y,3);B(k,x,y-1,1,3);B(white,x,y)}
+  if(j===1)S(k,x,y,2);
+  if(j===2){L(k,x-1,y+1,x+1,y-1);B(gold,x+1,y)}
+  if(j===3){B(k,x,y,2,2);B(white,x,y)}
+ }
+ if(cycle)for(let j=0;j<4;j++)mote(j,20*cos(t+j*1.57),12+14*sin(t+j*1.57));
+ if(!full)return;
+ const g=d.p[6];
+ for(let j=0;j<(d.family===season?6:2);j++){
+  const y=((t*7+j*17)%36)-10;
+  mote(i,(j%2?1:-1)*(17+3*cos(t+j)),y);
+ }
+ if(paired){
+  for(let n=0;n<4;n++){
+   const a=(t+n/4)%1,x=-19+18*a,y=11-7*sin(a*3.14);
+   if(d.mark==="wave")O(g,x,y+2*sin(t*5+n),1);
+   else if(d.mark==="lantern"||d.head==="pumpkin"){O(g,x,y,2,2);B(white,x,y)}
+   else mote(i,x,y);
+  }
+ }
+}
+export function render(el,look,{dir=0,t=0,walking=false,safe=false,fx=true,burst=0,weapon=null,season=""}={}){
  const c=el.getContext("2d"),side=[0,1,0,-1][dir],back=dir===2;
  const id=look[0],set=id>=0&&look.every(x=>x===id),active=set&&fx;
  t=R(t*10)/10;
@@ -511,7 +548,8 @@ export function render(el,look,{dir=0,t=0,walking=false,safe=false,fx=true,burst
   }
   if(id===14)for(let j of [-1,1])for(let i=0;i<3;i++){let x=j*(28-i*7),y=-8-i*8;L(m,0,10,x,y,4);O(s,x,y,5);B(g,x-3,y,2);B(g,x+1,y,2)}
  }
- const float=active&&[11,15,16,17].includes(id);
+ if(active&&id>=20)signature(designs[id],t,burst,safe,brush(c));
+ const float=active&&([11,15,16,17].includes(id)||["The Verdant Phoenix","Sovereign of the Tempest","The Keeper of the Longest Night","The Thousand Hands","The Living Spellbook","The All-Seeing Seraph","Soul Shepherd"].includes(designs[id].name));
  const bob=walking?-Math.abs(walk):R(sin(t*2)*.65);
  if(float)c.translate(0,-2+bob);
  if(side===1)c.scale(-1,1);
@@ -544,7 +582,7 @@ export function render(el,look,{dir=0,t=0,walking=false,safe=false,fx=true,burst
  if(active){
   if(id===11){H(g,0,14,15,3,-3);O(b,15,11,2)}
   if(id===18){H("#62ffb7",0,9,8,2);O(g,0,8,3,1)}
-  const n=(id<4?1:id<6?4:10)+R(burst*26);
+  const n=(id<4||designs[id].tier==='Common'?1:id<6||designs[id].tier==='Uncommon'?4:10)+R(burst*26);
   for(let j=0;j<n;j++){
    const h=(j*17+t*(id===6?8:13))%52;
    let u=R((16+j%12+burst*6)*cos(j*7+t*.7)),v=R(id===6?h-21:31-h);
@@ -557,6 +595,7 @@ export function render(el,look,{dir=0,t=0,walking=false,safe=false,fx=true,burst
    else B(j%2?l:g,u,v,1,id===9?3:1);
   }
  }
+ if(active)accents(c,id,t,season,!!weapon,false);
  if(weapon)c.drawImage(weapon,-37,0+bob,32,32);
  c.restore();
 }

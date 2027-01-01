@@ -1,5 +1,6 @@
-import {designs,slots,icon,render} from "./armor-art.mjs";
+import {designs as allDesigns,slots,icon,render} from "./armor-art.mjs";
 import {samples,sprite} from "./weapon-samples.mjs";
+const designs=allDesigns.slice(0,20);
 const $=s=>document.querySelector(s),grid=$("#grid"),sheet=$("#sheet"),modal=$("dialog");
 const color={Tutorial:"#e3c492",Common:"#fff8e0",Uncommon:"#86ee82",Rare:"#71c5ff",Epic:"#dc96ff",Boss:"#ed9aff",Divine:"#ffab52",Seasonal:"#97ddea",Legacy:"#59fce1"};
 function tile(n=80){const e=document.createElement("canvas");e.width=e.height=n;return e}

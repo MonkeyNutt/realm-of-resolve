@@ -1,3 +1,4 @@
+import {dress,seasonalDrop} from "./armor-loot.mjs";
 import {depart,unpack,remaining} from "./provisions.mjs";
 import {extraction} from "./guild-life.mjs";
 import * as Wk from "./workshop.mjs";
@@ -188,17 +189,23 @@ export function equipmentDrop(g,type,ticket){
  n=Math.imul(n^(n>>>15),0x846ca68b);
  const stream={seed:(n^(n>>>16))>>>0};
  const d=drop(g,type,rand(stream),rand(stream),rand(stream));
- if(!d)return "";
+ let bonus="";
+ if(type==="boss"&&r.floor===5){
+  const armor=seasonalDrop(g,rand(stream),rand(stream));
+  if(armor){r.items.push(armor);bonus=" · "+armor.name+" (extract to keep)"}
+ }
+ if(!d)return bonus;
  const it=Wk.weapon(d,r.world);
  if(d.group==="relic")it.unique=true;
  r.items.push(it);
- return " · "+it.name;
+ return " · "+it.name+bonus;
 }
 export function loot(g,type,luck,hidden=false){
  const r=g.run,ticket=rand(r);
  let msg=equipmentDrop(g,type,ticket);
  if(ticket<(type==="chest"?(hidden?.15:.09):.035)){
-   const it=gear(r,luck);
+   const raw=gear(r,luck);
+   const it=dress(g,raw,rand({seed:r.seed^0x394ad8b9}),true);
    if(it.slot!==5){r.items.push(it);msg+=" · "+it.name}
  }
  return msg;

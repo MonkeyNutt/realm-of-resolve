@@ -6,6 +6,7 @@ import {owned as hasLegacy} from "./heirlooms.mjs";
 export const positions=[0,1,2,3,4,10];
 const keys=["head","chest","legs","boots","hands","back"];
 const artKeys=["gatekeepers-attire","village-sentinel","wandering-ronin","apprentices-attire","mushroom-sage","spartan","frostbound-sentinel","nine-tailed-trickster","the-crimson-count","the-fallen-seraph","the-wendigo","the-singularity","the-drowned-admiral","the-ossuary","vythrassas-brood","orionis-reborn","the-first-light","the-thing-beyond","the-headless-horseman","the-dawnbreaker"];
+artKeys.push(...designs.slice(20).map(d=>d.key));
 const nouns={
  Knight:"Helm Cuirass Greaves Sabatons Gauntlets Mantle",
  Samurai:"Hat Lamellar Hakama Sandals Bracers Scarf",
@@ -24,6 +25,11 @@ export const sets=new Map(),pieces=new Map();
 for(const [id,name,tier,group,family,source,weapon] of catalog){
  const art=artKeys.indexOf(id);
  const set={id,name,tier,group,family,source,weapon,art,visual:designs[art]};
+ if(group==="standard"&&set.visual){
+  const origin=set.visual.origin;
+  const world=["Goblin Caves","Forgotten Crypt","Poison Swamp","Frozen Ruins","Infernal Fortress","Dragon’s Keep"][Number(origin.replace("!",""))];
+  set.source=origin.startsWith("!")?world+" only":(world||"All dungeons")+(tier==="Epic"?" · Chests":" · Shop & Blacksmith");
+ }
  const words=(nouns[family]||"Hood Tunic Leggings Boots Gloves Cape").split(" ");
  const stem=name==="Frostbound Sentinel"?"Frostbound":name.replace(/^The /,"").replace(/ Attire$/,"");
  set.parts=keys.map((key,index)=>{
@@ -39,7 +45,7 @@ export function piece(it){
 }
 export const known=(g,p)=>!!p&&p.set.art>=0&&g.armor?.seen?.[p.id]===true;
 export const count=(g,d)=>d.parts.filter(p=>known(g,p)).length;
-export const visible=(g,d)=>d.art>=0&&(d.group==="standard"||count(g,d)>0);
+export const visible=(g,d)=>d.art>=0&&(d.group==="standard"||d.group==="seasonal"||count(g,d)>0);
 export function migrateArmor(g){
  if(!g?.gear||!g.worn||g.armor?.version>1)return;
  const state=g.armor??={version:1,seen:{},look:{},favorites:[],outfits:{},effects:true};
@@ -52,8 +58,22 @@ export function migrateArmor(g){
     it.armorId=sets.get("frostbound-sentinel").parts[i].id;
   }
   const p=piece(it);
-  if(p)state.seen[p.id]=true;
+  if(p&&!known(g,p)){
+   state.seen[p.id]=true;
+   if(count(g,p.set)===6)state.latest=p.set.id;
+  }
  }
+}
+export const seasons=["Spring","Summer","Autumn","Winter"];
+const awards=["Herald of Rebirth","Child of the Sun","Lord of the Harvest","Keeper of the Hearth"];
+const seasonal=ready.filter(d=>d.group==="seasonal");
+export function progress(g){
+ return seasons.map(s=>seasonal.filter(d=>d.family===s).reduce((n,d)=>n+count(g,d),0));
+}
+export function titles(g){
+ const earned=progress(g).flatMap((n,i)=>n===18?[awards[i]]:[]);
+ if(earned.length===4)earned.push("The Eternal Cycle");
+ return earned;
 }
 export function current(g,i){
  const p=pieces.get(g.armor?.look?.[positions[i]]);

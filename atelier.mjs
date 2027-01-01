@@ -1,3 +1,7 @@
+import {arrivals,recipes as armorPlans,trade,tiers as armorTiers} from "./armor-loot.mjs";
+import {known,count,pieces} from "./armor.mjs";
+import {season} from "./weapon-loot.mjs";
+import {armorStamp} from "./items.mjs";
 import * as Gifts from "./divine-weapons.mjs";
 import {roles} from "./weapon-catalog.mjs";
 import {item,material,equipment} from "./items.mjs";
@@ -34,9 +38,29 @@ function select(s){
  return grid(list(worlds,([name],i)=>btn("region "+i,name,i===world)))+
    '<h3>'+worlds[world][0]+'</h3>'+stock(s,world);
 }
+export function armorTrade(g,op,id){
+ const p=pieces.get(id);
+ if(!p||!trade(g,op,id,world))return;
+ return count(g,p.set)===5&&!known(g,p)?p.set.name+" complete! · "+p.set.visual.effect:p.name+(op==="make"?" crafted":" purchased");
+}
+function armorList(g,shop){
+ const s=W.state(g),list=shop?arrivals(g):armorPlans(g,world);
+ const card=({p,price,key,cost,discount,world:w})=>{
+  const sold=shop&&s.shopDay===g.day&&s.sold.includes("armor."+key);
+  return '<article class="benchCard"><div class="line">'+armorStamp(p)+'<div>'+tag(armorTiers.indexOf(p.set.tier))+
+    '<br>'+p.name+'<small> · '+(known(g,p)?"Collected":"Missing")+' · '+count(g,p.set)+'/6</small></div></div>'+
+    (shop?btn("purchase "+p.id,sold?"Sold":price+" gold",sold||g.gold<price):
+     (discount?"<small>Final piece · 20% fewer materials</small>":"")+stock(s,w,cost)+btn("make "+p.id,"Craft",!W.affordable(s,w,cost)))+'</article>';
+ };
+ const render=seasonal=>list.filter(o=>(o.p.set.group==="seasonal")===seasonal).map(card).join("");
+ const regular=render(false);
+ return '<details class="arStock"><summary>'+season(g)+' armor · '+(shop?"Item Shop":"Blacksmith")+'</summary>'+render(true)+'</details>'+
+ '<details class="arStock"><summary>'+(shop?"Armor arrivals":"Discovered armor · "+worlds[world][0])+'</summary>'+
+ (regular||"<small>Discover a craftable piece from this region to reveal its recipes.</small>")+'</details>';
+}
 function recipes(g,station){
  const s=W.state(g);
- return select(s)+list(W.recipeIds(world),id=>{
+ return select(s)+(["forge","studio"].includes(station)?armorList(g,false):"")+list(W.recipeIds(world),id=>{
    const r=W.recipe(g,id);
    if(station!=="studio"&&station!==r.station)return "";
    const owned=s.owned.includes(id);
@@ -47,7 +71,7 @@ function recipes(g,station){
 }
 export function market(g){
  const s=W.state(g);
- return `<h3>Today's arrivals</h3><small>One of each per day · ${item("gold")}${g.gold} gold</small>`+
+ return armorList(g,true)+`<h3>Today's arrivals</h3><small>One of each per day · ${item("gold")}${g.gold} gold</small>`+
  list(W.offers(g.day,g),(it,i)=>{
    const sold=s.shopDay===g.day&&s.sold.includes(i);
    return '<article class="benchCard"><div class="line">'+hero(-i-1)+'<div>'+tag(it.tier)+'<br>'+equipment(it)+it.name+(i===2||i===5?" · Seasonal":"")+'</div></div>'+

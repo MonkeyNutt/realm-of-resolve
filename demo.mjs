@@ -207,7 +207,7 @@ export function seed(game){
        game.awakening={status:"active",checkpoint:"restoration",lightStage:"restored"};
        restore(game);game.awakening.checkpoint="complete";
        game.energy=100;
-       for(const d of readyArmor){
+       for(const d of readyArmor.slice(0,20)){
          if(["divine","legacy","tutorial"].includes(d.group)){
            for(const p of d.parts)game.armor.seen[p.id]=true;
            continue;
@@ -220,6 +220,26 @@ export function seed(game){
          }
        }
        game.gear.push(...gear.slice(0,3),{...game.gear[2]});
+     }
+   }
+   if(["armor-season","armor-shop","armor-forge","armor-boss"].includes(bagDemo)){
+     game.gear=[];game.worn={};game.gold=500;game.energy=100;
+     seedArmor(game);
+     craftState(game).stock=Object.fromEntries(Array.from({length:18},(_,i)=>[i,50]));
+     for(const d of readyArmor){
+       if(!["standard","seasonal"].includes(d.group))continue;
+       if(bagDemo==="armor-season"){
+         for(const p of d.parts){
+           game.armor.seen[p.id]=true;
+           const it={...item(p.name,p.slot,["Common","Uncommon","Rare","Epic"].indexOf(d.tier),0),armorId:p.id};
+           if(d.id==="the-verdant-phoenix")game.worn[p.slot]=it;
+           if(["sakura-ronin","the-harvest-horror","spartan","the-keeper-of-the-longest-night"].includes(d.id))game.gear.push(it);
+         }
+         if(d.id==="the-verdant-phoenix"){
+           const w=named.get(d.visual.weapon);
+           game.worn[5]={...item(d.visual.weapon,5,w.tier,w.world??0),weaponId:w.id};
+         }
+       }else if(d.id==="village-sentinel")for(const p of d.parts.slice(0,5))game.armor.seen[p.id]=true;
      }
    }
    if(bagDemo==="migration"){
@@ -251,7 +271,7 @@ export function seed(game){
      X.encounter(game,r.foes[0]);
    }
  }
- if(boss&&/^relic\d+$/.test(bagDemo)&&existing)return;
+ if(boss&&(bagDemo==="armor-boss"||/^relic\d+$/.test(bagDemo))&&existing)return;
  if(!duel&&existing&&(!boss||existing.game.run?.fight))return;
  if(archive){
    if(["sanctum","blessing","favor",...trialGuests,"sentinel",...benchmark].includes(archive)){
@@ -392,7 +412,7 @@ export function seed(game){
      const r=game.run;r.floor=5;X.floor(r);r.pos=r.exit-1;X.reveal(r);
      S.placeWall(game.sanctuary,r,X.width,()=>D.rand(r));
      X.encounter(game,r.foes.find(e=>e.kind===2));
-     if(/^relic\d+$/.test(bagDemo)){
+     if(bagDemo==="armor-boss"||/^relic\d+$/.test(bagDemo)){
        game.gear=[];game.worn={};game.weaponSeen={};
        const target=D.enemy(r);
        Object.assign(target,{phase:2,hp:1,shield:false,pillars:0});
@@ -406,7 +426,7 @@ export async function enter(){
  if(bagDemo&&!boss){
    if(bagDemo==="chest"||bagDemo==="final")return;
    const button=document.createElement("button");
-   button.dataset.a="go "+(["divine","eternity"].includes(bagDemo)?"divine":["shop","forge","dungeons"].includes(bagDemo)?bagDemo:"inventory");
+   button.dataset.a="go "+(bagDemo==="armor-shop"?"shop":bagDemo==="armor-forge"?"forge":["divine","eternity"].includes(bagDemo)?"divine":["shop","forge","dungeons"].includes(bagDemo)?bagDemo:"inventory");
    document.querySelector("#app").append(button);button.click();button.remove();return;
  }
  if(["inventory","pets","stores","shop","alchemy","dungeons"].includes(polish)){

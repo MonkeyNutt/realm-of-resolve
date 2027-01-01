@@ -578,7 +578,7 @@ function hall() {
   return `<p>Best streak ${g.best} · Deepest floor ${g.depth} · Campaign ${g.won}/6</p>
 ${Legacy.owned(g)?card("<h3>Story achievements</h3><b>A Light in the Darkness</b><p>Awaken to the realm and free Aurel from The Pale Hunger.</p>"):""}
 <h3>Titles earned</h3>${row(
-    [...(g.eternalArsenal?[Gifts.title]:[]),...(Legacy.owned(g)?[Legacy.title]:[]),...R.achievements(g),...(g.divine?.titles||[]),...(g.expeditions?.titles||[]),...(g.guildLife?.titles||[])]
+    [...Armor.titles(g),...(g.eternalArsenal?[Gifts.title]:[]),...(Legacy.owned(g)?[Legacy.title]:[]),...R.achievements(g),...(g.divine?.titles||[]),...(g.expeditions?.titles||[]),...(g.guildLife?.titles||[])]
       .map((t) => btn("title " + t, t, t === g.title ? "primary" : ""))
       .join(""),
   )}
@@ -1077,6 +1077,12 @@ async function handle(action) {
   }
   if(screen==="board"&&activeGoals&&a.startsWith("trial"))return activeGoals.action(g,a,n);
   switch (a) {
+    case "purchase":case "make":{
+      if(a==="purchase"?screen!=="shop":!["forge","studio"].includes(screen))return;
+      const result=Atelier.armorTrade(g,a,b);
+      if(!result)return toast("That piece is unavailable.");
+      save();render(true);toast(result);return;
+    }
     case "armor":
       if(screen!=="inventory")go("inventory");
       return Armor.action(g,b,action.split(" ")[2],{save,render,toast,confirmBox});
@@ -1572,6 +1578,7 @@ app.addEventListener("click", (e) => {
   }
 });
 app.addEventListener("change",e=>{
+  if(e.target.id==="armorCollection")return run("armor family");
   if(e.target.matches("[data-appearance]")){Armor.change(g,e.target);save();render(true);return}
   if(Bag.change(e.target)){render(true);document.getElementById(e.target.id)?.focus({preventScroll:true})}
 });

@@ -259,7 +259,7 @@ export function normalChest(g,random=Math.random){
   const world=Math.floor(random()*Math.min(themes.length,1+(g.won||0)));
   const gear=rewardItem(g,themes[world]+" "+slots[slot],slot,tier,world,()=>ticket-slot);
   g.gear.push(gear);
-  return {name:gear.name,tier,slot};
+  return {name:gear.name,tier,slot:gear.slot,...(gear.armorId?{armorId:gear.armorId}:{})};
 }
 export function claim(g, id, date, random=Math.random, time=Date.now(), activityId=null) {
   let r = reward(g, id);

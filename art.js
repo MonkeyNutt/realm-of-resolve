@@ -258,7 +258,9 @@ function styledHair(id,mane,side,back,band,face){
 import {weapon,equipped} from "./heirlooms.mjs";
 const heirlooms=new Map();
 import {current as armorAt} from "./armor.mjs";
-import {layer as armorLayer} from "./armor-art.mjs";
+import {season as armorSeason} from "./weapon-loot.mjs";
+import {titles as armorTitles} from "./armor.mjs";
+import {accents,layer as armorLayer} from "./armor-art.mjs";
 export function hero(el, g, t = 0, back = false, side = 0, stride = 0, swing = null, unarmed = false, expanded = false) {
   init(el, t);
   const ox=expanded?16:0,oy=expanded?21:0;
@@ -294,7 +296,7 @@ export function hero(el, g, t = 0, back = false, side = 0, stride = 0, swing = n
     c.translate(24,15+(i===2||i===3?0:idle));
     if(!expanded&&i===5)c.scale(.64,.74);
     if(!expanded&&i===0){
-      const height=[15,12,16,24,22,23,22,17,16,20,26,16,18,21,18,18,24,16,24,23][look[i]];
+      const height=[15,12,16,24,22,23,22,17,16,20,26,16,18,21,18,18,24,16,24,23][look[i]]??26;
       if(height>14){c.translate(0,2);c.scale(1,16/height)}
     }
     c.drawImage(tile,-40,-36);c.restore();
@@ -487,6 +489,15 @@ export function hero(el, g, t = 0, back = false, side = 0, stride = 0, swing = n
   const legacy=equipped(g);
   // Public profiles may identify the main hand only by slot key and name.
   const hand=legacy==null&&gear[5]?weaponDesign(gear[5].slot==null?{...gear[5],slot:5}:gear[5]):null;
+  if(armor&&armor.effects!==false){
+    const set=look[0]>=0&&look.every(n=>n===look[0])?armorAt(g,0).set:null;
+    if(set?.group==="seasonal"||armor.cycle){
+      c.save();c.setTransform(1,0,0,1,ox+24,oy+15);
+      if(side>0||!side&&back)c.scale(-1,1);
+      accents(c,set?.art,t/1000,armorSeason(g),!!hand&&hand.name===set?.visual.weapon,armor.cycle&&armorTitles(g).length===5);
+      c.restore();
+    }
+  }
   const sample=sampleIndex(hand?.id);
   if(sample>=0){
     c.save();c.setTransform(1,0,0,1,ox,oy);

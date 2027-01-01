@@ -1,3 +1,4 @@
+import {dress} from "./armor-loot.mjs";
 import {claim} from "./divine-weapons.mjs";
 import {canWear,protectedWeapon} from "./arsenal.mjs";
 import {bond} from "./guild-life.mjs";
@@ -59,7 +60,7 @@ export function bank(g,r,cleared=true){
  if(cleared&&s.accepted&&r.world===0)s.returned=true;
  for(const it of r.items){
    const duplicate=[...g.gear,...Object.values(g.worn)].some(a=>a&&a.tier===it.tier&&a.slot===it.slot&&
-     (it.weaponId?a.weaponId===it.weaponId:a.name===it.name));
+     (it.weaponId?a.weaponId===it.weaponId:it.armorId?a.armorId===it.armorId:a.name===it.name));
    if(!duplicate||protectedItem(g,it)||s.rule==="keep")g.gear.push(it);
    else if(s.rule==="sell")g.gold+=value(it);
    else recycle(g,it);
@@ -71,7 +72,7 @@ export function weapon(d,world=d.world??0){
  return {...item(d.name,5,d.tier,world),weaponId:d.id};
 }
 export function rewardItem(g,name,slot,tier,world,random){
- return slot===5?weapon(choose(g,world,tier,random())):item(name,slot,tier,world);
+ return slot===5?weapon(choose(g,world,tier,random())):dress(g,item(name,slot,tier,world),random());
 }
 export function offers(day,g={day}){
  const date=new Date(day+"T00:00:00Z"),index=Math.floor(date.getTime()/86400000);
