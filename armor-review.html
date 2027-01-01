@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Armor atelier · Realm of Resolve</title>
+<style>
+@font-face{font-family:heading;src:url(title.woff2)}
+@font-face{font-family:label;src:url(text.woff2)}
+*{box-sizing:border-box}
+body{margin:auto;max-width:1160px;background:#0b0d1a;color:#fff3d5;font:18px label,monospace;padding:18px}
+header,nav,.bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header{justify-content:space-between;border-bottom:1px solid #4e4353;padding-bottom:12px}
+h1,h2,p{margin:0}h1{font:20px heading;color:#f7d490}h2{font:15px heading;line-height:1.7}
+small,summary{color:#95ded6;letter-spacing:1px}
+button,select,a{font:inherit;color:inherit;border:1px solid #484765;background:#1d2037;padding:8px;cursor:pointer;border-radius:4px}
+button:hover,button[aria-pressed=true],a:hover{background:#3e3450;border-color:#efc780;color:#ffe8ac}
+nav{margin:16px 0}canvas{image-rendering:pixelated;display:block}
+#grid{display:grid;grid-template-columns:repeat(5,1fr);gap:9px}
+.tile{padding:5px 0 9px;background:radial-gradient(ellipse at 50% 46%,#343359,#191b31 73%);display:flex;align-items:center;flex-direction:column;justify-content:space-between}
+.tile canvas{width:100%;max-width:160px}
+.tile span{font-size:17px}.tile small{font-size:14px;text-transform:uppercase}
+#sheet{max-width:100%;margin:auto}
+dialog{background:#121429;color:inherit;border:1px solid #dac082;width:min(94%,780px);max-height:94dvh;padding:16px}
+dialog::backdrop{background:#060514df}
+main{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:center}
+#hero{width:100%;background:radial-gradient(#3a3664,#19182e 68%);margin:8px 0}
+#parts label{display:grid;grid-template-columns:58px 1fr;align-items:center;margin:4px auto;color:#f6d59f}
+select{width:100%;min-width:0;font-size:16px}label{font-size:16px}
+.bar{justify-content:center;margin:8px auto}
+#status{color:#94dfdc;text-align:center}
+@media(max-width:850px){#grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:640px){body{padding:8px}main{display:block}#hero{max-width:260px;margin:auto}#grid{grid-template-columns:repeat(2,1fr)}dialog{padding:9px}h1{font-size:15px}.tile span{font-size:15px}}
+</style>
+<header><h1>Armor atelier</h1><small>REALM OF RESOLVE &nbsp; / &nbsp; PHASE 01</small></header>
+<nav><button>20 sets</button><button>120 pieces</button><button>Four directions</button><button>Game scale</button><button id="pause">Pause</button><label><input type="checkbox" id="safe"> Reduced horror</label><a id="save" download>Save sheet</a></nav>
+<section id="grid"></section><canvas id="sheet" hidden style="display:none"></canvas>
+<dialog><header><button id="prev" aria-label="Previous set">◀</button><h2></h2><button id="next" aria-label="Next set">▶</button><button id="close">Close</button></header>
+<main><section><canvas width="80" height="80" id="hero"></canvas><p id="status"></p>
+<div class="bar" id="dirs"><button>Front</button><button>Right</button><button>Back</button><button>Left</button></div>
+<div class="bar"><button id="spin">Rotate</button><button id="walk">Walk</button><button id="fx">Effects</button><button id="show">Reveal</button></div>
+<div class="bar"><button id="weapon"></button></div></section>
+<section><small>MIX EQUIPMENT</small><div id="parts"></div><div class="bar"><button id="mix">Try a mix</button><button id="reset">Restore set</button></div>
+<div class="bar"><label><input type="checkbox" id="soft"> Reduced horror</label><button id="stop">Pause</button></div></section></main></dialog>
+<script type="module" src="armor-review.mjs"></script></html>
