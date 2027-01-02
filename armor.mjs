@@ -1,3 +1,4 @@
+import {classes,unlocked} from "./rules.js";
 import {catalog} from "./armor-catalog.mjs";
 import {designs} from "./armor-art.mjs";
 import {wear,canWear} from "./arsenal.mjs";
@@ -59,11 +60,50 @@ export function piece(it){
 export const known=(g,p)=>!!p&&p.set.art>=0&&g.armor?.seen?.[p.id]===true;
 export const count=(g,d)=>d.parts.filter(p=>known(g,p)).length;
 export const visible=(g,d)=>d.art>=0&&(d.group==="standard"||d.group==="seasonal"||count(g,d)>0);
+export const divines=[...sets.values()].filter(d=>d.group==="divine");
+export const legacies=[...sets.values()].filter(d=>d.group==="legacy");
+export const starter=sets.get("gatekeepers-attire");
+export const milestones=[
+ ["quests","Activities",750,2000,5000,10000,20000],
+ ["active","Active days",180,365,730,1095,1825],
+ ["perfect","Perfect Days",200,400,600,850,1250],
+ ["legendary","Legendary activities",200,500,1000,1500,2500]
+].flatMap(([key,label,...values])=>values.map(n=>({key,label,n,id:key+"-"+n})));
+export const eligible=(g,m)=>!!m&&!g.armor?.claims?.[m.id]&&g.sanctuary?.progress?.[m.key]>=m.n;
+function grant(g,d){
+ for(const p of d.parts)g.armor.seen[p.id]=true;
+}
+export function chooseArmor(g,index,id){
+ const m=milestones[index],d=sets.get(id);
+ if(!g.armor||g.run?.fight||!eligible(g,m)||!divines.includes(d)||count(g,d)||Object.values(g.armor.claims||{}).includes(id))return false;
+ (g.armor.claims??={})[m.id]=id;
+ grant(g,d);g.armor.latest=id;return true;
+}
+export function initialize(g){
+ migrateArmor(g);grant(g,starter);applySet(g,starter);g.armor.helmet=true;
+}
+function entitlements(g){
+ if(g.name)grant(g,starter);
+ for(const id of Object.values(g.armor.claims||{})){
+  const d=sets.get(id);if(divines.includes(d))grant(g,d);
+ }
+ if(!hasLegacy(g))return;
+ for(const [i,d] of legacies.entries()){
+  const keys=Object.keys(classes[i][2]);
+  if(i===g.awakening.claim.role||g.stats?.length===7&&unlocked(g,i)&&
+    (keys.length?keys.every(k=>g.stats[k].lv>=15):g.stats.some(s=>s.lv>=15))){
+   (g.armor.paths??={})[i]=true;
+  }
+  if(g.armor.paths?.[i])grant(g,d);
+ }
+}
 export function migrateArmor(g){
  if(!g?.gear||!g.worn||g.armor?.version>1)return;
  const state=g.armor??={version:1,seen:{},look:{},favorites:[],outfits:{},effects:true};
+ state.seen??={};state.look??={};state.favorites??=[];state.outfits??={};state.effects??=true;
+ entitlements(g);
  // Only confirmed inventory is evidence. Never infer from pending dungeon loot.
- for(const it of [...g.gear,...Object.values(g.worn)]){
+ for(const it of [...g.gear,...Object.values(g.worn),...(g.home?.pieces||[]).map(p=>p.gear)]){
   if(!it)continue;
   if(!it.armorId&&it.world===3&&it.tier===2&&positions.includes(it.slot)){
    const i=positions.indexOf(it.slot);
@@ -92,6 +132,11 @@ const honors=["Usurper of the Underground","Heir to the Crypt","The Many-Headed"
 export function titles(g){
  const earned=honors.filter((_,i)=>bossSets[i].every(d=>count(g,d)===6));
  if(earned.length===6)earned.push("The Sovereign of Six");
+ if(legacies.every(d=>count(g,d)===6))earned.push("Keeper of Every Path");
+ if(divines.every(d=>count(g,d)===6)){
+  earned.push("Beyond Mortality");
+  if(g.eternalArsenal)earned.push("The Eternal");
+ }
  return [...seasonalTitles(g),...earned];
 }
 export function current(g,i){
@@ -127,7 +172,7 @@ export function saveOutfit(g,i,name){
  const look={};
  positions.forEach((slot,j)=>{const p=current(g,j);if(known(g,p))look[slot]=p.id});
  a.outfits[i]={name:name.trim().slice(0,24),look,helmet:!!a.helmet,cape:!!a.cape,effects:a.effects!==false,
-  legacy:hasLegacy(g)?!!g.awakening.showLegacy:null};
+  path:a.path??null,legacy:hasLegacy(g)?!!g.awakening.showLegacy:null};
  return true;
 }
 export function useOutfit(g,i){
@@ -136,6 +181,7 @@ export function useOutfit(g,i){
  if(Object.entries(p.look).some(([slot,key])=>pieces.get(key)?.slot!==Number(slot)||!known(g,pieces.get(key))))return false;
  if(p.legacy===true&&!hasLegacy(g))return false;
  a.look={...p.look};a.helmet=p.helmet;a.cape=p.cape;a.effects=p.effects;
+ if(p.path==null||a.paths?.[p.path])a.path=p.path??null;
  if(p.legacy!=null&&hasLegacy(g))g.awakening.showLegacy=p.legacy;
  return true;
 }

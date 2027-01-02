@@ -1,4 +1,5 @@
 import {level as weaponLevel} from "./weapon-effects.mjs";
+import {armorLevel} from "./weapon-effects.mjs";
 import {recognition} from "./armor.mjs";
 import {collection,resonance} from "./relic-ui.mjs";
 import {dpad} from "./dpad.mjs";
@@ -294,7 +295,7 @@ export function paintBattle(el,g,t,step,lesson){
  });
  const target=point(group.findIndex(e=>e.pos===r.fight),group.length);
  const motion=pose(step,null,{x:51,y:112},target);
- if(!lesson&&!weaponLevel())resonance(c,g,t,group);
+ if(!lesson&&!weaponLevel())resonance(c,g,t,group,!armorLevel());
  A.hero(actor,g,t,true,0,0,motion.swing);
  c.save();
  if(motion.flash)c.filter="brightness(6) grayscale(1)";

@@ -16,7 +16,7 @@ await runBrowser(false,async({size,visit,ready,js,shot,click,wait,errors})=>{
  await size(390,844);await visit("?arsenal=armor");await ready("#gearFilter");await wait(350);
  await shot("ar-bag");await fit();await click(".bagRows button");await ready("#inspectGear");await shot("ar-inspect");await tap("close");
  await ui("tab 2");await ready(".arCards");await shot("ar-sets");await fit();
- assert.equal(await js("document.querySelectorAll('.arCards button').length"),158);
+ assert.equal(await js("document.querySelectorAll('.arCards button').length"),169);
  await ui("detail mushroom-sage");assert(await js('document.querySelector("[data-a=\'armor apply\']").disabled'));
  await ui("list");await ui("detail nine-tailed-trickster");await wait(200);await shot("ar-set");
  await ui("fav");await ui("replay");await ui("pair");await ui("right");await ui("walk");
@@ -35,7 +35,7 @@ await runBrowser(false,async({size,visit,ready,js,shot,click,wait,errors})=>{
  await visit("?arsenal=armor-migration");await ready("#gearFilter");
  assert(await js("!!localStorage.getItem(demoSlot+'.pre-armor')"));
  await visit("?arsenal=armor-all");await ready("#gearFilter");await ui("tab 2");
- assert(await js("document.querySelector('.arPanel h3').textContent.includes('20/158')"));
+ assert(await js("document.querySelector('.arPanel h3').textContent.includes('31/169')"));
  for(const key of ["spartan","village-sentinel","the-wendigo","the-singularity"]){
   await ui("detail "+key);await ui("fav");await ui("list");
  }

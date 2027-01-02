@@ -3,7 +3,7 @@ export const title="Keeper of the First Light";
 export const names=["Dawn Shard","Daybreak Greatsword","Sunrise Recurve","Beacon Staff","Dawnspire Lance","Twin Embers","Morningstar","Sunsplitter","Rune of Dawn","Warden’s Crook","Sunwoven Wraps","First Light Lyre"];
 export const claimId="awakening.first-light.v1";
 export const owned=g=>g.awakening?.claim?.id===claimId;
-export const equipped=g=>owned(g)&&g.awakening.showLegacy?g.awakening.claim.role:null;
+export const equipped=g=>owned(g)&&g.awakening.showLegacy?(g.armor?.paths?.[g.armor.path]?g.armor.path:g.awakening.claim.role):null;
 export function restore(g){
   const a=g.awakening;
   if(!a||a.lightStage!=="restored"||a.checkpoint!=="restoration"||a.status!=="active"||owned(g))return false;

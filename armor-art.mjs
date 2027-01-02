@@ -457,7 +457,7 @@ const tileCache=new Map();
 export function layer(id,slot,pose){
  const {t,back,side,walk,safe,icon,burst}=pose;
  const motion=id>=20&&slot<2||slot===5||slot===0&&[12,17,18].includes(id)||slot===1&&id===13;
- const key=[id,slot,back,side,slot>=2&&slot<=4?walk:0,safe,icon,motion?t:0,slot===5?burst:0].join("/");
+ const key=[id,slot,back,side,slot>=2&&slot<=4?walk:0,safe,icon,motion?R(t*10)%126:0,slot===5?R(burst*10):0].join("/");
  if(tileCache.has(key))return tileCache.get(key);
  const e=canvas(80),c=e.getContext("2d",{willReadFrequently:true});c.translate(40,36);
  part(c,id,slot,pose);
@@ -487,7 +487,7 @@ export function icon(id,slot,safe=false){
 // Uses the same coordinates in the wardrobe and the walking hero.
 export function accents(c,id,t,season,paired,cycle){
  const d=designs[id],full=d?.group==="seasonal";
- if(!cycle&&!full&&!(d?.group==="boss"&&paired))return;
+ if(!cycle&&!full&&!paired)return;
  const {box:B,line:L,star:S,oval:O}=brush(c);
  const colors=["#ffadce","#ffe564","#fb7931","#c7faff"];
  const i=["Spring","Summer","Autumn","Winter"].indexOf(d?.family);
@@ -531,6 +531,25 @@ export function accents(c,id,t,season,paired,cycle){
     case "the-astral-parasite":O(g,-20,11,4,3+wave);B(s,-21,9,2,5);break;
     case "orionis-reborn":L(l,-19,13,0,-13);L(l,0,-13,21,11);S(g,x,13-26*u,1);break;
    }
+  }
+ }
+ if(!full&&paired&&d.group!=="boss"){
+  const {ring:H,line:L,gem:G}=brush(c);
+  const [,,m,l,,b,g]=d.p;
+  if(d.group==="tutorial"){S(g,-6,9,1);return}
+  const index=designs.indexOf(d);
+  for(let j=0;j<6;j++){
+   const u=(j/6+t*.65)%1,x=R(-20*(1-u)),y=R(10+5*sin(u*6.28));
+   if(d.group==="legacy"){S(j%2?g:b,x,y,1);continue}
+   switch(d.mark){
+    case "sun":case "cross":H(g,-6,0,17,15,4,5);S(b,x,y,2);break;
+    case "eye":case "soul":O(g,x,y,2);B(m,x,y-1,1,3);break;
+    case "star":case "moon":L(l,x,y,x+3,y-4);S(g,x,y,2);break;
+    case "lotus":case "leaf":O(j%2?b:l,x,y,1,3);break;
+    case "wave":case "fire":L(b,x,y,x+2,y-6,2);B(g,x,y-4);break;
+    default:G(g,x,y,2);
+   }
+   if(j===0)S(g,-18,10+R(6*sin(t+index)),2);
   }
  }
  if(!full)return;

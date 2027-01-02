@@ -1,3 +1,5 @@
+import {legacies,applySet,migrateArmor} from "./armor.mjs";
+import {render as portrait} from "./armor-art.mjs";
 import {score,accent,letter} from "./audio.js";
 import {spirit} from "./elowen.mjs";
 import {drawSpirit,rays} from "./guardian.mjs";
@@ -24,6 +26,11 @@ const lines=[
   "But for now, traveler, I think you've earned a little rest."
 ];
 const farewell=[
+  "The First Light remembers you.",
+  "These were once worn by those who stood against the Hunger, long before our stories were forgotten.",
+  "They have waited for someone worthy to carry them again.",
+  "Wear them proudly, Keeper.",
+  "Your journey has only just begun.",
   "There is no need to change everything today.",
   "Even the smallest step forward is still a step.",
   "And when you're ready for the next one...",
@@ -85,7 +92,16 @@ function animateScene(canvas,g,index,clock,elapsed,still,few,actor,guide){
     }
   }
   c.restore();
-  hero(actor,g,t,false);
+  if(index>=11){
+    const role=g.awakening?.claim?.role??g.role,d=legacies[role];
+    const phase=still||index>11?5:Math.floor(elapsed/350);
+    const armor={...g.armor,helmet:phase===4?false:g.armor?.helmet,look:{...g.armor?.look},seen:{...g.armor?.seen}};
+    for(const p of d.parts)if(phase>=[4,2,1,1,2,3][p.index]){
+      armor.look[p.slot]=p.id;armor.seen[p.id]=true;
+    }
+    hero(actor,{...g,armor,awakening:{...g.awakening,claim:{id:"awakening.first-light.v1",role},showLegacy:phase>=5}},t,false);
+    if(!still&&!few)for(let j=0;j<20;j++)box(j%2?"#ffce5e":"#80ffff",center-48*k+Math.sin(j*12+t/700)*28*k,ground-((t/30+j*9)%70)*k,2,2);
+  }else hero(actor,g,t,false);
   const size=Math.round(60*k);
   c.drawImage(actor,Math.round(center-48*k-size/2),ground-size,size,size);
   if(index>=7&&index<=10){
@@ -150,7 +166,7 @@ export function ending({g,save,hub,mode,still=false,few=false,speed="Normal"}){
   function rewards(){
     if(replay)return close();
     if(!owned(g)){
-      const previous={gold:g.gold,story:g.story,awakening:g.awakening};
+      const previous={gold:g.gold,story:g.story,awakening:g.awakening,armor:structuredClone(g.armor)};
       g.awakening={...g.awakening};
       if(!restore(g)){Object.assign(g,previous);return close()}
       try{save()}catch{
@@ -163,16 +179,19 @@ export function ending({g,save,hub,mode,still=false,few=false,speed="Normal"}){
       }
       hub();
     }
-    role=g.awakening.claim.role;
+    migrateArmor(g);role=g.awakening.claim.role;
     set("prize",`<section class="slab">
       <small>STORY COMPLETED</small><h2>The Awakening</h2>
       <b>A Light in the Darkness</b><p>Awaken to the realm and free Aurel from The Pale Hunger.</p>
       <em>100 gold received</em>
+      <b>Legacy Awakened · ${legacies[role].name}</b>
+      <small>Six armor looks and one weapon look</small>
       <div class="relic"><canvas width="32" height="32"></canvas>
       <div><small>LEGACY · ${classes[role][0]}</small><br><b>${names[role]}</b><p>Heirlooms of the First Light</p></div></div>
       ${btn("weapon",g.awakening.showLegacy?"Weapon equipped":"Equip weapon")}
       <b>${title}</b>${btn("title",g.title===title?"Title equipped":"Equip title")}
-      ${btn("continue","Continue Journey")}</section>`);
+      ${btn("full","Apply Full Appearance")}${btn("inspect","Inspect")}
+      ${btn("continue","Keep Current Look · Continue Journey")}</section>`);
     weapon(q("canvas").getContext("2d"),role);
     q('[data-end="weapon"]').disabled=!!g.awakening.showLegacy;
     q('[data-end="title"]').disabled=g.title===title;
@@ -206,7 +225,15 @@ export function ending({g,save,hub,mode,still=false,few=false,speed="Normal"}){
     if(key==="close")return page==="departing"?objectives():close();
     if(key==="next")return advance();
     if(key==="skip")return page==="farewell"?objectives():rewards();
-    if(key==="weapon"){g.awakening.showLegacy=true;(g.awakening.objectives??={}).weapon=true;save();return rewards()}
+    if(key==="inspect"){
+      set("inspect",'<section class="slab"><h2>'+legacies[role].name+'</h2><canvas width="80" height="80" style="width:200px;image-rendering:pixelated"></canvas>'+btn("receipt","Back")+'</section>');
+      portrait(q("canvas"),Array(6).fill(legacies[role].art),{t:1});return;
+    }
+    if(key==="receipt")return rewards();
+    if(key==="full"){
+      applySet(g,legacies[role]);g.armor.path=role;g.armor.helmet=g.armor.cape=false;g.awakening.showLegacy=true;save();return action("continue");
+    }
+    if(key==="weapon"){g.armor.path=null;g.awakening.showLegacy=true;(g.awakening.objectives??={}).weapon=true;save();return rewards()}
     if(key==="title"){g.title=title;save();return rewards()}
     if(key==="continue"){
       g.awakening.checkpoint="complete";save();hub();i=0;page="farewell";line();return;

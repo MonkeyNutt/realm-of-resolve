@@ -1,5 +1,8 @@
 import {monster} from "./monsters.mjs";
-import {bossSets,defeated,seasonalTitles,positions,progress,seasons,titles,ready,pieces,sets,known,count,visible,current,piece,applySet,assign,equipOwned,favorite,saveOutfit,useOutfit,migrateArmor} from "./armor.mjs";
+import {armorLevel} from "./weapon-effects.mjs";
+import {fx} from "./audio.js";
+import {classes,stats} from "./rules.js";
+import {milestones,legacies,divines,eligible,initialize,chooseArmor,bossSets,defeated,seasonalTitles,positions,progress,seasons,titles,ready,pieces,sets,known,count,visible,current,piece,applySet,assign,equipOwned,favorite,saveOutfit,useOutfit,migrateArmor} from "./armor.mjs";
 import {render as portrait,slots} from "./armor-art.mjs";
 import {armorStamp} from "./items.mjs";
 import {hero} from "./art.js";
@@ -11,7 +14,7 @@ const btn=(cmd,text,on=false,disabled=false)=>'<button data-a="armor '+cmd+'"'+(
 const row=s=>'<div class="arRow">'+s+'</div>';
 const color={Common:"#fff8e0",Uncommon:"#86ee82",Rare:"#71c5ff",Epic:"#dc96ff",Divine:"#ffab52",Legacy:"#59fce1"};
 const tabs=["Bag","Equipped","Sets","Outfits"];
-const filters=["All","Owned","Incomplete","Favorites","Seasonal","Boss"];
+const filters=["All","Owned","Incomplete","Favorites","Seasonal","Boss","Divine","Legacy"];
 let tab=0,detail=null,filter=0,dir=0,walking=false,rotating=false,armed=false,reveal=-9000,last=-200,frame=null,attack=-1000;
 const flavor=[
  "Every hero once wore something ordinary.",
@@ -35,7 +38,25 @@ const flavor=[
  "He remembers the road. He remembers the blade. He cannot remember where he left his head.",
  "When darkness stood before him, he took another step forward."
 ];
-export {titles};
+let offer=-1;
+export {titles,initialize,chooseArmor};
+export function achievements(g){
+ const paths=legacies.filter(d=>count(g,d)===6);
+ const goals=milestones.map((m,i)=>{
+  const id=g.armor?.claims?.[m.id],value=g.sanctuary?.progress?.[m.key]||0;
+  return '<p>'+m.label+' · '+Math.min(value,m.n)+'/'+m.n+' '+(id?esc(sets.get(id)?.name||"Claimed"):eligible(g,m)?btn("offer "+i,"Choose Divine set"):"")+'</p>';
+ });
+ const n=milestones.filter(m=>eligible(g,m)).length;
+ return '<details class="arStock" '+(n?"open":"")+'><summary>Divine armor · '+n+' choices ready</summary><small>One complete cosmetic set per milestone. Choices never expire.</small>'+goals.join("")+'</details>'+
+ (paths.length?'<details class="arStock"><summary>Class Legacy · '+paths.length+'/12</summary><p>Restore the First Light and reach level 15 in each required attribute. Adventurer needs any one at 15.</p>'+legacies.map((d,i)=>paths.includes(d)?btn("detail "+d.id,d.family+" · "+d.name):'<p>'+d.family+' · '+(Object.keys(classes[i][2]).map(k=>stats[k]).join(", ")||"Any attribute")+'</p>').join("")+'</details>':"");
+}
+export function selection(g,i,id){
+ return i===offer&&eligible(g,milestones[i])&&detail?.group==="divine"&&detail.id===id&&!count(g,detail)?detail:null;
+}
+function choices(g){
+ return '<h3>Choose Divine armor</h3><small>Inspect any set before claiming. You can leave and choose later.</small><div class="arCards">'+
+ divines.filter(d=>!count(g,d)).map(d=>btn("preview "+d.id,armorStamp(d.parts[0])+'<span>'+d.name+'</span><small>'+d.family+'</small>')).join("")+'</div>';
+}
 const source=d=>d.group==="seasonal"?d.source:d.family+" · "+d.source;
 const lore=d=>flavor[d.art]||d.visual.lore;
 let family="",region=-1;
@@ -56,19 +77,19 @@ function stage(d){
 }
 function collection(g){
  const latest=sets.get(g.armor.latest);
- const all=ready.filter(d=>visible(g,d));
+ const all=ready.filter(d=>visible(g,d)||filter===6&&d.group==="divine");
  const groups=bossSets.filter((pool,i)=>(region<0||region===i)&&(defeated(g,i)||pool.some(d=>count(g,d))));
  const vault=groups.map(pool=>'<h3>'+pool[0].source+' · '+pool.reduce((n,d)=>n+count(g,d),0)+'/24</h3><div class="arCards">'+pool.map(d=>count(g,d)?
  btn("detail "+d.id,armorStamp(d.parts.find(p=>known(g,p)))+'<span>'+d.name+'</span><small>'+count(g,d)+'/6</small>'):
  '<button disabled><span>?</span>Unknown set<small>0/6</small></button>').join("")+'</div>').join("");
 
- const list=all.filter(d=>(!family||d.family===family)&&[true,count(g,d)>0,count(g,d)<6,g.armor.favorites.includes(d.id),d.group==="seasonal"][filter]);
+ const list=all.filter(d=>(!family||d.family===family)&&[true,count(g,d)>0,count(g,d)<6,g.armor.favorites.includes(d.id),d.group==="seasonal",d.group==="divine",d.group==="legacy"][filter]);
  return '<h3>Armor sets · '+all.filter(d=>count(g,d)===6).length+'/'+all.length+' complete</h3>'+
  row(filters.map((f,i)=>btn("filter "+i,f,i===filter)).join(""))+
  (filter===5?((region>=0?btn("filter 5","All defeated bosses"):"")+(vault||"<p>Defeat a dungeon boss to uncover its armor.</p>")):
  '<select id="armorCollection" aria-label="Filter armor family"><option value="">All families</option>'+
  [...new Set(all.filter(d=>filter!==4||d.group==="seasonal").map(d=>d.family))].map(f=>'<option '+(family===f?"selected":"")+'>'+f+'</option>').join("")+'</select>'+
- (filter===4?seasonDetails(g):"")+
+ (filter===4?seasonDetails(g):filter===6?achievements(g):filter===7?"<small>Restore the First Light to begin earning class appearances.</small>":"")+
  (!filter&&!family&&latest&&count(g,latest)===6?row(btn("detail "+latest.id,"Latest completion · "+latest.name)):"")+
  '<div class="arCards">'+list.map(d=>'<button data-a="armor detail '+d.id+'">'+
  (count(g,d)?armorStamp(d.parts.find(p=>known(g,p))):'<span>?</span>')+'<span style="color:'+color[d.tier]+'">'+(g.armor.favorites.includes(d.id)?"★ ":"")+d.name+'</span><small>'+d.tier+' · '+count(g,d)+'/6</small></button>').join("")+'</div>'+
@@ -76,22 +97,25 @@ function collection(g){
 }
 function showSet(g,d){
  const n=count(g,d),fav=g.armor.favorites.includes(d.id),locked=!!g.run?.fight;
+ const preview=selection(g,offer,d.id),path=legacies.indexOf(d);
  const wearable=g.gear.some(it=>piece(it)?.set===d&&canWear(g,it));
- return row(btn("list","‹ Sets")+btn("fav",fav?"★ Favorite":"☆ Favorite",fav))+
+ return row(btn(preview?"offer "+offer:"list",preview?"‹ Choices":"‹ Sets")+(preview?"":btn("fav",fav?"★ Favorite":"☆ Favorite",fav)))+
  '<h3 style="color:'+color[d.tier]+'">'+d.name+'</h3><small>'+d.tier+' · '+source(d)+' · '+n+'/6</small>'+
- (n?stage(d):"<p>Undiscovered</p>")+
- (n?'<p>'+lore(d)+'</p><small>'+d.visual.effect+' · '+(n===6?"Unlocked":"Complete all six pieces")+'</small>':"")+
+ (n||preview?stage(d):d.group==="divine"?"<p>Earn a Divine armor choice through real-life milestones. Choose any unowned set.</p>":"<p>Undiscovered</p>")+
+ (n||preview?'<p>'+lore(d)+'</p><small>'+d.visual.effect+' · '+(preview?"Claim includes all six pieces":n===6?"Unlocked":"Complete all six pieces")+'</small>':"")+
  '<div class="arPieces">'+d.parts.map(p=>'<button data-a="armor piece '+p.id+'" '+(!known(g,p)||locked?'disabled':'')+'>'+
- (known(g,p)?armorStamp(p):'<span>?</span>')+'<small>'+(known(g,p)&&p.description?p.description:slots[p.index])+'</small></button>').join("")+'</div>'+
- '<small>Tap an owned piece to apply its appearance.</small>'+
- row(btn("apply","Apply Appearance",true,n!==6||locked)+btn("wear","Equip Owned Pieces",false,!wearable||locked))+
- (n===6?row(btn("replay",d.family==="Sovereign"?"Show Transformation":"Replay Reveal")+(d.visual.weapon?btn("pair",armed?"Hide weapon":d.visual.weapon,armed):"")):"")+
+ (known(g,p)||preview?armorStamp(p):'<span>?</span>')+'<small>'+(known(g,p)&&p.description?p.description:slots[p.index])+'</small></button>').join("")+'</div>'+
+ (preview?'<button class="primary" data-a="armorClaim '+offer+' '+d.id+'">Claim all six appearances</button>':'<small>Tap an owned piece to apply its appearance.</small>')+
+ (path>=0&&n===6?btn("path "+path,g.awakening?.showLegacy&&(g.armor.path??g.awakening.claim.role)===path?"Remove weapon look":"Wear "+d.weapon,false,locked):"")+
+ (preview?"":row(btn("apply","Apply Appearance",true,n!==6||locked)+(wearable?btn("wear","Equip Owned Pieces",false,locked):"")))+
+ (n===6?row(btn("replay",d.family==="Sovereign"?"Show Transformation":"Replay Reveal")+btn("skip","Skip")+(d.visual.weapon?btn("pair",armed?"Hide weapon":d.visual.weapon,armed):"")):"")+
  (armed&&d.visual.resonance?'<small>Resonance · '+d.visual.resonance+'</small>':"");
 }
 function fitting(g){
  const a=g.armor;
  return stage()+row(btn("helmet",a.helmet?"Show helmet":"Hide helmet")+btn("cape",a.cape?"Show cape":"Hide cape"))+
  row(btn("effects",a.effects?"Effects on":"Effects off",a.effects)+btn("safe","Reduced horror",a.safe))+
+ (titles(g).includes("Beyond Mortality")?row(btn("aura shades","Spectral silhouettes",a.aura==="shades")+(g.eternalArsenal?btn("aura eternal","Light & Darkness",a.aura==="eternal"):"")):"")+
  positions.map((slot,i)=>{
   const it=g.worn[slot],p=current(g,i);
   return '<section class="arSlot"><small>'+slots[i]+' · '+esc(it?.name||"Empty")+'</small><label>Appearance'+
@@ -108,11 +132,11 @@ function outfits(g){
   row(btn("save "+i,p?"Overwrite":"Save current")+(p?btn("use "+i,"Apply",true)+btn("rename "+i,"Rename")+btn("delete "+i,"Delete"):""))+'</section>';
  }).join("");
 }
-export function reset(){region=-1;family="";tab=filter=dir=0;detail=frame=null;walking=rotating=armed=false}
+export function reset(){offer=-1;region=-1;family="";tab=filter=dir=0;detail=frame=null;walking=rotating=armed=false}
 export function panel(g,bag,worn){
  migrateArmor(g);
- if(detail&&!visible(g,detail))detail=null;
- const body=detail?showSet(g,detail):tab===0?bag():tab===1?fitting(g)+worn():tab===2?collection(g):outfits(g);
+ if(detail&&!visible(g,detail)&&detail.group!=="divine"&&!selection(g,offer,detail.id))detail=null;
+ const body=detail?showSet(g,detail):eligible(g,milestones[offer])?choices(g):tab===0?bag():tab===1?fitting(g)+worn():tab===2?collection(g):outfits(g);
  return '<div class="arTabs">'+tabs.map((s,i)=>btn("tab "+i,s,tab===i&&!detail)).join("")+'</div><div class="arPanel">'+body+'</div>';
 }
 export function change(g,input){
@@ -126,6 +150,17 @@ export function action(g,command,arg,{render,save,toast,confirmBox}){
  const a=g.armor,n=Number(arg);
  const update=()=>{save();render(true)};
  const reset=()=>{dir=0;walking=rotating=armed=false;reveal=-9000;frame=null};
+ if(command==="skip"){reveal=-9000;document.getElementById("arHero")?.scrollIntoView({block:"nearest"});return}
+ if(command==="offer"&&!g.run?.fight&&eligible(g,milestones[n])){offer=n;tab=2;detail=null;reset();render();return}
+ if(command==="aura"&&titles(g).includes(arg==="shades"?"Beyond Mortality":"The Eternal")){a.aura=a.aura===arg?null:arg;update();return}
+ if(command==="preview"&&!g.run?.fight&&eligible(g,milestones[offer])){
+  detail=divines.find(d=>d.id===arg&&!count(g,d));reset();render();return;
+ }
+ if(command==="path"&&g.armor.paths?.[n]&&!g.run?.fight){
+  const off=g.awakening.showLegacy&&(a.path??g.awakening.claim.role)===n;
+  a.path=off?null:n;g.awakening.showLegacy=!off;update();return;
+ }
+ if(["tab","list","detail","vault"].includes(command))offer=-1;
  if(command==="tab"||command==="list"||command==="detail"){
   detail=command==="detail"?sets.get(arg):null;tab=command==="tab"?n:2;reset();
   if(detail&&detail.id===a.latest&&count(g,detail)===6)reveal=performance.now();
@@ -138,7 +173,7 @@ export function action(g,command,arg,{render,save,toast,confirmBox}){
  if(command==="fav"&&detail){
   if(!favorite(g,detail))return toast("Choose up to three favorite sets.");
  }else if(command==="replay"||command==="attack"){
-  if(command==="replay")reveal=performance.now();else attack=performance.now();
+  if(command==="replay"){reveal=performance.now();if(a.effects&&!armorLevel())fx(detail?.group==="divine"?"divine":detail?.group==="boss"?"portal":"equip")}else attack=performance.now();
   document.getElementById("arHero")?.scrollIntoView({block:"nearest"});return;
  }
  else if(["left","right","spin","walk","pair"].includes(command)){
@@ -174,6 +209,7 @@ export function action(g,command,arg,{render,save,toast,confirmBox}){
  update();
 }
 export function paint(g,t,still){
+ const mode=armorLevel();still=still||mode>0||!g.armor.effects;
  const el=document.getElementById("arHero");
  if(!el||el.drawn&&t-last>=0&&t-last<95)return;
  el.drawn=true;last=t;
@@ -186,7 +222,7 @@ export function paint(g,t,still){
   sprite(frame,samples.findIndex(s=>s[0]===detail.visual.weapon),1000);
  }
  const dt=performance.now()-reveal;
- if(detail.family==="Sovereign"&&count(g,detail)===6&&dt<2400&&(!still||dt<1400)){
+ if(mode!==2&&g.armor.effects&&detail.family==="Sovereign"&&count(g,detail)===6&&dt<2400&&(!still||dt<1400)){
   const c=el.getContext("2d"),v=still?1:Math.sin(Math.PI*dt/2400);
   const w=bossSets.findIndex(pool=>pool.includes(detail));
   c.clearRect(0,0,80,80);c.save();c.translate(40,40);c.scale(.72+.2*v,.72+.2*v);
@@ -204,6 +240,13 @@ export function paint(g,t,still){
   }
   monster(c,w*12+11,0,36,still?0:dt,true,2,false);c.restore();return;
  }
- portrait(el,detail.parts.map(p=>known(g,p)?detail.art:-1),{t:t/1000,dir:facing,safe:g.armor.safe,walking:walking&&!still,
-  burst:!still&&dt<2400?Math.sin(dt*Math.PI/2400):0,fx:g.armor.effects,weapon:armed?frame:null,season:season(g)});
+ portrait(el,detail.parts.map(p=>known(g,p)||selection(g,offer,detail.id)?detail.art:-1),{t:still?1:t/1000,dir:facing,safe:g.armor.safe,walking:walking&&!still,
+  burst:!still&&dt<2400?Math.sin(dt*Math.PI/2400):0,fx:!still&&g.armor.effects&&!selection(g,offer,detail.id),weapon:armed?frame:null,season:season(g)});
+ if(detail.group==="legacy"&&titles(g).includes("Keeper of Every Path")&&!still){
+  const c=el.getContext("2d");
+  for(let i=0;i<12;i++){
+   const a=i*Math.PI/6+t/3200;
+   c.fillStyle=legacies[i].visual.p[6];c.fillRect(Math.round(39+36*Math.cos(a)),Math.round(39+36*Math.sin(a)),2,2);
+  }
+ }
 }

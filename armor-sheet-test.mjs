@@ -5,10 +5,10 @@ await runBrowser(false,async({visit,js,assert,ready,errors})=>{
  const output=await js(`(async()=>{
   const {sets}=await import("./armor.mjs"),{icon,render}=await import("./armor-art.mjs");
   const page=document.createElement("canvas"),e=document.createElement("canvas");e.width=e.height=80;
-  const all=[...sets.values()].filter(d=>["standard","seasonal","boss"].includes(d.group));
-  all.sort((a,b)=>["standard","seasonal","boss"].indexOf(a.group)-["standard","seasonal","boss"].indexOf(b.group));
+  const all=[...sets.values()].filter(d=>["standard","seasonal","boss","divine","legacy","tutorial"].includes(d.group));
+  all.sort((a,b)=>["standard","seasonal","boss","divine","legacy","tutorial"].indexOf(a.group)-["standard","seasonal","boss","divine","legacy","tutorial"].indexOf(b.group));
   const pairs=new Set();
-  for(const d of all.filter(d=>d.group==="boss")){
+  for(const d of all.filter(d=>d.group!=="standard")){
    const look=Array(6).fill(d.art),weapon=document.createElement("canvas");
    render(e,look,{t:1});const plain=e.toDataURL();
    render(e,look,{t:1,weapon});
@@ -36,9 +36,9 @@ await runBrowser(false,async({visit,js,assert,ready,errors})=>{
   return {n:all.length,pairs:pairs.size,icons:images.size,dups,blanks};
  })()`);
  console.log(output);
- for(const [name,a,b,n,z] of [["standard",0,140,7,2],["seasons",140,152,3,3],["boss",152,176,4,2]]){
+ for(const [name,a,b,n,z] of [["standard",0,140,7,2],["seasons",140,152,3,3],["boss",152,176,4,2],["divine",176,196,5,2],["legacy",196,209,4,2]]){
   const data=await js("sheet("+[a,b,n,z]+")");
   if(process.argv.includes("--shots"))writeFileSync("../armor-"+name+".png",Buffer.from(data,"base64"));
  }
- assert.equal(output.pairs,24);assert.equal(output.icons,1056);assert.deepEqual(output.blanks,[]);assert.deepEqual(errors,[]);
+ assert.equal(output.pairs,69);assert.equal(output.icons,1254);assert.deepEqual(output.blanks,[]);assert.deepEqual(errors,[]);
 });

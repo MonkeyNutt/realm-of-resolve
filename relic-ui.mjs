@@ -4,6 +4,7 @@ import {sampleIndex,sprite} from "./weapon-samples.mjs";
 import {monster} from "./monsters.mjs";
 import {relicColors} from "./relic-art.mjs";
 import {bossSets,count,piece,known as owned,matching} from "./armor.mjs";
+import {armorLevel} from "./weapon-effects.mjs";
 import {icon} from "./armor-art.mjs";
 import {equipment} from "./items.mjs";
 
@@ -17,7 +18,7 @@ export async function finds(g,start,still){
  const weapon=firstFind(g,start);
  const p=g.run?.items.slice(start).map(piece).find(p=>p?.set.group==="boss"&&!owned(g,p));
  if(weapon)await reveal(weapon,still);
- if(p)await reveal({p,world:bossSets.findIndex(pool=>pool.includes(p.set)),name:p.name,family:p.set.name,source:p.description,lore:p.set.visual.lore},still);
+ if(p)await reveal({p,safe:g.armor?.safe,world:bossSets.findIndex(pool=>pool.includes(p.set)),name:p.name,family:p.set.name,source:p.description,lore:p.set.visual.lore},still||!!armorLevel()||g.armor?.effects===false);
 }
 export function collection(g,world){
  const pool=relicPools[world],known=pool.filter(d=>discovered(g,d));
@@ -31,9 +32,9 @@ export function collection(g,world){
  return '<section class="benchCard relicRecord"><b>Boss relics · '+known.length+'/4</b>'+
    pool.map(d=>'<div class="line">'+(known.includes(d)?equipment({weaponId:d.id,tier:3,slot:5})+'<small style="color:#debaff">'+d.name+'</small>':shadow+'<small>Unknown relic</small>')+'</div>').join("")+'</section>'+armor;
 }
-export function resonance(c,g,t,group){
+export function resonance(c,g,t,group,showArmor=true){
  const d=design(g.worn?.[5]);
- if(group.some(e=>e.kind===2)&&g.armor?.effects!==false){
+ if(showArmor&&group.some(e=>e.kind===2)&&g.armor?.effects!==false){
   const w=g.run.world,parts=matching(g,w);
   const full=parts.length===6&&parts.every(p=>p===parts[0]);
   c.save();c.fillStyle="#"+relicColors[w];
@@ -84,7 +85,7 @@ export function reveal(d,still){
      c.clearRect(0,0,112,Math.max(0,p-.15)*192);
    }
    if(p>.48){
-     if(d.p){tile.width=64;tile.getContext("2d").imageSmoothingEnabled=false;tile.getContext("2d").drawImage(icon(d.p.set.art,d.p.index),0,0,64,64)}
+     if(d.p){tile.width=64;tile.getContext("2d").imageSmoothingEnabled=false;tile.getContext("2d").drawImage(icon(d.p.set.art,d.p.index,d.safe),0,0,64,64)}
      else sprite(tile,sampleIndex(d.id),still?0:t);
      c.save();c.beginPath();c.rect(0,0,112,(p-.48)*190);c.clip();c.drawImage(tile,16,8,80,80);c.restore();
    }

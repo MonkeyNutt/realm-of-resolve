@@ -50,7 +50,7 @@ const server=http.createServer((req,res)=>{
      const tile=document.createElement("canvas");tile.width=tile.height=32;
      if(samples.length!==209)throw Error("Incomplete offline armory");
      for(const i of samples.keys())sprite(tile,i,810);
-     const keys=await caches.keys(),active=keys.find(key=>key.endsWith("armor-boss-4"));
+     const keys=await caches.keys(),active=keys.find(key=>key.endsWith("armor-overhaul-7"));
      if(!active||keys.includes(old))throw Error("Cache upgrade failed");
      const cache=await caches.open(active);
      for(const path of ["weapon-effects.mjs","weapon-stage.mjs","weapon-catalog.mjs","relic-ui.mjs","divine-weapons.mjs"]){

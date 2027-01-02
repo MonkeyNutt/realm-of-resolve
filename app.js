@@ -1,4 +1,5 @@
 import * as Arsenal from "./arsenal.mjs";
+import {armorSafety} from "./items.mjs";
 import * as Armor from "./armor-ui.mjs";
 import * as Bag from "./weapon-bag.mjs";
 import {item,equipment} from "./items.mjs";
@@ -526,7 +527,7 @@ function battle() {
 }
 function statCard() {
   let p = R.derived(g);
-  return `<div class="line">${sprite("hero", 0, "big")}<div class="grow"><b>${esc(g.name)}</b><br>${R.classes[g.role][0]} Lv.${g.lv}<br><em>${g.title}</em>${bar(g.x, g.lv * 50)}<small>${g.x}/${g.lv * 50} Adventurer XP</small></div></div>
+  return `<div class="line ${Armor.titles(g).includes("The Eternal")?"eternalFrame":""}">${sprite("hero", 0, "big")}<div class="grow"><b>${esc(g.name)}</b><br>${R.classes[g.role][0]} Lv.${g.lv}<br><em>${g.title}</em>${bar(g.x, g.lv * 50)}<small>${g.x}/${g.lv * 50} Adventurer XP</small></div></div>
 ${divineProfile(publicHonors(g.divine,true))}
 <div>HP ${p.hp} · MP ${p.mp} · Attack ${p.atk} · Magic ${p.magic} · Armor ${p.armor} · Speed ${p.speed.toFixed(1)}<br>Crit ${Math.round(100 * p.crit)}% · Dodge ${Math.round(100 * p.dodge)}%</div>
 ${g.curse ? '<span class="warn">Curse of Neglect · Complete three quests today</span>' : ""}
@@ -577,6 +578,7 @@ ${Bag.bag(g)}`;
 function hall() {
   return `<p>Best streak ${g.best} · Deepest floor ${g.depth} · Campaign ${g.won}/6</p>
 ${Legacy.owned(g)?card("<h3>Story achievements</h3><b>A Light in the Darkness</b><p>Awaken to the realm and free Aurel from The Pale Hunger.</p>"):""}
+${Armor.achievements(g)}
 <h3>Titles earned</h3>${row(
     [...Armor.titles(g),...(g.eternalArsenal?[Gifts.title]:[]),...(Legacy.owned(g)?[Legacy.title]:[]),...R.achievements(g),...(g.divine?.titles||[]),...(g.expeditions?.titles||[]),...(g.guildLife?.titles||[])]
       .map((t) => btn("title " + t, t, t === g.title ? "primary" : ""))
@@ -605,6 +607,7 @@ ${btn("shrine",g.awakening?.checkpoint==="firstLight"?"The First Light · Contin
 ${Legacy.owned(g)?btn("ending","Replay the ending")+btn("objectives","First-day objectives"):g.awakening?.checkpoint==="restoration"?btn("ending","Continue Restoration"):""}
 ${btn("goals","Personal goals")}
 ${["music", "fx"].map((k, i) => `<label>${i ? "Effects" : "Music"}<input type="range" min="0" max="100" id="${k}" value="${prefs[k]}"></label>`).join("")}
+${btn("armorEffects","Armor Effects · "+weaponModes[prefs.armorEffects||0])}
 ${btn("weaponEffects","Weapon Effects · "+weaponModes[prefs.weaponEffects||0])}
 ${btn("low","Low effects · "+(prefs.low?"On":"Off"))}
 ${btn("textSound","Dialogue sounds · "+(prefs.muteText?"Off":"On"))}
@@ -657,13 +660,13 @@ function divineProfile(p){
 }
 function profile(v) {
   if (!v) return "Sync your hero first.";
-  return `<div class="line">${sprite("friend", 0, "big")}<div class="grow"><b>${esc(v.name)}</b><br>${R.classes[v.role][0]} ${v.lv ? "Lv." + v.lv : ""}<br>${esc(v.title)}${valid(v.companion?.variant) ? sprite("friendPet",0,"tiny")+Sanctuary.species[parseInt(v.companion.variant)]+" · "+rarity(Number(v.companion.variant.split("/")[1])) : ""}</div></div>
+  return `<div class="line ${v.armor?.eternal?"eternalFrame":""}">${sprite("friend", 0, "big")}<div class="grow"><b>${esc(v.name)}</b><br>${R.classes[v.role][0]} ${v.lv ? "Lv." + v.lv : ""}<br>${esc(v.title)}${valid(v.companion?.variant) ? sprite("friendPet",0,"tiny")+Sanctuary.species[parseInt(v.companion.variant)]+" · "+rarity(Number(v.companion.variant.split("/")[1])) : ""}</div></div>
 ${divineProfile(v.divine)}
 ${v.streak != null ? card("Streak · " + v.streak + " days") : ""}
 ${v.lv ? card("Deepest floor " + v.depth + " · " + v.won + "/6 regions · " + v.bosses + " bosses<br>" + v.achievements.join(" · ")) : ""}
 ${v.stats ? card(v.stats.map((s, i) => R.stats[i] + " " + s.lv).join(" · ")) : ""}
 <h3>Equipment</h3>${
-    Object.values(v.worn)
+    Object.values(v.worn||{})
       .map((it) => card(itemInfo(it)))
       .join("") || "Starter outfit"
   }`;
@@ -808,6 +811,7 @@ function view() {
   }
 }
 function render(keep = false) {
+  armorSafety(g.armor?.safe);
   stopTown?.();
   stopTown = null;
   if (screen === "hub") visit = {};
@@ -861,6 +865,7 @@ function render(keep = false) {
   document
     .querySelectorAll("[data-icon]")
     .forEach((el) => A.icon(el, Number(el.getAttribute("data-icon"))));
+  document.body.classList.toggle("calmArmor",!!(prefs.armorEffects||prefs.still||prefs.low||g.armor?.effects===false));
   Bag.bind();
   music(screen, g);
   paint(performance.now());
@@ -896,7 +901,7 @@ function paint(time) {
       other = selected || social?.self;
     if(type==="look"||type==="hairOption"||type==="expressionOption"){
       if(type!=="look"&&el.dataset.drawn)return;
-      const model={...g,...look,role:0,worn:{},aura:false};
+      const model={...g,...look,role:0,worn:{},armor:undefined,aura:false};
       if(type==="look")A.hero(el,model,t);
       else{
         model[type==="hairOption"?"hair":"expression"]=i;
@@ -926,8 +931,8 @@ function paint(time) {
     else if(type==="fitting") A.hero(el,Atelier.preview(g,i),t);
     else if (type === "class") A.hero(el, { ...g, role: i, worn: {} }, t);
     else if (type === "building") A.building(el, i);
-    else if (type === "avatar") A.hero(el, social.list[i].profile, t);
-    else if (type === "friend") A.hero(el, other, t);
+    else if (type === "avatar") A.hero(el, {...social.list[i].profile,armor:{...social.list[i].profile?.armor,safe:g.armor?.safe}}, t);
+    else if (type === "friend") A.hero(el, {...other,armor:{...other.armor,safe:g.armor?.safe}}, t);
     else if (["hero", "back"].includes(type)) A.hero(el, g, t, type === "back");
     else
       A.creature(
@@ -1081,6 +1086,18 @@ async function handle(action) {
       if(!result)return toast("That piece is unavailable.");
       save();render(true);toast(result);return;
     }
+    case "armorClaim":{
+      const d=Armor.selection(g,n,action.split(" ")[2]);
+      if(!d||screen!=="inventory")return;
+      return confirmBox(d.name,"Claim all six appearances? This choice is permanent.",async()=>{
+        const ok=await S.claimSupply(g,()=>{
+          const next=structuredClone(g);
+          return Armor.chooseArmor(next,n,d.id)?next:false;
+        },"claim Divine armor");
+        if(ok)return Armor.action(g,"detail",d.id,{save,render,toast,confirmBox});
+        render();toast("Choice unavailable");
+      },"Claim set");
+    }
     case "armor":
       if(screen!=="inventory")go("inventory");
       return Armor.action(g,b,action.split(" ")[2],{save,render,toast,confirmBox});
@@ -1155,7 +1172,7 @@ async function handle(action) {
     }
     case "legacy":
       if(!Legacy.owned(g))return;
-      g.awakening.showLegacy=!g.awakening.showLegacy;
+      g.awakening.showLegacy=g.armor.path!=null||!g.awakening.showLegacy;g.armor.path=null;
       if(g.awakening.showLegacy)(g.awakening.objectives??={}).weapon=true;
       break;
     case "objectives":return startEnding("objectives");
@@ -1191,6 +1208,7 @@ async function handle(action) {
       go("library");
       return;
     case "launch":
+      if(!g.day)Armor.initialize(g);
       if(!g.day&&!g.awakening)g.awakening={
         version:1,status:introResult==="skip"?"skipped":"active",
         checkpoint:"firstSteps",openingSeen:introResult==="watched"
@@ -1469,6 +1487,8 @@ async function handle(action) {
       }finally{if(trigger.isConnected)trigger.disabled=false}
       return;
     }
+    case "armorEffects":
+      prefs.armorEffects=((prefs.armorEffects||0)+1)%3;localStorage.setItem("sound",JSON.stringify(prefs));break;
     case "weaponEffects":
       prefs.weaponEffects=((prefs.weaponEffects||0)+1)%3;localStorage.setItem("sound",JSON.stringify(prefs));break;
     case "low":

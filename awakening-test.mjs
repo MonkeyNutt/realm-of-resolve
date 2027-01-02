@@ -1,4 +1,6 @@
 // Run with Node and Chrome. Only connects to the local fixture server.
+import {migrateArmor} from "./armor.mjs";
+import {migrateWeapons,track} from "./arsenal.mjs";
 import {start} from "./preview.mjs";
 import {spawn} from "node:child_process";
 import {once} from "node:events";
@@ -513,6 +515,7 @@ try{
   await step("board");await step("pick 1");await step("confirmGoals");await step("postpone");
   await step("complete");await step("pause");await step("later");
   const original=JSON.parse(first),after=JSON.parse(await snapshot());
+  migrateArmor(original);migrateWeapons(original);track(original);
   assert.deepEqual(Object.keys({...original,...after}).filter(k=>JSON.stringify(original[k])!==JSON.stringify(after[k])),[]);
   console.log("PASS replay, postponement and fixture");
   await visit("");await ready('[data-a="go settings"]');

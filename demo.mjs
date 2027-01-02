@@ -92,7 +92,7 @@ const polish=new URLSearchParams(location.search).get("polish");
 const rebalance=new URLSearchParams(location.search).get("rebalance");
 const spar=duel&&weapons.get(chestParams.get("spar"));
 const slot=globalThis.demoSlot=spar?"preview.spar."+spar.id+"."+duel:bagDemo?"preview.weapons."+bagDemo+"."+(chestParams.get("season")||"local")+(boss?"."+boss[1]+"."+(chestParams.get("sample")||0):""):followerDemo>=0?'preview.follower.'+followerDemo:dailyTier>=0?'preview.chest.'+dailyTier+'.'+(chestParams.get('sample')||1):duelId!==null?"enemy.preview":polish?"preview.polish":rebalance?"rebalance."+rebalance:archive?"preview.library."+archive:activity?"preview.activity."+activity:monthly?"preview.monthly."+monthly:weekly?"preview.weekly":dailyMode==="draw"?"preview.sample":daily?"preview.daily":guideMode?"awakening.guide."+guideMode:restoration?"awakening.restore."+restoration:light?"awakening.light."+light:steps?"awakening.steps":awakening?"awakening.preview":styling==="new"?"look.new":styling==="edit"?"look.edit":valley?"river.guest":duel?"duel."+duel:demo?"chapter."+story:guild?"guild."+guest:globalThis.localHouse?"house."+localHouse.id:boss?"phase3.boss."+boss[1]:"realm.guest";
-import {bossSets,ready as readyArmor,migrateArmor as seedArmor} from "./armor.mjs";
+import {milestones,divines,chooseArmor,bossSets,ready as readyArmor,migrateArmor as seedArmor} from "./armor.mjs";
 export function seed(game){
  if(awakening||styling==="new")return;
  // Disposable sample of today's pool. Never change the persistent preview hero.
@@ -251,6 +251,17 @@ export function seed(game){
          game.armor.seen[p.id]=true;
          if(d.family==="Sovereign")game.gear.push({...item(p.name,p.slot,3,i),armorId:p.id});
        }
+     }
+   }
+   if(["armor-divine","armor-final"].includes(bagDemo)){
+     game.gear=[];game.worn={};game.stats.forEach(s=>s.lv=15);
+     game.awakening={status:"active",checkpoint:"restoration",lightStage:"restored"};
+     restore(game);game.awakening.checkpoint="complete";craftState(game);seedArmor(game);
+     for(const m of milestones)game.sanctuary.progress[m.key]=m.n;
+     if(bagDemo==="armor-final"){
+       Gifts.designs.forEach((d,i)=>Gifts.claim(game,i,d.id));
+       divines.forEach((d,i)=>chooseArmor(game,i,d.id));
+       for(const d of readyArmor)for(const p of d.parts)game.armor.seen[p.id]=true;
      }
    }
    if(bagDemo==="migration"){
@@ -447,7 +458,7 @@ export async function enter(){
  if(bagDemo&&!boss){
    if(bagDemo==="chest"||bagDemo==="final")return;
    const button=document.createElement("button");
-   button.dataset.a="go "+(bagDemo==="armor-book"?"bestiary":bagDemo==="armor-shop"?"shop":bagDemo==="armor-forge"?"forge":["divine","eternity"].includes(bagDemo)?"divine":["shop","forge","dungeons"].includes(bagDemo)?bagDemo:"inventory");
+   button.dataset.a="go "+(bagDemo==="armor-divine"?"hall":bagDemo==="armor-book"?"bestiary":bagDemo==="armor-shop"?"shop":bagDemo==="armor-forge"?"forge":["divine","eternity"].includes(bagDemo)?"divine":["shop","forge","dungeons"].includes(bagDemo)?bagDemo:"inventory");
    document.querySelector("#app").append(button);button.click();
    if(bagDemo==="armor-vault"){
      await new Promise(resolve=>setTimeout(resolve,250));

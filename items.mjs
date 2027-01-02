@@ -70,9 +70,12 @@ import {sampleIndex,sprite} from "./weapon-samples.mjs";
 import {piece} from "./armor.mjs";
 import {icon as armorIcon} from "./armor-art.mjs";
 const stamps=new Map();
+let soft=false;
+export function armorSafety(value){soft=!!value}
 export function armorStamp(p){
- if(!stamps.has(p.id))stamps.set(p.id,armorIcon(p.set.art,p.index).toDataURL());
- return '<img class="itemStamp" style="image-rendering:pixelated" alt="" src="'+stamps.get(p.id)+'">';
+ const key=(soft?"soft/":"")+p.id;
+ if(!stamps.has(key))stamps.set(key,armorIcon(p.set.art,p.index,soft).toDataURL());
+ return '<img class="itemStamp" style="image-rendering:pixelated" alt="" src="'+stamps.get(key)+'">';
 }
 export function equipment(it){
  const p=piece(it);

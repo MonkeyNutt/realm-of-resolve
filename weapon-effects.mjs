@@ -6,6 +6,9 @@ const quiet=globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");
 let prefs={};
 export let sound=()=>{};
 export function configure(settings,play){prefs=settings;sound=play}
+export function armorLevel(){
+ return prefs.armorEffects===2?2:quiet?.matches||prefs.low||prefs.still||prefs.armorEffects===1?1:0;
+}
 export function level(){
  if(prefs.weaponEffects===2)return 2;
  return quiet?.matches||prefs.low||prefs.still||prefs.weaponEffects===1?1:0;

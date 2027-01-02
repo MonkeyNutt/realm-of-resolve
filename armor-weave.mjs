@@ -30,9 +30,9 @@ export function weave(c,D,slot,{back,side,t,safe,walk,burst,icon},brush){
  const robe=has(family,"Mage Cleric Archmage Monk Necromancer Occultist Royal")||has(k,"ribbons petals stars");
  const wild=has(family,"Berserker Druid")||has(h,"bull tree stag");
  const cursed=has(h,"skull jaw death flesh oni sack eye")||has(k,"tendrils cross");
- const rich=tier==="Epic"||tier==="Rare";
+ const rich=tier!=="Common"&&tier!=="Uncommon";
  function eye(x,y,r=3){
-  if(safe&&cursed){G(g,x,y,r);return}
+  if(safe){G(g,x,y,r);return}
   O(ink,x,y,r+1,r);O(snow,x,y,r,Math.max(1,r-1));O(g,x+wave,y,r-1);B(ink,x+wave,y-r+1,1,2*r-1);B(snow,x-1,y-1);
  }
  function bloom(x,y,r=2){
@@ -219,7 +219,7 @@ export function weave(c,D,slot,{back,side,t,safe,walk,burst,icon},brush){
    if(has(h,"blank porcelain flesh sack mask shadow")){
     P(h==="blank"||h==="porcelain"?snow:m,f-10,-5,f+10,-5,f+7,6,f,11,f-7,6);
     if(h!=="blank")for(let q of [-1,1])L(h==="shadow"?g:d,f+q*3,1,f+q*7,-1,2);
-    if(h==="sack"||h==="flesh"||h==="blank"&&!safe&&wave===1){
+    if(!safe&&(h==="sack"||h==="flesh"||h==="blank"&&wave===1)){
      L(d,f-6,4,f,7);L(d,f,7,f+6,4);for(let i=-2;i<=2;i++)B(d,f+i*2,6-Math.abs(i),1,3)
     }
     if(h==="sack"){P(d,-15,-5,-4,-19,10,-23,4,-17,13,-5);B(b,-15,-7,31,2)}
@@ -239,6 +239,7 @@ export function weave(c,D,slot,{back,side,t,safe,walk,burst,icon},brush){
   return;
  }
  if(slot===5){
+  if(k==="seraph")c.scale(1,.78);
   c.translate(side?10:0,10);if(side)c.scale(.62,1);
   if(k==="portal"||k==="rings"){O(d,0,-3,24,23);H(b,0,-3,24,23);H(g,0,-3,20,20,0,4);for(let i=0;i<9;i++)eye(22*cos(i*.698),-3+22*sin(i*.698),3)}
   if(k==="book"){M(()=>{P(a,0,1,22,-14,22,17,0,20);P(snow,1,1,20,-11,20,15,1,18);for(let j=0;j<6;j++)L(s,4,2+j*2,17,-5+3*j)});G(g,0,9)}
@@ -385,6 +386,29 @@ export function signature(D,t,burst,safe,brush){
   if(k==="beads"||k==="chest"||mark==="coin")for(let j=0;j<6;j++)O(g,r*cos(t+j),9+13*sin(t+j),1);
   if(k==="shade"||k==="mist"||k==="portal"||k==="cross"){B(g,r,3+rise,2);B(g,r+4,3+rise,2)}
   if(h==="stag"&&mark==="lantern"){L(gold,r,-10,r,3);O(g,r,4+rise,2,3)}
+  if(group==="divine"){
+   const z=R(20+10*burst),y=R(26-53*((t*.55)%1));
+   switch(D.family){
+    case "Paladin":for(let i=0;i<4;i++){B(l,z-i*4,-18+i*4,3,36);G(g,z-i*4,-19+i*4,2)}break;
+    case "Berserker":for(let i=0;i<4;i++){O(b,z-i*3,4*i-16,4,3);O(safe?l:g,z-i*3,4*i-16,2)}break;
+    case "Juggernaut":O(s,0,-11,z);H(g,0,-11,z,z);H(l,0,-11,z+6,4,-8);break;
+    case "Dragonplate":for(let i=0;i<6;i++)L(i%2?g:b,2,10,z,-22+i*6,3);break;
+    case "Ranger":O(g,0,y,12);for(let i=0;i<10;i++)B(m,i*3,16-i%4,3,18);break;
+    case "Assassin":O(q>0?d:l,z,-6,6,9);B(q>0?g:b,z-3,-7,6);break;
+    case "Rogue":for(let i=0;i<3;i++){B(l,z-3,y+12*i-12,7,10);G(b,z,y+12*i-7,2)}break;
+    case "Samurai":H(l,0,0,z,z);for(let i=0;i<12;i++)B(g,z*cos(i*.524),z*sin(i*.524),2,2);L(g,0,0,z*cos(t),z*sin(t));break;
+    case "Monk":case "Cleric":for(let j=0;j<6;j++)H(g,0,0,z,10,5*j-12,3);break;
+    case "Mage":for(let i=0;i<4;i++)G(["#fc754c","#8ced87","#fff6b3","#5ddaff"][i],z+4*sin(i+t),-18+i*13+rise,3);break;
+    case "Archmage":H(g,0,0,z,z);H(b,0,0,z-4,z-4);O(l,z*cos(t),z*sin(t),3);break;
+    case "Necromancer":O(g,z,y,3,5);B(d,z-1,y,1,2);B(d,z+1,y,1,2);L(g,z,y,z+rise,y+13);break;
+    case "Druid":B(a,z-2,-12,4,36);O(b,z,-12,9);O(m,z,-16,8);B(g,z+4,y,2,10);break;
+    case "Pirate":for(let i=0;i<7;i++)H(i%2?l:b,0,26-i,z+i,4,rise,4);O(g,z,y,2);break;
+    case "Shinobi":O(l,0,-8,z);O(d,3,-8,z-1);L(g,z,19,z-3,y);break;
+    case "Royal":L(g,0,-18,z,-18+rise);L(g,z,-18+rise,z,1);O(b,z,2,7,2);break;
+    case "Gladiator":for(let i=0;i<10;i++)O(i%2?g:b,z*cos(i*.16),-z*sin(i*.16),2,3);break;
+   }
+   return;
+  }
   if(group==="boss"){
    // Relics inherit a distinct motion from their trophy or mantle.
    const v=(t*1.3)%1,x=R(20+9*burst),y=R(22-39*v);

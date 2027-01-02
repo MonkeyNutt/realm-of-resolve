@@ -1,4 +1,5 @@
-import {level as weaponLevel} from "./weapon-effects.mjs";
+import {names as pathWeapons} from "./heirlooms.mjs";
+import {armorLevel,level as weaponLevel} from "./weapon-effects.mjs";
 import {design as weaponDesign} from "./arsenal.mjs";
 import {sampleIndex,equippedSample} from "./weapon-samples.mjs";
 import {hues,patterns} from "./workshop.mjs";
@@ -257,7 +258,7 @@ function styledHair(id,mane,side,back,band,face){
 
 import {weapon,equipped} from "./heirlooms.mjs";
 const heirlooms=new Map();
-import {current as armorAt} from "./armor.mjs";
+import {divines as divineSets,current as armorAt} from "./armor.mjs";
 import {season as armorSeason} from "./weapon-loot.mjs";
 import {seasonalTitles as armorTitles} from "./armor.mjs";
 import {accents,layer as armorLayer} from "./armor-art.mjs";
@@ -286,11 +287,11 @@ export function hero(el, g, t = 0, back = false, side = 0, stride = 0, swing = n
     face = skin[g.skin],
     mane = hair[g.dye],
     metal = "#b6ccea";
-  const armor=g.armor, look=armor?[0,1,2,3,4,5].map(i=>armorAt(g,i)?.set.art??-1):[];
+  const mode=armorLevel(),armor=g.armor, look=armor?[0,1,2,3,4,5].map(i=>armorAt(g,i)?.set.art??-1):[];
   const customHead=look[0]>=0&&!armor?.helmet,omitCape=armor?.cape||look[5]>=0;
   function layer(i){
     if(!(look[i]>=0)||i===0&&armor.helmet||i===5&&armor.cape)return;
-    const tile=armorLayer(look[i],i,{side:Math.sign(side),back:!!back,t:armor.effects===false?1:Math.floor(t/100)/10,walk:Math.round(stride),safe:!!armor.safe,burst:0});
+    const tile=armorLayer(look[i],i,{side:Math.sign(side),back:!!back,t:mode||armor.effects===false?1:Math.floor(t/100)/10,walk:Math.round(stride),safe:!!armor.safe,burst:0});
     c.save();c.setTransform(1,0,0,1,ox,oy);c.imageSmoothingEnabled=false;
     if(side>0){c.translate(48,0);c.scale(-1,1)}
     c.translate(24,15+(i===2||i===3?0:idle));
@@ -299,6 +300,10 @@ export function hero(el, g, t = 0, back = false, side = 0, stride = 0, swing = n
       const height=[15,12,16,24,22,23,22,17,16,20,26,16,18,21,18,18,24,16,24,23][look[i]]??26;
       if(height>14){c.translate(0,2);c.scale(1,16/height)}
     }
+    if(i===4&&swing!=null){
+      c.translate(-Math.round(3*Math.sin(swing)),-Math.round(3*Math.abs(swing)));
+    }
+    if(i===5&&stride&&!mode&&armor.effects!==false)c.translate(Math.sign(stride),-1);
     c.drawImage(tile,-40,-36);c.restore();
   }
   const helmet=!customHead&&!armor?.helmet&&(gear[0]||[4,6,8].includes(role));
@@ -311,6 +316,22 @@ export function hero(el, g, t = 0, back = false, side = 0, stride = 0, swing = n
   }
   let idle = Math.round(Math.sin(t / 370) * 0.65);
   oval(24, 45, 15, 2, "#10102580");
+  if(!mode&&armor?.effects!==false&&armor?.aura){
+    c.save();c.setTransform(1,0,0,1,ox,oy);
+    if(armor.aura==="shades"){
+      c.globalAlpha=.4;
+      for(const side of [-1,1]){
+       const d=divineSets[(Math.floor(t/1200)+(side===1?10:0))%20];
+       c.save();c.translate(24+side*15,17+Math.round(3*Math.sin(t/500)));c.scale(.43,.43);
+       for(const i of [5,2,3,1,4,0])c.drawImage(armorLayer(d.art,i,{t:1,safe:!!armor.safe,walk:0,burst:0}),-40,-36);
+       c.restore();
+      }
+    }else for(let j=0;j<18;j++){
+     const a=t/1500+j*Math.PI/9;
+     c.fillStyle=j<9?"#fff4ac":"#8e6dda";c.fillRect(23+Math.round(20*Math.cos(a)),23+Math.round(20*Math.sin(a)),2,2);
+    }
+    c.restore();
+  }
   const aura=g.divine?.aura;
   if(g.eternalArsenal&&g.eternalAura&&!weaponLevel()){
     c.save();
@@ -489,12 +510,16 @@ export function hero(el, g, t = 0, back = false, side = 0, stride = 0, swing = n
   const legacy=equipped(g);
   // Public profiles may identify the main hand only by slot key and name.
   const hand=legacy==null&&gear[5]?weaponDesign(gear[5].slot==null?{...gear[5],slot:5}:gear[5]):null;
-  if(armor&&armor.effects!==false){
+  if(!mode&&armor&&armor.effects!==false){
     const set=look[0]>=0&&look.every(n=>n===look[0])?armorAt(g,0).set:null;
-    if(set?.group==="seasonal"||set?.group==="boss"||armor.cycle){
+    if(set||armor.cycle){
       c.save();c.setTransform(1,0,0,1,ox+24,oy+15);
       if(side>0||!side&&back)c.scale(-1,1);
-      accents(c,set?.art,t/1000,armorSeason(g),!!hand&&hand.name===set?.visual.weapon,armor.cycle&&armorTitles(g).length===5);
+      if(set&&swing!=null&&["Rare","Epic","Divine","Legacy"].includes(set.tier)){
+        c.fillStyle=set.visual.p[6];
+        for(let j=0;j<4;j++)c.fillRect(-14+j*3,10+Math.round(5*Math.cos(swing+j)),1,2);
+      }
+      accents(c,set?.art,t/1000,armorSeason(g),!!set&&(legacy!=null?pathWeapons[legacy]:hand?.name)===set.visual.weapon,armor.cycle&&armorTitles(g).length===5);
       c.restore();
     }
   }

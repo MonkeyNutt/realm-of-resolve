@@ -1,3 +1,8 @@
+.eternalFrame{border:2px solid #ffe09a;padding:6px;background:#100e20;box-shadow:inset 0 0 12px #8461d384}
+.eternalFrame b{color:#ffd272;text-shadow:2px 2px #000}
+@media(prefers-reduced-motion:no-preference){.eternalFrame{animation:astralBorder 5s ease-in-out infinite alternate}}
+.calmArmor .eternalFrame{animation:none}
+@keyframes astralBorder{to{border-color:#9bf4ff;box-shadow:inset 0 0 15px #f8be6459}}
 .arStock>summary{padding:12px 6px;color:#ffcf7c;cursor:pointer;background:#22203a;border:1px solid #67547d}
 .arStock .itemStamp{width:44px;height:44px}
 #armorCollection{width:100%;min-width:0}

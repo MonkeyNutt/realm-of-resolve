@@ -1,6 +1,10 @@
 // Quest progress travels with the hero. Never add the balances of two saves.
 export function missingRecords(current,next){
   if(!current||!next?.name)return false;
+  if(current.armor){
+    if(!(next.armor?.version>=current.armor.version))return true;
+    for(const field of ["claims","seen","paths"])if(Object.entries(current.armor[field]||{}).some(([k,v])=>next.armor[field]?.[k]!==v))return true;
+  }
   if(current.weaponVersion&&!(next.weaponVersion>=current.weaponVersion))return true;
   if(current.eternalArsenal&&!next.eternalArsenal)return true;
   if(current.workshop?.claims?.includes(0)&&!next.workshop?.claims?.includes(0))return true;
