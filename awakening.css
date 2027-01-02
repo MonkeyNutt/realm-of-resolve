@@ -8,7 +8,7 @@
 #awakening button:hover,#awakening button:focus-visible{border-color:#81ffef;color:white}
 #awakening .speak{width:min(680px,97%);display:grid;grid-template-columns:clamp(64px,17vw,112px) 1fr;align-items:center;gap:12px;text-align:left;padding:14px;border-color:#ffda80;box-shadow:0 0 0 3px #100b26,0 0 0 5px #9e6746;background:linear-gradient(120deg,#28204a,#10142f 70%);font-size:clamp(20px,2vw,25px);line-height:1.15;position:relative}
 #awakening .speak canvas{width:100%;background:#151436;border:2px solid #524980}
-#awakening .nameplate{display:block;font:13px pixel;color:#7ff5eb;margin-bottom:8px}
+#awakening .nameplate{display:block;font:700 16px body;color:#7ff5eb;margin-bottom:8px}
 #awakening .words{display:block;min-height:3.6em}
 #awakening .prompt{display:block;text-align:right;color:#ffdb84;font:17px body}
 #awakening .guide{width:clamp(92px,23vh,188px);margin:0 22% 0 0;align-self:center;filter:drop-shadow(0 0 14px #64e9ff60)}

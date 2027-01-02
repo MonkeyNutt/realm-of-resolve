@@ -6,7 +6,7 @@
 #steps .lesson>*{flex-shrink:0}
 #steps header,#steps .intro{display:flex;gap:10px;align-items:center}
 #steps header{justify-content:space-between;border-bottom:1px solid #5d5280;padding-bottom:8px}
-#steps strong{font:12px pixel;color:#ffdb88}
+#steps strong{font:700 16px body;color:#ffdb88}
 #steps .stars{display:flex;align-items:center;gap:5px}
 #steps .stars i{display:block;width:6px;height:6px;background:#655c89;transform:rotate(45deg)}
 #steps .stars .lit{background:#ffe4a0;box-shadow:0 0 6px #ffc245}

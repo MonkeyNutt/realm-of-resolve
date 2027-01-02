@@ -4,7 +4,10 @@
 }
 @font-face {
   font-family: body;
-  src: url(text.woff2);
+  /* Nunito variable, shared by game screens and canvas labels. */
+  src: url(nunito.woff2) format("woff2");
+  font-weight: 400 800;
+  font-display: swap;
 }
 * {
   box-sizing: border-box;
@@ -25,7 +28,7 @@ body {
   color: #fff4d3;
   font:
     19px/1.25 body,
-    monospace;
+    sans-serif;
   overflow: hidden;
 }
 canvas {
@@ -51,12 +54,6 @@ p {
 }
 h1,
 h2,
-h3,
-.label,
-.hud,
-sup,
-.action,
-.tabs,
 .logo {
   font-family: pixel, monospace;
   font-weight: 400;
@@ -67,22 +64,26 @@ h2 {
   line-height: 1.55;
   text-shadow: 2px 3px #451e24;
 }
+h3, .label, .hud, sup, .action, .tabs {
+  font-family: body, sans-serif;
+  font-weight: 700;
+}
 h3,
 .label {
   color: var(--gold);
-  font-size: 11px;
-  line-height: 1.7;
+  font-size: 17px;
+  line-height: 1.35;
 }
 small,
 .sub {
   font:
     16px/1.25 body,
-    monospace;
+    sans-serif;
   color: var(--muted);
 }
 b,
 strong {
-  font-weight: normal;
+  font-weight: 700;
   color: var(--gold);
 }
 em {
@@ -512,7 +513,7 @@ input[type="checkbox"] {
 }
 .sign {
   white-space: nowrap;
-  font: clamp(10px, 1.2vw, 15px) pixel;
+  font: 700 clamp(15px, 1.4vw, 19px) body;
   color: #ffe6ac;
   background: #291c27;
   border: 2px solid #e3a559;
@@ -601,7 +602,7 @@ input[type="checkbox"] {
   left: 50%;
   top: 50%;
   color: #ffdc68;
-  font: 18px pixel;
+  font: 700 18px body;
   animation: fly 1s forwards;
   pointer-events: none;
 }
@@ -668,7 +669,7 @@ input[type="checkbox"] {
   left: 60%;
   color: #fff792;
   text-shadow: 2px 2px #73233d;
-  font: 20px pixel;
+  font: 700 20px body;
   animation: rise 0.65s forwards;
 }
 .float.hurt {
@@ -733,7 +734,7 @@ input[type="checkbox"] {
     justify-content: space-around;
     padding-inline: 3px;
     gap: 2px;
-    font-size: 11px;
+    font-size: 14px;
   }
   .hud span {
     gap: 3px;
@@ -754,7 +755,7 @@ input[type="checkbox"] {
   }
   .sign {
     padding: 8px 6px 10px;
-    font-size: clamp(9px, 2.65vw, 12px);
+    font-size: clamp(13px, 3.5vw, 16px);
   }
   .low {
     top: 86%;
@@ -969,7 +970,7 @@ input[type="checkbox"] {
 .folio .leaf>:last-child{margin-bottom:auto}
 .folio .leaf h2,.folio .leaf h3 {font:clamp(12px,2vw,18px)/1.6 pixel;color:#702335;text-shadow:none;margin:0}
 .folio .leaf p,.folio .leaf div,.folio .leaf small{color:#4f2930;margin:0}
-.folio .leaf strong {color:#254757;font:24px pixel;margin-top:10px}
+.folio .leaf strong {color:#254757;font: 700 24px body;margin-top:10px}
 .folio .leaf small {font-size:.9em}
 .folio .leaf h3 {border-bottom:2px solid #bf8547;padding-bottom:12px}
 .folio .cover {background:linear-gradient(90deg,#e9b973,#fff0c3 22%,#f5daa0 88%,#a56247)}
@@ -994,7 +995,7 @@ input[type="checkbox"] {
 .sageText {background:linear-gradient(120deg,#20294a,#12162e);box-shadow:inset 0 0 0 3px #101025,inset 0 0 0 5px #635077;border:3px solid #f2c279;padding:20px;text-align:center}
 #archivist h2 {margin:0;color:#ffdc8d;font:clamp(13px,3.7vw,18px)/1.5 pixel}
 #archivist p {color:#f3f1ff;font:clamp(19px,5vw,24px)/1.24 body;margin:12px 0 16px}
-#eve #archivist button {font:12px pixel;padding:12px 16px;background:#284876}
+#eve #archivist button {font: 700 16px body;padding:12px 16px;background:#284876}
 @media(max-height:500px) and (min-width:520px){
   #eve #archivist[open] {display:flex;align-items:center;width:min(94vw,830px)}
   #eve #archivist canvas {width:min(38vw,78dvh)}
@@ -1003,12 +1004,12 @@ input[type="checkbox"] {
 #eve, #eve canvas { position:absolute; inset:0; width:100%; height:100%; overflow:hidden; touch-action:none; user-select:none }
 #eve header { position:absolute; top:max(12px,env(safe-area-inset-top)); left:12px; right:12px; display:flex; justify-content:space-between; align-items:center; z-index:2; pointer-events:none }
 #eve button, #eve b, #hint:not(:empty) { background:#211d34; border:2px solid #f3be6b; box-shadow:0 0 0 2px #1e1524,0 4px #1b1224aa; color:#ffedbc; pointer-events:auto }
-#eve b { padding:8px; font:clamp(8px,2.6vw,12px) pixel; text-align:center }
+#eve b { padding:8px; font:700 15px body; text-align:center }
 #eve .sign { position:absolute; transform:translate(-50%,-50%); min-height:30px; padding:3px 7px; background:#542e29; white-space:nowrap; font:18px body }
 #eve .sign:before { content:""; position:absolute; left:12%; top:-10px; width:76%; height:9px; border-inline:3px solid #301d21 }
 #stick,#act { position:absolute; bottom:max(20px,env(safe-area-inset-bottom)); border-radius:50%; touch-action:none; z-index:2 }
 #stick {left:16px}
-#act { right:20px; width:64px; height:64px; font:22px pixel }
+#act { right:20px; width:64px; height:64px; font: 700 22px body }
 #hint { position:absolute; bottom:150px; left:50%; transform:translateX(-50%); width:min(84%,410px); text-align:center; pointer-events:none }
 #hint:not(:empty) { padding:8px }
 
@@ -1047,13 +1048,13 @@ input[type="checkbox"] {
 
 #eve #climate {position:absolute;top:calc(max(12px,env(safe-area-inset-top)) + 53px);left:50%;transform:translateX(-50%);z-index:1;white-space:nowrap;min-height:30px;padding:3px 10px;font:16px body}
 .guildBadge,.townPerson,.talkPortrait {display:flex;align-items:center;gap:12px;background:#24253e;border:2px solid #555176;padding:10px}
-.guildBadge>b {font:15px pixel;color:#ffdf97;padding:11px;background:#734335;border:2px solid #d5a057}
+.guildBadge>b {font: 700 16px body;color:#ffdf97;padding:11px;background:#734335;border:2px solid #d5a057}
 .guildBadge small,.talkPortrait small {display:block;color:#bdbfe1}
 .townPerson canvas {width:52px;height:52px}
 .talkPortrait canvas {width:clamp(80px,22vw,124px);height:auto}
 .posting .bar span {color:#ffc869;font:15px monospace}
 .townPerson button {font:18px body}
-.talkPortrait b {font:15px pixel;color:#ffe4ac}
+.talkPortrait b {font: 700 16px body;color:#ffe4ac}
 @media(max-width:380px){.townPerson{gap:6px;padding:6px}.townPerson button{padding:4px}.townPerson canvas{width:40px;height:40px}}
 
 .vista {width:100%;height:auto;image-rendering:pixelated;border:3px solid #856144;display:block}
@@ -1099,9 +1100,9 @@ button:focus-visible {outline:3px solid #ffe396;outline-offset:-4px}
 .valley .hot.low{top:calc(76% + 4px);height:16%;margin-top:-16cqh}
 .valley .low.left{left:17.5%}
 .valley .low.right{left:82%;width:35%}
-.valley .sign{position:absolute;top:100%;padding:8px 7px 10px;line-height:1.1;font-size:clamp(8px,2.26cqw,14px);background:#42241b;color:#fff0c6;border-color:#e7ad62;box-shadow:0 0 0 2px #261325,inset 0 -4px #281621}
+.valley .sign{position:absolute;top:100%;padding:8px 7px 10px;line-height:1.1;font-size:clamp(13px,3.6cqw,18px);background:#42241b;color:#fff0c6;border-color:#e7ad62;box-shadow:0 0 0 2px #261325,inset 0 -4px #281621}
 .valley .hot:hover .sign,.valley .hot:focus-visible .sign{color:white;border-color:#fff9b3}
-.valley .hot sup{bottom:1%;padding:4px;white-space:nowrap;font-size:clamp(8px,2.5cqw,13px)}
+.valley .hot sup{bottom:1%;padding:4px;white-space:nowrap;font-size:clamp(12px,3.2cqw,16px)}
 .valley .centerHero{top:57%;left:49.5%;height:23%;width:29%;justify-content:end}
 .valley .centerHero .sprite{width:min(24cqw,18cqh);margin-right:3cqw}
 .valley .centerHero .petHere{width:min(12cqw,9cqh);left:70%;bottom:clamp(24px,4cqh,35px);margin:0}
@@ -1115,8 +1116,8 @@ button:focus-visible {outline:3px solid #ffe396;outline-offset:-4px}
  .valley .centerHero{top:57%;height:33%;width:23%}
  .valley .centerHero .sprite{width:min(16cqw,26cqh)}
  .valley .centerHero .petHere{width:min(8cqw,13cqh);left:66%;bottom:clamp(19px,5cqh,36px)}
- .valley .sign{font-size:clamp(8px,1.85cqh,14px);padding:clamp(4px,1cqh,10px) 10px}
- .valley .hot sup{font-size:clamp(8px,1.65cqh,12px);padding:2px}
+ .valley .sign{font-size:clamp(12px,2.5cqh,18px);padding:clamp(4px,1cqh,10px) 10px}
+ .valley .hot sup{font-size:clamp(11px,2.2cqh,16px);padding:2px}
  .valley .name{font-size:clamp(13px,3cqh,21px)}
 }
 @container (max-height:360px){
@@ -1152,7 +1153,7 @@ button:focus-visible {outline:3px solid #ffe396;outline-offset:-4px}
 #calling canvas {width:min(100%,56dvh);image-rendering:pixelated}
 #calling h2 {font:clamp(13px,4vw,21px)/1.6 pixel;color:#ffdb88;margin:6px auto 16px}
 #calling p {font:clamp(18px,5vw,25px)/1.2 body;margin:12px auto}
-#calling button,#eve #archivist button {margin:4px;font:clamp(9px,2.6vw,12px) pixel;padding:13px 10px}
+#calling button,#eve #archivist button {margin:4px;font:700 16px body;padding:13px 10px}
 #calling button:first-of-type,#eve #sanctum {background:#30274c;color:#ffdf94;border-color:#deb779}
 #eve #sanctum:before {display:none}
 #eve #skipGlass {position:absolute;bottom:14%;left:50%;transform:translateX(-50%);z-index:10}
@@ -1264,7 +1265,7 @@ button:focus-visible {outline:3px solid #ffe396;outline-offset:-4px}
 
 #celestial .returnTrial {margin:12px auto;padding:12px 6px;border:2px solid #b68951;background:radial-gradient(ellipse at top,#72412566,#130f27);display:grid;justify-items:center;gap:4px}
 #celestial .returnTrial img {width:min(27vw,128px);border-radius:50%;background:#492f26;border:5px double #edbc6c;image-rendering:pixelated}
-#celestial .returnTrial strong {font:16px pixel;color:#ffdc93}
+#celestial .returnTrial strong {font: 700 16px body;color:#ffdc93}
 #celestial .returnTrial label {display:flex;align-items:center;gap:6px;font:17px body;min-height:36px}
 #celestial .returnTrial input {width:20px;height:20px;accent-color:#cca856}
 #eve #celestial .returnTrial .rematch {width:92%;border-color:#ffe399;background:#65391e}

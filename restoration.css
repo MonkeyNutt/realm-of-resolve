@@ -13,7 +13,7 @@
 #restoration .talk canvas{background:#12132e;border:1px solid #69599c;width:100%}
 #restoration .spoken{display:block;min-height:3.5em}
 #restoration .talk small{display:block;text-align:right;color:#ffda80}
-#restoration .talk b{color:#7ffaea;font:13px pixel}
+#restoration .talk b{color:#7ffaea;font:700 16px body}
 #restoration .slab small{color:#8afce7;letter-spacing:1px}
 #restoration .slab p{font-size:17px}
 #restoration [data-end=continue],#restoration [data-end=close]{background:#215557;border-color:#72efdb}
