@@ -23,6 +23,14 @@ await runBrowser(false,async({assert,visit,ready,js,errors,size})=>{
     };
     const covered=portrait(2,0);
     if(covered!==portrait(4,5))throw Error("Hair visible: "+d.id+" "+dir);
+    if(d===ready[20]){
+     // The compact town sprite used to expose the scalp above the helmet.
+     const crown=skin=>{
+      hero(actor,{...g,skin},1200,dir===2,[0,1,0,-1][dir]);
+      return actor.getContext("2d").getImageData(12,0,24,11).data.join();
+     };
+     if(crown(0)!==crown(1))throw Error("Scalp above helmet: "+dir);
+    }
     if(d===ready[0]){
      g.armor.helmet=true;
      if(portrait(2,0)===portrait(4,5))throw Error("Hair missing without helmet");

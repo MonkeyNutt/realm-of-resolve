@@ -310,6 +310,17 @@ export function hero(el, g, t = 0, back = false, side = 0, stride = 0, swing = n
   const helmet=!customHead&&!armor?.helmet&&(gear[0]||[4,6,8].includes(role));
   const hat=!customHead&&!armor?.helmet&&!helmet&&[2,3,5,9,11].includes(role);
   const covered=helmet||hat||customHead;
+  function drawHeadBase() {
+    // Compact helmets fit below the full hair silhouette. Keep only the jaw
+    // and face beneath visible headgear, including in side and rear views.
+    if (covered) {
+      oval(24, 19, 10, 6, ink);
+      oval(24, 19, 9, 5, tone(face, -18));
+    } else {
+      oval(24, 15, 12, 10, ink);
+      oval(24, 15, 11, 9, tone(mane, side ? -40 : -45));
+    }
+  }
   function equip(i, def) {
     const it=gear[i];
     if(!it)return def;
@@ -411,8 +422,7 @@ export function hero(el, g, t = 0, back = false, side = 0, stride = 0, swing = n
     shade(20, 26, 10, 8, equip(1, coat));
     shade(12, 31, 10, 7, equip(4, "#925232"));
     if (gear[8] || gear[9]) box(17, 33, 2, 2, equip(8, equip(9, gold)));
-    oval(24, 15, 12, 10, ink);
-    oval(24, 15, 11, 9, covered?tone(face,-18):tone(mane, -40));
+    drawHeadBase();
     if (!covered && g.hair === 2) shade(31, 12, 7, 18, mane);
     shade(12, 12, 15, 13, face);
     box(11, 20, 4, 3, ink);
@@ -454,8 +464,7 @@ export function hero(el, g, t = 0, back = false, side = 0, stride = 0, swing = n
       shade(12, 10, 25, 17, mane);
       shade(11, 19, 5, 10, mane);
     }
-    oval(24, 15, 12, 10, ink);
-    oval(24, 15, 11, 9, covered?tone(face,-18):tone(mane, -45));
+    drawHeadBase();
     if (!back) {
       shade(14, 12, 21, 13, face);
       box(16, 16, 17, 6, face);
@@ -495,7 +504,7 @@ export function hero(el, g, t = 0, back = false, side = 0, stride = 0, swing = n
     }
   } else {
     if(!covered)styledHair(g.hair??0,mane,side,back,coat,face);
-    if (role === 10 && g.hair!==3) box(13, 12, 23, 3, coat);
+    if (role === 10 && !covered && g.hair!==3) box(13, 12, 23, 3, coat);
     if (hat) {
       for (let i = 0; i < 9; i++)
         box(24 - i * 1.4, 2 + i, 4 + i * 2.8, 1, i === 0 ? ink : coat);
