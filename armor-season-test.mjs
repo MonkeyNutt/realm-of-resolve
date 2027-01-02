@@ -19,6 +19,11 @@ await runBrowser(false,async({assert,size,visit,js,shot,click,ready,errors,wait}
   await fit();await shot("ar-"+page);
   await click('.arStock[open] [data-a^="'+op+' "]');await wait(250);
   assert.equal((await read()).gear.length,1);
+  assert.equal(await js("document.querySelectorAll('.arStock[open]').length"),1);
+  await click('.arStock[open] [data-a^="'+op+' "]:enabled');
+  await wait(250);
+  assert.equal((await read()).gear.length,2);
+  assert(await js("document.querySelector('.arStock').open"));
  }
  await visit("?arsenal=armor-boss&season=Summer#boss0");await wait(600);await tap("cast fight");await tap("act -1");await wait(2200);
  const g=await read(),it=g.run.items.find(i=>i.armorId);

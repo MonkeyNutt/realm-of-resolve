@@ -54,8 +54,8 @@ function armorList(g,shop){
  };
  const render=seasonal=>list.filter(o=>(o.p.set.group==="seasonal")===seasonal).map(card).join("");
  const regular=render(false);
- return '<details class="arStock"><summary>'+season(g)+' armor · '+(shop?"Item Shop":"Blacksmith")+'</summary>'+render(true)+'</details>'+
- '<details class="arStock"><summary>'+(shop?"Armor arrivals":"Discovered armor · "+worlds[world][0])+'</summary>'+
+ return '<details class="arStock" data-stock="seasonal"><summary>'+season(g)+' armor · '+(shop?"Item Shop":"Blacksmith")+'</summary>'+render(true)+'</details>'+
+ '<details class="arStock" data-stock="regular"><summary>'+(shop?"Armor arrivals":"Discovered armor · "+worlds[world][0])+'</summary>'+
  (regular||"<small>Discover a craftable piece from this region to reveal its recipes.</small>")+'</details>';
 }
 function recipes(g,station){

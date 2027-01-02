@@ -856,6 +856,8 @@ function render(keep = false) {
   if(!question&&g.run?.expedition&&screen==="battle"){
     app.innerHTML=battle();music(screen,g);paint(performance.now());return;
   }
+  // Transactions rebuild the item lists. Expand them before restoring scroll.
+  const openStock = keep ? new Set(Array.from(app.querySelectorAll("details[data-stock][open]"), el => el.dataset.stock)) : null;
   let old = $(".inside")?.scrollTop || 0,
     focus = document.activeElement?.getAttribute("data-a");
   document.body.classList.toggle("still", prefs.still);
@@ -864,6 +866,10 @@ function render(keep = false) {
   else
     app.innerHTML = `<div class="scrim"><section class="panel" aria-label="${question?.title || titles[screen]}"><div class="head"><h2>${question?.title || titles[screen]}</h2>${btn("back", question ? question.cancel||"Cancel" : ["map", "battle"].includes(screen) ? "Pause" : "Back")}</div><div class="inside stack">${question ? question.desc + btn("yes", question.yes, "action") : view()}</div></section></div>`;
   if(screen==="board"&&activeGoals)activeGoals.preview();
+  if (openStock?.size) {
+    for (const list of app.querySelectorAll("details[data-stock]"))
+      list.open = openStock.has(list.dataset.stock);
+  }
   if (keep && $(".inside")) $(".inside").scrollTop = old;
   if(!question&&helpFor[screen]&&g.name&&g.day&&!g.sanctuary?.reveals?.length)
     app.querySelector(".head")?.insertAdjacentHTML("beforeend",btn("guide "+(screen==="board"&&activeGoals?(activeGoals===trials?"trials":"endeavors"):helpFor[screen]),"Help","gb-help"));
