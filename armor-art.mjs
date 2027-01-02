@@ -620,14 +620,14 @@ export function render(el,look,{dir=0,t=0,walking=false,safe=false,fx=true,burst
  const x=side?-4:0;
  c.save();c.translate(0,bob);
  if(id!==18){
-  O(ink,0,0,12,10);O("#633042",0,-1,11,9);
+  O(ink,0,0,12,10);O(id<0?"#633042":"#e3a372",0,-1,11,9);
   if(!back){
    O("#b76755",x,2,9,7);O("#ffcd91",x-1,2,8,6);
    for(let q of side?[-1]:[-1,1]){
     let u=x+q*5;B(ink,u-1,1,3,t%4===3?1:4);B(white,u,2);B("#df8267",u-2,5,4);
    }
    B("#984747",x-1,6,3);
-   if(id<0||id===19){for(let j=-3;j<=3;j++)L("#793645",x+j*2,-5,x+j*2-2,-2+j%2,2)}
+   if(id<0){for(let j=-3;j<=3;j++)L("#793645",x+j*2,-5,x+j*2-2,-2+j%2,2)}
   }
   if(back&&id>=0)O(designs[id].p[1],0,0,11,9);
  }

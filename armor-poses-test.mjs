@@ -8,7 +8,7 @@ await runBrowser(false,async({assert,visit,ready,js,errors,size})=>{
   const e=canvas(80),actor=canvas(48),edges=[],blank=[],same=[];
   const start=performance.now();
   for(const d of ready){
-   applySet(g,d);
+   if(!applySet(g,d))throw Error("Could not equip "+d.id);g.armor.helmet=false;
    const views=new Set();
    for(let dir=0;dir<4;dir++){
     render(e,Array(6).fill(d.art),{dir,t:1,fx:false});
@@ -17,7 +17,17 @@ await runBrowser(false,async({assert,visit,ready,js,errors,size})=>{
     if(!px.some(v=>v))blank.push(d.id);
     if(px.some((v,i)=>i%4===3&&v&&(i<320||i>=25280||i%320===3||i%320===319)))edges.push([d.id,dir]);
     render(e,Array(6).fill(d.art),{dir,t:.5,safe:true,walking:true,burst:.9});
-    hero(actor,g,1050,dir===2,[0,1,0,-1][dir],2,1.1);
+    const portrait=(hair,dye)=>{
+     hero(actor,{...g,hair,dye},1050,dir===2,[0,1,0,-1][dir],2,1.1);
+     return actor.toDataURL();
+    };
+    const covered=portrait(2,0);
+    if(covered!==portrait(4,5))throw Error("Hair visible: "+d.id+" "+dir);
+    if(d===ready[0]){
+     g.armor.helmet=true;
+     if(portrait(2,0)===portrait(4,5))throw Error("Hair missing without helmet");
+     g.armor.helmet=false;
+    }
    }
    if(views.size<4)same.push(d.id);
   }

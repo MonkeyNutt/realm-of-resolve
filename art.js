@@ -411,7 +411,7 @@ export function hero(el, g, t = 0, back = false, side = 0, stride = 0, swing = n
     shade(12, 31, 10, 7, equip(4, "#925232"));
     if (gear[8] || gear[9]) box(17, 33, 2, 2, equip(8, equip(9, gold)));
     oval(24, 15, 12, 10, ink);
-    oval(24, 15, 11, 9, covered?tone(helmet?equip(0,metal):coat,-50):tone(mane, -40));
+    oval(24, 15, 11, 9, covered?tone(face,-18):tone(mane, -40));
     if (!covered && g.hair === 2) shade(31, 12, 7, 18, mane);
     shade(12, 12, 15, 13, face);
     box(11, 20, 4, 3, ink);
@@ -454,7 +454,7 @@ export function hero(el, g, t = 0, back = false, side = 0, stride = 0, swing = n
       shade(11, 19, 5, 10, mane);
     }
     oval(24, 15, 12, 10, ink);
-    oval(24, 15, 11, 9, covered?tone(helmet?equip(0,metal):coat,-50):tone(mane, -45));
+    oval(24, 15, 11, 9, covered?tone(face,-18):tone(mane, -45));
     if (!back) {
       shade(14, 12, 21, 13, face);
       box(16, 16, 17, 6, face);
@@ -493,7 +493,7 @@ export function hero(el, g, t = 0, back = false, side = 0, stride = 0, swing = n
       }
     }
   } else {
-    if(!hat)styledHair(g.hair??0,mane,side,back,coat,face);
+    if(!covered)styledHair(g.hair??0,mane,side,back,coat,face);
     if (role === 10 && g.hair!==3) box(13, 12, 23, 3, coat);
     if (hat) {
       for (let i = 0; i < 9; i++)
