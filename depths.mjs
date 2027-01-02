@@ -1,3 +1,4 @@
+import * as Spikes from "./spikes.mjs";
 import {level as weaponLevel} from "./weapon-effects.mjs";
 import {armorLevel} from "./weapon-effects.mjs";
 import {recognition} from "./armor.mjs";
@@ -55,7 +56,7 @@ function terrain(r){
  }
  return el;
 }
-function drawMap(c,r,layer,actor,pet,pos,trail,t,lesson){
+function drawMap(c,r,layer,actor,pet,pos,trail,t,lesson,still){
  const {width:w,height:h}=c.canvas;
  const dx=Math.round(w/2-pos.x*20-10),dy=Math.round(h*.49-pos.y*20-10);
  c.fillStyle="#090918";c.fillRect(0,0,w,h);
@@ -73,11 +74,7 @@ function drawMap(c,r,layer,actor,pet,pos,trail,t,lesson){
    if(tile==="?"||i===r.search?.at&&r.search.reward){
      for(let j=0;j<9;j++)rect(x+8+Math.round(Math.sin(j)*2),y+4+j,2,2,j===3?"#fff":"#ffd589");
    }
-   if(tile==="^"){
-     const height=(r.turn+1)%3===0?9:3;
-     rect(x+1,y+2,18,16,height>3?"#ad343b":"#432f46");
-     for(let j=0;j<3;j++)rect(x+4+j*5,y+14-height,3,height+Math.round(Math.sin(t/200)),"#ffe2ab");
-   }
+   if(Spikes.plate(tile)&&!lesson)Spikes.draw(c,r,i,x+2,y+2,still);
    if(tile==="1"||tile==="2"){
      rect(x+3,y+3,14,14,"#362c68");
      for(let k=0;k<Number(tile);k++)rect(x+7+4*k,y+5,2,10,"#ffe3ff");
@@ -103,6 +100,7 @@ function drawMap(c,r,layer,actor,pet,pos,trail,t,lesson){
  if(pet)c.drawImage(pet,Math.round(trail.x*20),Math.round(trail.y*20),20,20);
  c.drawImage(actor,Math.round(pos.x*20-3),Math.round(pos.y*20-8),26,26);
  c.restore();
+ if(!lesson)Spikes.impact(c,r,still);
  return {dx,dy};
 }
 export function roam(root,g,{save,render,toast,still,fx,lesson}){
@@ -114,6 +112,7 @@ export function roam(root,g,{save,render,toast,still,fx,lesson}){
  <div id="exit3"></div><div id="pack" hidden></div></section>`;
  const q=s=>root.querySelector(s),el=q("canvas"),c=el.getContext("2d"),actor=canvas(),pet=canvas();
  let layer=terrain(r),frame,last=0,scale=1,origin,from=X.xy(r.pos),trail=X.xy(r.trail??r.pos+1),start=-500,path=[],axis=[0,0],up=false,side=0;
+ const elapsed=Spikes.clock();
  let resetPad;
  let tapKey="";
  const keys=new Set(),pad=q("#pad3"),pack=q("#pack");
@@ -139,22 +138,34 @@ export function roam(root,g,{save,render,toast,still,fx,lesson}){
  }
  function stop(){tapKey="";keys.clear();axis=[0,0];path=[];resetPad?.()}
  on(window,"blur",stop);
+ on(document,"visibilitychange",()=>{
+   elapsed(0,true);stop();
+   if(document.hidden&&!lesson&&g.run===r&&r.spikes)save();
+ });
  on(window,"keydown",e=>{
    if(pack.hidden&&["arrowup","arrowdown","arrowleft","arrowright","w","a","s","d"].includes(e.key.toLowerCase())){
-     e.preventDefault();keys.add(e.key.toLowerCase());path=[];if(!e.repeat){last=0;tapKey=e.key.toLowerCase()}
+     e.preventDefault();if(e.repeat)return;
+     tapKey=e.key.toLowerCase();keys.add(tapKey);path=[];last=0;
    }
  });
  on(window,"keyup",e=>keys.delete(e.key.toLowerCase()));
  function walk(d,time){
    const old=r.pos,changes=["?","$"].includes(r.tiles[old+d]);
+   const previous=r.spikes?.flash;
    const msg=lesson?lesson.walk(d):X.step(g,d);
+   const struck=!lesson&&previous!==r.spikes?.flash;
+   if(struck){
+     stop();fx("spikeHit");
+     toast("Spikes · −"+r.spikes.lost+" HP");
+     if(r.trail!=null&&old===r.pos){trail=X.xy(old);from=X.xy(r.trail);start=still?-500:time}
+   }
    if(g.run&&r.pos!==old){
      const a=X.xy(old),b=X.xy(r.pos);
      if(start>=0)trail=from;from=a;start=time;up=b.y<a.y;side=Math.sign(b.x-a.x);
      if(changes)layer=terrain(r);
    }
-   if(msg&&msg!=="Battle"&&(g.run||!r.pack))toast(msg);
-   if(msg)fx(msg==="Battle"?"portal":"chest");
+   if(!struck&&msg&&msg!=="Battle"&&(g.run||!r.pack))toast(msg);
+   if(!struck&&msg)fx(msg==="Battle"?"portal":"chest");
    save();
    if(!g.run||r.fight){render();return}
    if(old===r.pos||r.pos===r.exit)path=[];
@@ -164,13 +175,13 @@ export function roam(root,g,{save,render,toast,still,fx,lesson}){
  q("#waitTurn").onclick=()=>{stop();walk(0,performance.now())};
  q("#sneak").onclick=()=>{r.sneak=!r.sneak;save();status()};
  q("#supplies").onclick=()=>{
-   stop();pack.hidden=false;
+   stop();elapsed(0,true);pack.hidden=false;
    pack.innerHTML=lesson?lesson.pack():`${Guild.tracker(g,true)}<h3>Field pack · ${W.count(r.cargo)} materials</h3>
     <p>${item("loot")}${r.items.length} gear · ${r.xp} XP · ${item("gold")}${r.gold} gold</p>
     ${btn("drink",item("potion")+"Heal 30 · "+(r.pack||g).potions,!(r.pack||g).potions||r.hp>=R.derived(g).hp)}
     ${r.pack?btn("fieldEther",item("ether")+"Restore MP · "+r.pack.ether,!r.pack.ether||r.mp>=R.derived(g).mp)+'<small>Sealed until exit: '+r.bottles.potions+' potions, '+r.bottles.ether+' ethers · '+item('egg')+r.finds.length+' eggs at risk</small>':""}
     ${r.pack?'':r.finds.map(e=>btn("protect "+e.uid,R.rarity[e.tier]+(r.safeEgg===e.uid?" · Protected":" · Protect"))).join("")}
-    <small>Tap a visible tile or use arrows / WASD. Sneak to pass patrols. Touch foes to fight. Red spikes strike on the next step. Search sparkling walls. Light I before II.</small>
+    <small>Tap a visible tile or use arrows / WASD. Sneak to pass patrols. Touch foes to fight. Cross flat plates. Red lights warn one second before spikes rise. Wait until fully retracted. Search sparkling walls. Light I before II.</small>
     <button id="close3">Continue</button>${btn("retreat","Retreat")}`;
    lesson?.inspect(pack);
    q("#close3").onclick=()=>pack.hidden=true;
@@ -191,7 +202,19 @@ export function roam(root,g,{save,render,toast,still,fx,lesson}){
  resetPad=dpad(pad,on,(v,name)=>{axis=v;if(name){path=[];tapKey="arrow"+name;last=0}},true);
  function tick(time){
    frame=requestAnimationFrame(tick);
-   if(!pack.hidden||lesson?.paused())return;
+   const paused=!pack.hidden||lesson?.paused()||document.hidden||r.fight!=null||g.run!==r||!!document.querySelector("dialog[open]");
+   const delta=elapsed(time,paused);
+   if(paused)return;
+   if(!lesson&&delta){
+     const previous=r.spikes?.flash,at=r.pos;
+     const msg=X.spikeTick(g,delta,fx);
+     if(msg){
+       if(previous!==r.spikes.flash){
+         stop();fx("spikeHit");from=X.xy(at);trail=X.xy(r.trail??at);start=time;
+       }
+       status();toast(msg);save();
+     }
+   }
    if(time-last>=170){
      const k=(a,b)=>Number(keys.has(a)||keys.has("arrow"+b)||tapKey===a||tapKey==="arrow"+b);
      const dx=axis[0]||k("d","right")-k("a","left"),dy=axis[1]||k("s","down")-k("w","up");
@@ -209,7 +232,7 @@ export function roam(root,g,{save,render,toast,still,fx,lesson}){
      const pose=followPose(pet,from.x-trail.x,from.y-trail.y,t,still||f>=1);
      drawPet(pet,g.sanctuary.equipped,t,{quiet:true,...pose});
    }
-   origin=drawMap(c,r,layer,actor,g.sanctuary.equipped?pet:null,lerp(from,dest),start<0?X.xy(r.trail??r.pos+1):lerp(trail,from),t,lesson);
+   origin=drawMap(c,r,layer,actor,g.sanctuary.equipped?pet:null,lerp(from,dest),start<0?X.xy(r.trail??r.pos+1):lerp(trail,from),t,lesson,still);
  }
  status();frame=requestAnimationFrame(tick);
  return ()=>{abort.abort();cancelAnimationFrame(frame)};

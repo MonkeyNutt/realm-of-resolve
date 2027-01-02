@@ -1,3 +1,4 @@
+import * as Spikes from "./spikes.mjs";
 import {dress,bossArmor} from "./armor-loot.mjs";
 import {depart,unpack,remaining} from "./provisions.mjs";
 import {extraction} from "./guild-life.mjs";
@@ -134,6 +135,7 @@ export function floor(r) {
       max = (16 + lv * 4) * (j === 2 ? 2 : 1);
     r.foes.push({ pos: rooms[j + 1], kind: j, lv, hp: max, max, turn: 0 });
   }
+  Spikes.place(r,W);
   reveal(r);
 }
 export function start(g, world, seed = Math.random() * 4294967296, layout = floor, width = W) {
@@ -281,6 +283,30 @@ function uncover(r){
   }
   return "";
 }
+function rewardEnemy(g,e){
+  const r=g.run,p=derived(g);
+  let msg;
+  r.foes.splice(r.foes.indexOf(e), 1);
+  let boss = e.kind === 2,
+    gold = Math.ceil(
+      (8 + e.lv) * (boss ? 4 : 1) * (g.role === 11 ? 1.25 : 1),
+    );
+  r.gold += gold;
+  r.xp += boss ? 55 : 20;
+  r.kills.push(r.world * 3 + e.kind);
+  msg = "Victory! +" + gold + " gold";
+  msg+=" · "+Wk.cargo(r,boss?2:roll(r,2));
+  msg+=boss?equipmentDrop(g,"boss",rand(r)):loot(g,e.mini?"mini":e.species%12>=8?"elite":"regular",p.luck);
+  if (boss) {
+    g.sanctuary ??= Sanctuary.upgrade(g).sanctuary;
+    const tier = Sanctuary.defeat(g.sanctuary,r,e,()=>rand(r),Date.now());
+    if (tier !== undefined) msg += " · " + Sanctuary.tiers[tier] + " egg!";
+  }
+  return msg;
+}
+export function spikeTick(g,delta,fx){
+  return Spikes.advance(g.run,delta,W,()=>derived(g).hp,e=>rewardEnemy(g,e),fx);
+}
 export function move(g, d) {
   let r = g.run;
   if (!r || r.fight || ![0, ...dirs].includes(d)) return "";
@@ -301,11 +327,7 @@ export function move(g, d) {
   r.pos = next;
   reveal(r);
   let msg = Wk.gather(r,dist);
-  if (t === "!") {
-    r.hp -= 5;
-    msg += " Spike trap! −5 HP";
-    if (r.hp <= 0) return finish(g, "death");
-  }
+  if(Spikes.plate(t))msg+=Spikes.player(r,W,derived(g).hp);
   if (t === "$" || t === "?") {
     if(t==="?")msg+=uncover(r);
     msg+=loot(g,"chest",derived(g).luck,t==="?");
@@ -313,13 +335,13 @@ export function move(g, d) {
     r.gold+=6;
     msg+=" "+Wk.cargo(r,t==="?"?2:roll(r,2),t==="?"?2:1)+" · herb · 6 gold";
   }
-  if (t !== ">") r.tiles[next] = ".";
+  if (t !== ">"&&!Spikes.plate(t)) r.tiles[next] = ".";
   if (msg) r.logs.unshift(msg);
   if (r.safe > 0) {
     r.safe--;
     return msg;
   }
-  for (let e of r.foes) {
+  for (let e of [...r.foes]) {
     let distance = dist(e.pos, r.pos);
     if (distance === 1) {
       r.fight = e.pos;
@@ -329,12 +351,13 @@ export function move(g, d) {
       continue;
     let opts = dirs
       .map((n) => e.pos + n)
-      .filter((i) => r.tiles[i] === "." && !r.foes.some((f) => f.pos === i));
+      .filter((i) => (r.tiles[i] === "."||Spikes.plate(r.tiles[i])) && !r.foes.some((f) => f.pos === i));
     if (!opts.length) continue;
     e.pos =
       distance <= 4
         ? opts.sort((a, b) => dist(a, r.pos) - dist(b, r.pos))[0]
         : opts[roll(r, opts.length)];
+    msg+=Spikes.foe(r,e,target=>rewardEnemy(g,target));
   }
   return msg;
 }
@@ -380,24 +403,9 @@ export function act(g, id) {
   r.hp = Math.min(p.hp, r.hp + heal);
   let out = { hit, crit, heal, after: r.hp, hurt: 0, msg: "", dead: false };
   if (!e.hp) {
-    r.foes.splice(r.foes.indexOf(e), 1);
-    r.fight = null;
-    r.safe = 1;
-    let boss = e.kind === 2,
-      gold = Math.ceil(
-        (8 + e.lv) * (boss ? 4 : 1) * (g.role === 11 ? 1.25 : 1),
-      );
-    r.gold += gold;
-    r.xp += boss ? 55 : 20;
-    r.kills.push(r.world * 3 + e.kind);
-    out.msg = "Victory! +" + gold + " gold";
-    out.msg+=" · "+Wk.cargo(r,boss?2:roll(r,2));
-    out.msg+=boss?equipmentDrop(g,"boss",rand(r)):loot(g,e.mini?"mini":e.species%12>=8?"elite":"regular",p.luck);
-    if (boss) {
-      g.sanctuary ??= Sanctuary.upgrade(g).sanctuary;
-      const tier = Sanctuary.defeat(g.sanctuary,r,e,()=>rand(r),Date.now());
-      if (tier !== undefined) out.msg += " · " + Sanctuary.tiers[tier] + " egg!";
-    }
+    r.fight=null;
+    r.safe=1;
+    out.msg=rewardEnemy(g,e);
     r.logs.unshift(out.msg);
     return out;
   }

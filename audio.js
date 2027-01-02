@@ -233,6 +233,11 @@ export function weaponSound(d){
 }
 configure(prefs,weaponSound);
 export function fx(id = "tap") {
+  if(id==="spikeTick"){tone(16,.046,prefs.fx*.20,"triangle");return}
+  if(id==="spikeUp"||id==="spikeHit"){
+    tone(-11,.09,prefs.fx*(id==="spikeHit" ? .85 : .26),"triangle");
+    tone(7,.055,prefs.fx*.23,"square",.03);return;
+  }
   if(id==="brook"){tone(17,1.1,prefs.fx*.13,"sine");tone(24,.65,prefs.fx*.1,"sine",.32);return}
   let notes = {
     repair: [-7,0,7,12],

@@ -30,9 +30,9 @@ assert.equal(escaped.workshop.stock[0],3);assert(!D.finish(escaped,"retreat"));
 const trap=structuredClone(before);
 assert(enter(trap));
 trap.run.hp=1;trap.run.tiles[trap.run.pos+1]="!";
-trap.run.foes=[];trap.run.gold=21;
+trap.run.foes=[];trap.run.gold=21;trap.run.spikes={time:4150,floor:1,offsets:{}};
 X.step(trap,1);
-assert(!trap.run);assert.equal(defeat(trap).gold,21);assert.equal(defeat(trap).enemy,undefined);
+assert.equal(trap.run.hp,1);assert.equal(trap.run.gold,21);assert(!defeat(trap));
 const {db,request}=await replica();
 try{
  const token=randomBytes(32).toString("hex");

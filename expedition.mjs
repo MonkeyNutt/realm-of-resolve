@@ -1,3 +1,4 @@
+import * as Spikes from "./spikes.mjs";
 function tally(r,key){const counts=r.guildCounts??={};counts[key]=(counts[key]||0)+1}
 import {record as recordTrophy} from "./residence.mjs";
 import * as D from "./dungeon.js";
@@ -141,6 +142,7 @@ export function floor(r){
  const reached=new Set([r.pos]);
  for(const i of reached)for(const d of dirs)if(r.tiles[i+d]&&r.tiles[i+d]!=="#")reached.add(i+d);
  if(!reached.has(r.exit)||!centers.every(i=>reached.has(i)))throw Error("Disconnected expedition");
+ Spikes.place(r,width);
  reveal(r);
 }
 export function encounter(g,e){
@@ -155,6 +157,12 @@ export function encounter(g,e){
 }
 export const group=r=>r.group.map(p=>r.foes.find(e=>e.pos===p)).filter(Boolean);
 export const required=e=>e.kind===2||e.mandatory||e.mini&&!e.wandering;
+export function spikeTick(g,delta,fx){
+ const r=g.run;
+ const msg=Spikes.advance(r,delta,width,()=>R.derived(g).hp,e=>reward(g,e),fx);
+ if(msg){reveal(r);r.logs.unshift(msg)}
+ return msg;
+}
 export function step(g,d){
  const r=g.run;
  if(!r||r.fight||![0,...dirs,width+1,width-1,-width+1,-width-1].includes(d))return "";
@@ -196,24 +204,24 @@ export function step(g,d){
    if(t==="2"&&r.locks.length){tally(r,"rune");r.gold+=14;msg="Rune cache · 14 gold";r.tiles[next]="."}
    else if(t==="1"){r.locks.push(next);msg="First seal lit · find II";r.tiles[next]="."}
    else msg="Find rune I first";
- }else if(t==="!"||t==="^"&&r.turn%3===0){
-   r.hp-=4;msg="Spikes · −4 HP";
-   if(t==="!")r.tiles[next]=".";
-   if(r.hp<=0)return D.finish(g,"death");
+ }else if(Spikes.plate(t)){
+   msg+=Spikes.player(r,width,R.derived(g).hp);
+   reveal(r);
  }
  if(r.safe>0)r.safe--;
  else for(const e of r.foes){
    if(e.kind===2||e.mandatory||e.mini&&r.floor===3)continue;
    const n=e.species%12,range=r.sneak?1:2+n%3;
-   const delta=distance(e.pos,next);
+   const delta=distance(e.pos,r.pos);
    if(delta===1&&!r.sneak)return encounter(g,e);
    if(r.turn%(1+n%3))continue;
-   const options=dirs.map(a=>a+e.pos).filter(i=>r.tiles[i]==="."&&i!==next&&!r.foes.some(a=>a.pos===i));
+   const options=dirs.map(a=>a+e.pos).filter(i=>(r.tiles[i]==="."||Spikes.plate(r.tiles[i]))&&i!==r.pos&&!r.foes.some(a=>a.pos===i));
    if(!options.length)continue;
-   if(delta<=range)e.pos=options.sort((a,b)=>distance(a,next)-distance(b,next))[0];
+   if(delta<=range)e.pos=options.sort((a,b)=>distance(a,r.pos)-distance(b,r.pos))[0];
    else if(n%3===0)e.pos=options[pick(r,options.length)];
    else if(n%3===1)e.pos=options.sort((a,b)=>distance(a,e.home)-distance(b,e.home))[0];
    else e.pos=options.find(i=>Math.abs(i-e.pos)===1)??e.pos;
+   msg+=Spikes.foe(r,e,target=>reward(g,target));
  }
  if(msg)r.logs.unshift(msg.trim());
  return msg.trim();
@@ -231,7 +239,7 @@ export function intent(e){
 export const canFlee=r=>!group(r).some(required);
 function reward(g,e){
  const r=g.run,j=journal(g),id=e.species,boss=e.kind===2;
- const record=j.book[id];record.wins++;
+ const record=j.book[id]??={wins:0,tests:[]};record.wins++;
  r.foes=r.foes.filter(a=>a!==e);
  r.group=r.group.filter(p=>p!==e.pos);
  r.fight=r.group[0]??null;

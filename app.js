@@ -28,6 +28,11 @@ import * as Gifts from "./divine-weapons.mjs";
 import * as Wk from "./workshop.mjs";
 import * as Atelier from "./atelier.mjs";
 import {mount} from "./town.mjs";
+import {clock as spikeClock} from "./spikes.mjs";
+const legacyClock=spikeClock();
+let blockRepeat=false;
+window.addEventListener("keyup",()=>blockRepeat=false);
+document.addEventListener("visibilitychange",()=>legacyClock(0,true));
 let stopTown, visit = {};
 let contractTab='daily';
 const atGuild=()=>visit.room?.id===2||visit.room?.suite==='guild';
@@ -491,7 +496,7 @@ function explore() {
 ${(r.finds||[]).map(e=>btn("protect "+e.uid,rarity(e.tier)+(r.safeEgg===e.uid?" · Protected":" · Protect"),"",r.safeEgg===e.uid)).join("")}
 ${D.ready(r) ? row(btn("bank", r.floor === 5 ? "Claim victory" : "Extract loot", "primary") + (r.floor < 5 ? btn("next", "Next floor", "good") : "")) : ""}
 <div class="pad"><span></span>${btn("move -17", "▲")}<span></span>${btn("move -1", "◀") + btn("move 0", "Wait") + btn("move 1", "▶")}<span></span>${btn("move 17", "▼")}</div>
-<small>${esc(r.logs[0])} · Gold lines mark stairs. Move into a glinting wall to search. One egg survives retreat. Red spikes hurt. ${r.floor === 5 ? "Defeat the boss to exit." : ""}</small>`;
+<small>${esc(r.logs[0])} · Gold lines mark stairs. Move into a glinting wall to search. One egg survives retreat. Cross flat plates. Red warns of rising spikes. Wait until fully retracted. ${r.floor === 5 ? "Defeat the boss to exit." : ""}</small>`;
 }
 function battle() {
   if(g.run.expedition)return Depths.battle(g,cast);
@@ -815,6 +820,7 @@ function view() {
 }
 function render(keep = false) {
   armorSafety(g.armor?.safe);
+  legacyClock(0,true);
   stopTown?.();
   stopTown = null;
   if (screen === "hub") visit = {};
@@ -951,7 +957,15 @@ function paint(time) {
     previousReady=UI.ready(g.sanctuary);render();return;
   }
   if($("#duel canvas")&&g.run&&!$("#duel").inert)Depths.paintBattle($("#duel canvas"),g,t);
-  if ($(".map") && g.run) A.mapArt($(".map"), g, t);
+  if ($(".map") && g.run&&!g.run.expedition){
+    const paused=screen!=="map"||question||document.hidden||busy||g.run.fight!=null||$("dialog[open]");
+    const msg=D.spikeTick(g,legacyClock(time,paused),fx);
+    if(msg){
+      if(msg.startsWith("Spikes")){blockRepeat=true;fx("spikeHit")}
+      toast(msg);save();render(true);return;
+    }
+    A.mapArt($(".map"),g,t,t===1200);
+  }
   if ($(".stage") && g.run) A.arena($(".stage canvas"), g, t);
 }
 
@@ -1319,7 +1333,8 @@ async function handle(action) {
     case "move": {
       let msg = D.move(g, n);
       if (msg) {toast(msg);celebrate(msg)}
-      fx(msg === "Battle" ? "portal" : msg ? "chest" : "step");
+      if(msg.includes("Spikes")){blockRepeat=true;fx("spikeHit")}
+      else fx(msg === "Battle" ? "portal" : msg ? "chest" : "step");
       break;
     }
     case "fieldEther":
@@ -1640,6 +1655,7 @@ window.addEventListener("keydown", (e) => {
   }[e.key];
   if (d !== undefined) {
     e.preventDefault();
+    if(e.repeat&&blockRepeat)return;
     run("move " + d);
   }
 });
