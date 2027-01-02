@@ -267,7 +267,8 @@ input[type="checkbox"] {
 .goalMarks{display:grid;grid-template-columns:repeat(4,1fr);font-size:.76em;text-align:center;color:#c6bfd2}
 .goalMarks span{border-right:2px solid #92806d;padding:4px 0}
 .goalMarks .paid{color:#85efbf;border-color:#59c89a;background:#25504766}
-.questReceipt {display:grid;gap:7px;padding:12px;background:linear-gradient(115deg,#183639,#171c35);border:2px solid #5bb297;box-shadow:inset 0 0 0 3px #10182a;overflow-wrap:anywhere}
+.questReceipt::backdrop {background:#050614cc}
+.questReceipt[open] {margin:auto;width:min(360px,90vw);max-height:85dvh;overflow:auto;color:inherit;border-radius:12px;display:grid;gap:7px;padding:12px;background:linear-gradient(115deg,#183639,#171c35);border:2px solid #5bb297;box-shadow:inset 0 0 0 3px #10182a;overflow-wrap:anywhere}
 .questReceipt b {color:#ffe39e}
 .questReceipt small {color:#daeee6}
 .questReceipt .row {margin-top:4px}

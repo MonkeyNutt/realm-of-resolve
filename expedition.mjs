@@ -93,6 +93,10 @@ const rooms=[
  ["#.....#","..#.#..",".......","..#.#..","#.....#"],
  [".......",".#...#.",".......",".#...#.","......."]
 ];
+function cacheSites(r,i){
+ return dirs.map(d=>i+d).filter(p=>p>width&&p<width*(height-1)&&
+   p%width>0&&p%width<width-1&&r.tiles[p]==="#"&&p!==r.search?.at);
+}
 export function floor(r){
  Object.assign(r,{expedition:1,tiles:Array(width*height).fill("#"),foes:[],seen:[],turn:0,safe:0,fight:null,
    group:[],logs:["Find the golden stairs"],cool:{},charge:r.charge||0,locks:[],runes:[],trail:null});
@@ -115,8 +119,12 @@ export function floor(r){
  r.pos=centers[6];r.exit=centers[2];r.tiles[r.exit]=">";
  const open=r.tiles.flatMap((t,i)=>t==="."&&!centers.includes(i)&&distance(i,r.pos)>3?[i]:[]);
  for(const t of ["$","$","$","!","!","^","^"])r.tiles[open.splice(pick(r,open.length),1)[0]]=t;
- const secret=r.tiles.findIndex((t,i)=>i>width*3&&i%width>1&&i%width<width-2&&t==="#"&&dirs.some(d=>r.tiles[i+d]==="."));
- r.tiles[secret]="?";
+ // Leave two possible cache cells so a later egg placement can reserve one.
+ const walls=r.tiles.flatMap((t,i)=>t==="#"&&i>=width&&i<width*(height-1)&&
+   i%width>0&&i%width<width-1&&distance(i,r.pos)>3&&
+   dirs.some(d=>r.tiles[i+d]===".")&&!dirs.some(d=>r.tiles[i+d]==="$")&&
+   cacheSites(r,i).length>=2?[i]:[]);
+ r.tiles[walls[pick(r,walls.length)]]="?";
  W.sites(r,open);
  const mob=(n,c,mini=false)=>r.foes.push(enemy(r,n,centers[c],mini));
  mob(pick(r,5),3);mob(3+pick(r,6),7);mob(pick(r,9),1);
@@ -180,12 +188,8 @@ export function step(g,d){
    msg+=D.loot(g,"chest",R.derived(g).luck,hidden);
    if(hidden){
      tally(r,"secret");
-     for(const a of dirs){
-       const p=next+a;
-       if(r.tiles[p]==="#"&&p%width&&p%width!==width-1&&p>width&&p<width*(height-1)&&p!==r.search?.at){
-         r.tiles[p]="$";break;
-       }
-     }
+     const sites=cacheSites(r,next);
+     if(sites.length)r.tiles[sites[pick(r,sites.length)]]="$";
    }
    r.tiles[next]=".";
  }else if(t==="1"||t==="2"){

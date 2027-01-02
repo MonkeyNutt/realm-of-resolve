@@ -15,10 +15,26 @@ function hero(world=0,seed=1){
 }
 const ids=new Set();
 for(let world=0;world<6;world++){
+ const locations=Array.from({length:5},()=>new Set());
  for(let seed=1;seed<=100;seed++){
    const g=hero(world,seed),r=g.run;
    for(let i=1;i<=5;i++){
      assert.equal(r.floor,i);
+     const wall=r.tiles.indexOf("?");
+     assert(wall>=0);
+     locations[i-1].add(wall);
+     assert.equal(r.tiles.filter(t=>t==="$").length,3);
+     assert(X.dirs.every(d=>r.tiles[wall+d]!=="$"));
+     const copy=structuredClone(g),run=copy.run;
+     const approach=X.dirs.find(d=>run.tiles[wall-d]===".");
+     assert(approach);
+     run.pos=wall-approach;
+     run.foes=[];
+     X.step(copy,approach);
+     assert.equal(run.tiles[wall],".");
+     assert.equal(run.tiles.filter(t=>t==="$").length,4);
+     assert(X.dirs.some(d=>run.tiles[wall+d]==="$"));
+     if(run.search)assert.notEqual(run.tiles[run.search.at],"$");
      assert.equal(r.foes.filter(e=>e.kind===2).length,i===5?1:0);
      if(i===3)assert(r.foes.some(e=>e.mini&&X.required(e)));
      assert(r.foes.every(e=>r.tiles[e.pos]!=="#"));
@@ -30,6 +46,7 @@ for(let world=0;world<6;world++){
      if(i<5)D.descend(g,X.floor,X.width);
    }
  }
+ for(const cells of locations)assert(cells.size>20);
 }
 assert.equal(ids.size,72);
 function play(g){

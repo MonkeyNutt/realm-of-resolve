@@ -128,6 +128,16 @@ try{
       if(mode==="first")assert((await js("document.querySelector('.record').innerText")).includes("Your first"));
     }
     console.log("PASS archive interactions, exit, reentry and monthly save");
+  }else if(process.argv.includes("--receipts")){
+    for(const [url,w,h] of [["?daily=1",320,568],["?activity=final",390,844]]){
+      await size(w,h);await visit(url);await ready(".dailyPrize");
+      const id=await js("JSON.parse(localStorage.getItem(demoSlot)).game.board[0].id");
+      await game("claim "+id);await game("yes");await ready(".questReceipt:modal small");
+      assert(await js("(()=>{const el=document.querySelector('.questReceipt');return el.scrollWidth<=el.clientWidth+1&&el.offsetHeight<=innerHeight})()"));
+      await game("dismissReceipt");
+      assert(await js("!document.querySelector('.questReceipt')"));
+    }
+    console.log("PASS daily and combined reward dialogs, mobile fit and dismissal");
   }else if(process.argv.includes("--quest-final")){
     const saved=()=>js("JSON.parse(localStorage.getItem(demoSlot)).game");
     const fits=async()=>assert(await js("document.querySelector('.inside').scrollWidth<=document.querySelector('.inside').clientWidth+1"));

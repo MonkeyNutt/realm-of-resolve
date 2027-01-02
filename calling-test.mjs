@@ -66,6 +66,7 @@ try{
   await js("document.querySelector('#trialAmount').value=8");
   await click('[data-a="trialSubmit"]');
   await ready(".questReceipt");
+  assert(await js("!!document.querySelector('.questReceipt:modal small')"));
   assert(!await js("!!document.querySelector('#calling')"));
   await click('[data-a="dismissReceipt"]');
   await ready("#calling");

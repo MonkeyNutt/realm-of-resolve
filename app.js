@@ -358,12 +358,15 @@ function dailyPrize(){
 function showReceipt(result){
   const tabs=$(".trialTabs");
   if(!tabs)return;
-  tabs.insertAdjacentHTML("afterend",`<section class="questReceipt" role="status">
-    <b>${result.chest?item("loot"):item("energy")}${esc(result.title)}</b>
+  tabs.insertAdjacentHTML("afterend",`<dialog class="questReceipt" aria-labelledby="rewardTitle">
+    <b id="rewardTitle">${result.chest?item("loot"):item("energy")}${esc(result.title)}</b>
     ${result.lines.map(line=>"<small>"+esc(line)+"</small>").join("")}
     <div class="row">${result.chest?btn("go inventory","Open Bag","good"):""}${btn("dismissReceipt","Done")}</div>
-    </section>`);
-  tabs.closest(".inside").scrollTop=0;
+    </dialog>`);
+  const receipt=tabs.nextElementSibling;
+  receipt.oncancel=e=>{e.preventDefault();run("dismissReceipt")};
+  receipt.showModal();
+  receipt.querySelector('[data-a="dismissReceipt"]').focus({preventScroll:true});
 }
 const goalTools={showReceipt,btn,bar,icon,select,esc,render,save,toast,fx,confirmBox,now,
   finishDaily(hero,quest){
@@ -1271,13 +1274,8 @@ async function handle(action) {
             Sanctuary.completed(g,r.q.diff,n,now());
             save();
             fx(result.chest?"chest":"quest");
-            if(result.changed.length||result.chest){render();return showReceipt(result)}
-            toast(result.title+" · "+result.lines[0],"energy");
-            let el = document.createElement("div");
-            el.className = "flight";
-            el.textContent = "+" + (r.e - r.over);
-            document.body.append(el);
-            setTimeout(() => el.remove(), 1050);
+            render();
+            return showReceipt(result);
           }
           render();
         },
