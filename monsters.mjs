@@ -462,12 +462,13 @@ function pose(id,beat,phase,shield){
  }
  return {el,eyes};
 }
+export const airborne=id=>["bat","moth","wasp","phoenix","bell","reaper","storm","wyrm"].includes(cast[id]);
 export function monster(c,id,x,y,t,large=false,phase=1,shield=true){
  const beat=Math.round(Math.sin(t/240+id));
  const key=[id,beat,phase,shield].join(":");
  if(!cache.has(key))cache.set(key,pose(id,beat,phase,shield));
  const {el,eyes}=cache.get(key);
- const float=["bat","moth","wasp","phoenix","bell","reaper","storm","wyrm"].includes(cast[id]);
+ const float=airborne(id);
  c.save();c.imageSmoothingEnabled=false;c.translate(Math.round(x),Math.round(y));
  if(!large){
    c.fillStyle="#100d1f99";c.fillRect(-7,-2,14,3);

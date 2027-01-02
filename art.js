@@ -1,3 +1,4 @@
+import * as Spikes from "./spikes.mjs";
 import {names as pathWeapons} from "./heirlooms.mjs";
 import {armorLevel,level as weaponLevel} from "./weapon-effects.mjs";
 import {design as weaponDesign} from "./arsenal.mjs";
@@ -970,7 +971,7 @@ export function forest(el, t) {
   }
 }
 
-export function mapArt(el, g, t) {
+export function mapArt(el, g, t, still=false) {
   init(el, t);
   const r = g.run,
     col = worlds[r.world][5],
@@ -1050,8 +1051,7 @@ export function mapArt(el, g, t) {
         box(x + 2, y + 8, 12, 1, gold);
         box(x + 7, y + 8, 2, 3, gold);
       }
-      if (f === "!")
-        for (let j = 0; j < 3; j++) gem(x + 3 + j * 4, y + 9, 2, "#ed6a78");
+      if(Spikes.plate(f))Spikes.draw(c,r,i,x,y,still);
     }
     if (dist(i, r.pos) > 4) box(x, y, 16, 16, "#07081bc0");
   }
@@ -1098,6 +1098,7 @@ export function mapArt(el, g, t) {
   }
   sprite(r.pos, null);
   c.restore();
+  Spikes.impact(c,r,still);
 }
 export function arena(el, g, t) {
   init(el, t);

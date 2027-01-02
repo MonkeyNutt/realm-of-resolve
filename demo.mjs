@@ -286,6 +286,25 @@ export function seed(game){
    game.worn[5]=item("Briar blade",5,1,0);
    game.worn[1]=item("Briar tunic",1,1,0);
    X.journal(game).book[0]={wins:2,tests:[]};
+   if(rebalance.startsWith("spikes")){
+     D.start(game,0,73,X.floor,X.width);
+     const r=game.run,p=r.pos,w=X.width;
+     game.sanctuary.owned["0/0"]={count:1,discovered:Date.now()};
+     game.sanctuary.equipped="0/0";
+     r.trail=p-1;
+     if(rebalance!=="spikes-natural"){
+       r.tiles=r.tiles.map(t=>t==="!"||t==="^"?".":t);
+       r.spikes={floor:1,time:0,offsets:{}};
+       for(const [step,offset] of [[1,0],[2,0],[-w-2,0],[-w-1,3250],[w+2,0]]){
+         r.tiles[p+step]="!";r.spikes.offsets[p+step]=offset;
+         delete r.nodes[p+step];
+       }
+       if(rebalance==="spikes-enemy"){
+         const e=X.enemy(r,0,p+w+2);e.hp=1;r.foes.push(e);
+       }
+       if(rebalance==="spikes-one")r.hp=1;
+     }
+   }
    if(rebalance==="danger"||rebalance==="defeat"){
      D.start(game,0,73,X.floor,X.width);
      const r=game.run;
@@ -475,7 +494,7 @@ export async function enter(){
    const button=document.createElement("button");button.dataset.a="go "+polish;
    document.querySelector("#app").append(button);button.click();return;
  }
- if(rebalance){
+ if(rebalance&&!rebalance.startsWith("spikes")){
    const button=document.createElement("button");
    button.dataset.a=new URLSearchParams(location.search).get("place")==="house"?"go residence":"go dungeons";
    document.querySelector("#app").append(button);button.click();return;
@@ -533,7 +552,7 @@ export async function enter(){
    b.dataset.a="go residence";document.querySelector("#app").append(b);b.click();
    return;
  }
- if(duelId!==null||duel||boss||location.hash==="#explore"){
+ if(rebalance?.startsWith("spikes")||duelId!==null||duel||boss||location.hash==="#explore"){
    document.querySelector('[data-a="go dungeons"]').click();
    await new Promise(resolve=>setTimeout(resolve,50));
    const resume=document.querySelector('[data-a="resume"]');
